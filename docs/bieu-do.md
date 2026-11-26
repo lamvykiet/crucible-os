@@ -2,7 +2,7 @@
 
 Rút từ *Storytelling with Data* (Cole Nussbaumer Knaflic) và bộ kiểm dataviz,
 áp vào hệ **Kính** (quyết định 17/11/2026 của chủ dự án — nguồn
-`1991-new-design/demo/clean/demo.html`): biểu đồ nằm trong thẻ kính trong, một màu
+`thiet-ke/kinh/demo.html`): biểu đồ nằm trong thẻ kính trong, một màu
 nhấn xanh ô-liu `--acc`. Đọc hết trước khi vẽ hay sửa biểu đồ; mục 8 là các kiểu
 biểu đồ mới của demo.
 

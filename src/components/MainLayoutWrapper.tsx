@@ -12,7 +12,7 @@ import { ActionsSlotProvider, SceneSlotProvider } from "@/components/Scene";
 
 /**
  * Khung ngoài của ứng dụng — hệ Kính (quyết định 17/11/2026, nguồn:
- * `1991-new-design/demo/clean/demo.html`). MỘT lớp: không phông cảnh, không tấm
+ * `thiet-ke/kinh/demo.html`). MỘT lớp: không phông cảnh, không tấm
  * nền kem; mọi thứ nằm thẳng trên nền gradient ấm cố định (`.c-shell::before`).
  *
  *   máy tính  : `Sidebar` nổi bên trái (rail 64px, rê chuột bung đè lên) ·

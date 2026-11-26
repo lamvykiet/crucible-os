@@ -21,18 +21,17 @@ ghi ở cuối báo cáo để chủ dự án duyệt.
 Đọc và ghi tóm tắt 10–15 dòng "Hiện trạng Crucible" cho báo cáo:
 
 1. `AGENTS.md`: các mục giao diện và bảng "Function nằm ở đâu".
-2. `.claude/skills/suong-som-design/SKILL.md` (hệ đang dùng), `1991-new-design/SKILL.md`.
+2. `thiet-ke/README.md` và `thiet-ke/kinh/demo.html` (hệ đang chạy), phương án chờ duyệt nếu có.
 3. `docs/huong-thiet-ke-2026.md` (rà soát xu hướng lần trước, 26/09/2026 — biết
-   cái gì đã theo, đã bỏ, vì sao), `docs/redesign-plan-suong-som.md` (đang làm gì),
-   các báo cáo cũ trong `docs/trends/`.
+   cái gì đã theo, đã bỏ, vì sao), các báo cáo cũ trong `docs/trends/`.
 4. `src/lib/modules.tsx` (danh sách function, tab), `src/app/globals.css` (token,
    thành phần `c-*`), lướt `src/components/` để biết đã có những pattern nào.
 5. `git log --since="60 days ago" --format="%ad %s" --date=short -- src/ | head -60`
    để biết giao diện vừa đổi những gì.
 
-Ghi rõ các **ràng buộc không đổi**: cấu trúc hai tầng, kính chỉ ở phông/sidebar/
-lớp nổi, màu tốt/xấu xanh lá/đỏ, font Bricolage + Playfair, không dock đáy
-điện thoại, không pie/donut, demo trước khi sửa.
+Ghi rõ các **ràng buộc không đổi**: hệ đang chạy theo `thiet-ke/kinh/demo.html`
+(font Be Vietnam Pro, màu nhấn xanh ô-liu), màu tốt/xấu xanh lá/đỏ, dock thao tác
+nhanh chỉ ở Tổng quan và Tài chính, biểu đồ tròn kiểu vòng cung rời, demo trước khi sửa.
 
 # Bước 2 — Tra xu hướng
 
@@ -91,7 +90,7 @@ Ghi vào `docs/trends/YYYY-MM-DD-xu-huong-ui-ux.md` theo mẫu:
 ## Không theo — và vì sao
 
 ## Đề xuất đưa vào kế hoạch
-- [ ] <mục mới cho docs/redesign-plan-suong-som.md, ghi P-số đề xuất> — chờ chủ dự án duyệt
+- [ ] <việc đề xuất> — chờ chủ dự án duyệt
 
 ## Nguồn
 - [Tiêu đề](URL) — <ngày đăng>

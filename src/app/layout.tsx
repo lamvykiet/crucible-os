@@ -11,7 +11,7 @@ import MainLayoutWrapper from "@/components/MainLayoutWrapper";
 // mới vẽ. next/font tự host file font và nội tuyến @font-face, bỏ được một
 // round-trip sang domain khác.
 
-// Quyết định 17/11/2026 của chủ dự án (nguồn: 1991-new-design/demo/clean/demo.html):
+// Quyết định 17/11/2026 của chủ dự án (nguồn: thiet-ke/kinh/demo.html):
 // MỘT family cho toàn bộ chữ — Be Vietnam Pro, dấu tiếng Việt vẽ riêng chứ không
 // ghép. Subset `vietnamese` chỉ chứa phần dấu; chữ Latin cơ bản nằm ở `latin`,
 // nên phải khai cả hai. Không phải font biến thiên ⇒ liệt kê trọng lượng.

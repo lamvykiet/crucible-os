@@ -1,7 +1,7 @@
 # Hướng thiết kế — rà soát 26/09/2026
 
 > **Cập nhật 17/11/2026 — hệ "Kính" (một lớp) thay v3.** Quyết định của chủ dự án,
-> nguồn sự thật DUY NHẤT: `1991-new-design/demo/clean/demo.html` (commit 55a9223)
+> nguồn sự thật DUY NHẤT: `thiet-ke/kinh/demo.html` (commit 55a9223)
 > cùng các ảnh cạnh nó. Hai ghi chú bên dưới (v3 19/10 và rà soát 26/09) giữ lại
 > để biết vì sao từng chọn khác; khi lệch nhau thì ghi chú này và demo đúng.
 >
@@ -21,8 +21,9 @@
 > `<PageActions>`); các function còn lại tự ăn token nhưng chưa dựng lại bố cục.
 
 > **Đã thay bằng v3 "Mật ong & Bạch đàn" — quyết định của chủ dự án ngày
-> 19/10/2026**, sau 3 vòng demo. Nguồn sự thật: skill `1991-new-design/SKILL.md`
-> (demo `1991-new-design/demo/index.html`, công thức `crucible-v3.css`).
+> 19/10/2026**, sau 3 vòng demo. Nguồn sự thật lúc đó: skill `1991-new-design/SKILL.md`
+> (demo `1991-new-design/demo/index.html`, công thức `crucible-v3.css`) — đã xoá khỏi
+> cây ngày 26/11/2026, xem lại bằng `git show 79a783d:1991-new-design/SKILL.md`.
 >
 > Những gì v3 đảo ngược so với bản rà soát dưới đây:
 >

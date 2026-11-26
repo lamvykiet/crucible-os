@@ -87,7 +87,7 @@ Tạo danh mục NGAY TRONG một modal đang mở (như "+ Tạo nhóm phụ m�
 mọi hook đang mở; `invalidateCategories()` chỉ có tác dụng với modal mở sau.
 
 **Trước khi đổi giao diện** → nguồn sự thật DUY NHẤT là demo
-`1991-new-design/demo/clean/demo.html` (commit 55a9223) cùng các ảnh cạnh nó —
+`thiet-ke/kinh/demo.html` (commit 55a9223) cùng các ảnh cạnh nó —
 **quyết định 17/11/2026 của chủ dự án**. Mở demo, chép đúng giá trị màu, độ đục
 kính, bo góc, cỡ chữ, khoảng cách; đừng tự suy. Rồi đọc ghi chú trong
 `docs/huong-thiet-ke-2026.md`. Các hướng trước — v3 "Mật ong & Bạch đàn" (hai

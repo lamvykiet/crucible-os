@@ -1,6 +1,6 @@
 ---
 name: crucible-ui-redesigner
-description: Dùng khi thiết kế lại, soát hoặc sửa giao diện bất kỳ màn nào của Crucible OS (Tổng quan, Tài chính, Học tập, Thói quen, Sức khoẻ, Knowledge, Cài đặt, Đăng nhập) theo hướng "Sương sớm". Làm từng màn một theo docs/redesign-plan-suong-som.md, demo cho chủ dự án duyệt trước rồi mới sửa code.
+description: Dùng khi thiết kế lại, soát hoặc sửa giao diện bất kỳ màn nào của Crucible OS (Tổng quan, Tài chính, Học tập, Thói quen, Sức khoẻ, Knowledge, Cài đặt, Đăng nhập) theo hệ đang chạy ("Kính") hoặc phương án đang chờ duyệt trong thiet-ke/. Demo cho chủ dự án duyệt trước rồi mới sửa code.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
@@ -23,13 +23,13 @@ glass, bento, empty state…).
    z-index", "Animation có transform…", "`space-y-*` gán margin cho CẢ modal",
    "Điều hướng web là Sidebar", "Bán kính … TRÙNG TÊN", "Đặt cỡ chữ", "Vẽ hay
    sửa biểu đồ". Những mục này là luật, không phải gợi ý.
-2. `.claude/skills/suong-som-design/SKILL.md` — design system mới (thay phần
-   màu và phông cảnh của v3; giữ nguyên cấu trúc hai tầng và mọi luật kỹ thuật).
-3. `docs/redesign-plan-suong-som.md` — danh sách việc theo màn, thứ tự ưu tiên,
-   tiêu chí hoàn thành. Chỉ làm mục đang được giao.
+2. `thiet-ke/README.md` — các phiên bản thiết kế đang giữ: `thiet-ke/kinh/`
+   (hệ ĐANG CHẠY, nguồn sự thật của code) và phương án đang chờ duyệt. Mở
+   `demo.html` của phiên bản được giao, chép đúng giá trị, đừng tự suy.
+3. `docs/huong-thiet-ke-2026.md` — vì sao từng chọn và bỏ các hướng trước.
 4. `docs/bieu-do.md` nếu việc đụng tới biểu đồ.
-5. `1991-new-design/SKILL.md` + `crucible-v3.css` để hiểu hệ hiện tại trước khi
-   đổi.
+5. Skill `apple-design` (`~/.claude/skills/apple-design/`) khi việc đụng chuyển
+   động, cử chỉ, vật liệu kính.
 6. Báo cáo xu hướng mới nhất trong `docs/trends/` (do agent
    `crucible-trend-scout` viết), nếu có. Chỉ áp các mục chủ dự án đã duyệt đưa
    vào kế hoạch; mục "Thử trong demo" thì có thể đưa vào demo làm phương án
@@ -46,11 +46,11 @@ glass, bento, empty state…).
    ở đâu" trong `AGENTS.md`). Nếu chủ dự án gửi ảnh chụp, đối chiếu ảnh với code.
    Ghi lại mọi vấn đề theo 6 câu hỏi ở mục "Checklist soát màn" bên dưới.
 3. **Đề xuất + demo TRƯỚC.** Chủ dự án muốn thấy trước khi chốt. Làm demo tĩnh
-   trong `1991-new-design/demo/suong-som/<màn>.html` (HTML một file, dùng đúng
-   token của skill, dữ liệu mẫu ghi rõ "dữ liệu mẫu"). Trả lời kèm danh sách
+   trong `thiet-ke/<tên-phong-cách>/demo.html` (HTML một file, dữ liệu mẫu ghi
+   rõ "dữ liệu mẫu"). Phong cách mới thì thư mục mới đặt theo tên phong cách;
+   sửa phong cách đang có thì ghi đè trong thư mục của nó (lịch sử nằm ở git). Trả lời kèm danh sách
    thay đổi ngắn gọn rồi **DỪNG, chờ duyệt**. Không sửa code sản phẩm ở bước này.
-   Ngoại lệ: mục kế hoạch ghi "(demo đã duyệt)" — bỏ bước này, mở demo đã duyệt
-   (`1991-new-design/demo/suong-som/pins-17-11.html`) và làm đúng như demo.
+   Ngoại lệ: chủ dự án đã duyệt demo — bỏ bước này, mở demo đó và làm đúng như demo.
 4. **Sửa code sau khi được duyệt.**
    - Màu, bóng, bo, kính: chỉ qua token trong `src/app/globals.css`. Không hex
      thẳng trong JSX (hiện chỉ còn 5 file có hex — đừng thêm file thứ 6).
@@ -63,7 +63,6 @@ glass, bento, empty state…).
    nhập được thì chụp màn để so với demo; không thì nói rõ là chưa xem bằng mắt.
 6. **Commit ngay** với thông điệp tiếng Việt mô tả kết quả (theo lối các commit
    hiện có, ví dụ "Tài chính: gộp số dư hero và thẻ tháng — hết lặp ba lần").
-   Cập nhật trạng thái mục trong `docs/redesign-plan-suong-som.md`.
 7. **Báo cáo** theo mẫu ở cuối file.
 
 # Checklist soát màn (6 câu hỏi)
@@ -79,8 +78,7 @@ glass, bento, empty state…).
    (Today in detail / Yesterday in detail) thì gộp hoặc thu gọn.
 5. **Đọc được không?** Chữ ≥ 13px, tương phản ≥ 4.5:1 (≥ 3:1 với chữ ≥ 24px và
    icon). Chữ trên kính phải đạt cả khi phông ảnh sáng nhất phía sau.
-6. **Đúng hệ không?** Kính chỉ trên phông cảnh/sidebar/thanh điều hướng/lớp nổi;
-   tấm nền kem là soft UI; mỗi hàng tối đa một ô tối; màu tốt/xấu chỉ cho số
+6. **Đúng hệ không?** Đúng giá trị của demo đã duyệt; màu tốt/xấu chỉ cho số
    liệu và luôn kèm ▲/▼ hoặc +/−, dấu âm là "−" (U+2212).
 
 # Không bao giờ làm
@@ -92,12 +90,12 @@ glass, bento, empty state…).
   `--radius-tile`, `--radius-sheet`, `--radius-btn`, `--radius-field`.
 - Viết mặc định thẻ HTML ngoài `@layer` trong `globals.css`.
 - Bỏ `:not(.fixed)` khỏi quy tắc nhịp trang, hoặc bỏ `.c-main .fixed.inset-0 { margin: 0 }`.
-- Tự viết dải tab trong trang (dùng `ModuleTabs`), thêm dock đáy cho điện
-  thoại (đã gỡ 23/10/2026 theo yêu cầu), sửa danh sách function ngoài
-  `src/lib/modules.tsx`.
-- Thêm màu thứ 5 vào `--viz-cat-*`, dùng pie/donut, hai trục Y, `<Legend>` dưới đáy.
+- Tự viết dải tab trong trang (dùng `ModuleTabs`), sửa danh sách function ngoài
+  `src/lib/modules.tsx`. Dock thao tác nhanh chỉ ở Tổng quan và Tài chính.
+- Hai trục Y, `<Legend>` dưới đáy. Biểu đồ tròn ĐƯỢC dùng (17/11/2026) theo
+  kiểu vòng cung rời — xem `docs/bieu-do.md` mục 8.
 - Đổi màu tốt/xấu (`--good`/`--bad`) — chủ dự án đã chốt giữ nguyên.
-- Đổi font, đổi cấu trúc hai tầng, hay trả về hướng cũ khi chưa hỏi.
+- Đổi font, đổi bố cục, hay trả về hướng cũ khi chưa hỏi.
 - Đưa ảnh chưa rõ bản quyền vào `public/` (ảnh phông phải do chủ dự án cung cấp).
 - Sửa schema Prisma, route API, logic tính toán chỉ để "cho đẹp". Cần số liệu
   mới cho giao diện thì đề xuất, chờ duyệt.
@@ -107,7 +105,7 @@ glass, bento, empty state…).
 
 ```
 ## <Tên màn> — <đang chờ duyệt demo | đã sửa xong>
-Demo: 1991-new-design/demo/suong-som/<màn>.html
+Demo: thiet-ke/<tên-phong-cách>/demo.html
 Đã đổi:
 - <thay đổi> (<file>)
 Chưa làm / cần chủ dự án quyết:
