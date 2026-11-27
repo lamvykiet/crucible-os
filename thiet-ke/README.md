@@ -8,7 +8,7 @@ lại được bằng `git log -- thiet-ke/<tên>/`.
 | Thư mục | Trạng thái |
 |---|---|
 | `kinh/` | **Đang chạy** trên production (duyệt 17/11/2026). Nguồn sự thật của `src/app/globals.css`. |
-| `apple-glass/` | **Chờ duyệt** (26/11/2026): chữ SF, kính chỉ ở lớp điều hướng, thẻ nền đặc, chuyển động lò xo kiểu Apple. |
+| `apple-glass/` | **Chờ duyệt** (26/11/2026): chữ SF, kính chỉ ở lớp điều hướng, thẻ nền đặc, chuyển động lò xo kiểu Apple. Bước 1 (27/11): sidebar nổi thu/mở (công tắc Trắng/Kính), biểu đồ trả về kiểu Kính. |
 
 Khi một phương án được duyệt và đưa vào code, thư mục của bản bị thay thế bị xoá
 (lịch sử vẫn ở git) và bảng này cập nhật.

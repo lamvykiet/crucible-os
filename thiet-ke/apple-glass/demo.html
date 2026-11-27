@@ -127,8 +127,8 @@ ico{display:contents}
 :root[data-theme=dark][data-sb=glass]{--sb-bg:rgba(44,44,48,.5);--tool-fade:rgba(0,0,0,.4);
   --sb-sh:inset 0 .5px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.4),0 16px 48px rgba(0,0,0,.5)}
 @media(min-width:768px){
- :root[data-sb=glass] #app{background:radial-gradient(52% 46% at 8% 14%,rgba(255,170,130,.55),transparent 72%),radial-gradient(48% 52% at 92% 10%,rgba(125,170,255,.5),transparent 72%),radial-gradient(58% 55% at 62% 100%,rgba(150,225,190,.5),transparent 72%),var(--bg)}
- :root[data-theme=dark][data-sb=glass] #app{background:radial-gradient(52% 46% at 8% 14%,rgba(255,120,80,.30),transparent 72%),radial-gradient(48% 52% at 92% 10%,rgba(80,120,255,.34),transparent 72%),radial-gradient(58% 55% at 62% 100%,rgba(60,190,150,.26),transparent 72%),var(--bg)}
+ :root[data-sb=glass] #app{background:radial-gradient(52% 46% at 8% 14%,rgba(255,165,120,.7),transparent 72%),radial-gradient(48% 52% at 92% 10%,rgba(120,165,255,.65),transparent 72%),radial-gradient(58% 55% at 62% 100%,rgba(140,225,185,.65),transparent 72%),var(--bg)}
+ :root[data-theme=dark][data-sb=glass] #app{background:radial-gradient(52% 46% at 8% 14%,rgba(255,110,70,.45),transparent 72%),radial-gradient(48% 52% at 92% 10%,rgba(80,120,255,.5),transparent 72%),radial-gradient(58% 55% at 62% 100%,rgba(60,190,150,.38),transparent 72%),var(--bg)}
 }
 .sb{--pc:1;--lo:1;position:absolute;left:12px;top:12px;bottom:12px;width:calc(76px + 188px*var(--pc));z-index:30;border-radius:28px;isolation:isolate}
 .sb::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:var(--sb-bg);-webkit-backdrop-filter:var(--sb-blur);backdrop-filter:var(--sb-blur);box-shadow:var(--sb-sh)}
@@ -400,7 +400,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .split,.psplit{grid-template-columns:1fr;gap:20px}
   .hd{flex-wrap:wrap}
   .hd .seg,.hd .segs{order:3;width:100%}
-  .hd .segs .seg{flex:1 1 auto}.hd .seg button,.hd .segs .seg button{flex:1}
+  .hd .segs{flex-direction:column}.hd .segs .seg{flex:none;width:100%}.hd .seg button,.hd .segs .seg button{flex:1}
   .hd .sum{order:3;width:100%;text-align:left;font-size:22px}
   .vbs{overflow:visible}
   .vb{--gut:0px}
@@ -1284,7 +1284,7 @@ requestAnimationFrame(()=>{
   if(q.get('min')==='1'){minimized=false;setMin(true)}
   if(q.get('sheet')){setTimeout(()=>{openTx(q.get('sheet')==='2'?'large':'med')},60)}
   navOv();
-  if(q.get('tip')){const el=$(`.sb [data-k="${q.get('tip')}"]`);if(el)el.dataset.fly?showFly(el):showTip(el)}
+  if(q.get('tip')){setTimeout(()=>{const el=$(`.sb [data-k="${q.get('tip')}"]`);if(el)el.dataset.fly?showFly(el):showTip(el)},300)}
   if(q.get('zoom')){setTimeout(()=>openZoom($(`.view.on [data-d="${q.get('zoom')}"]`)),60)}
 });
 </script>
