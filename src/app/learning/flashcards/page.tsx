@@ -13,11 +13,14 @@ import ExerciseCard, {
   seededShuffle, type StudyCard, type ExerciseMode,
 } from "@/components/learning/ExerciseCard";
 import MatchBoard, { type MatchResult } from "@/components/learning/MatchBoard";
+import SentenceBoard from "@/components/learning/SentenceBoard";
 
 /** Số thẻ mỗi lượt ghép cặp: đủ để phải nhớ, ít để vừa màn điện thoại 375px. */
 const MATCH_SIZE = 5;
+/** Đặt câu: 5 từ một lượt — đủ để chấm một lần gọi AI, chưa dài tới mức ngại viết. */
+const SENTENCE_SIZE = 5;
 
-type Mode = "detail" | "quick" | "exercise" | "match";
+type Mode = "detail" | "quick" | "exercise" | "match" | "sentence";
 
 /**
  * Chọn kiểu bài tập hợp với thẻ này.
@@ -138,6 +141,12 @@ function FlashcardSession() {
   }, [requestKey, domain, deckId]);
 
   const current = cards[index] ?? null;
+  // Đặt câu chỉ có nghĩa với thẻ là một TỪ của thứ tiếng đang học — thẻ thuật
+  // ngữ chuyên ngành ("EBITDA") thì không đặt câu luyện được.
+  const sentenceCards = useMemo(
+    () => cards.filter((c) => c.term && c.language).slice(0, SENTENCE_SIZE),
+    [cards]
+  );
 
   // Kiểu bài tập chốt theo thẻ, không đổi giữa chừng khi component render lại.
   const exercise = useMemo(
@@ -190,10 +199,10 @@ function FlashcardSession() {
     grade(correct ? 3 : 1, { mode: exercise ?? "exercise", correct });
 
   /**
-   * Xong một lượt ghép cặp: chấm từng thẻ (đúng → Tốt, dính nhầm → Quên) rồi
-   * đưa thẻ dính nhầm về cuối hàng, như thẻ chấm "Quên" ở chế độ khác.
+   * Xong một lượt ghép cặp hoặc đặt câu: chấm từng thẻ (đúng → Tốt, sai → Quên)
+   * rồi đưa thẻ sai về cuối hàng, như thẻ chấm "Quên" ở chế độ khác.
    */
-  const finishMatch = async (results: MatchResult[]) => {
+  const finishRound = async (results: MatchResult[], roundMode: "match" | "sentence") => {
     setGrading(true);
     setError(null);
     try {
@@ -201,7 +210,7 @@ function FlashcardSession() {
         const res = await fetch("/api/learning/flashcards", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: r.id, grade: r.correct ? 3 : 1, mode: "match", correct: r.correct }),
+          body: JSON.stringify({ id: r.id, grade: r.correct ? 3 : 1, mode: roundMode, correct: r.correct }),
         });
         const json = await res.json();
         if (!json?.success) throw new Error(json?.error || "Không lưu được kết quả");
@@ -232,7 +241,7 @@ function FlashcardSession() {
   useEffect(() => {
     // Bài tập tự nhận phím trong ô nhập; ghép cặp dùng chuột. Ghép cặp còn một
     // thẻ thì không ghép được, màn rơi về thẻ lật nên vẫn cần phím.
-    if (mode === "exercise" || (mode === "match" && cards.length >= 2)) return;
+    if (mode === "exercise" || mode === "sentence" || (mode === "match" && cards.length >= 2)) return;
     const onKey = (e: KeyboardEvent) => {
       if (!current) return;
       if (e.code === "Space") {
@@ -285,8 +294,9 @@ function FlashcardSession() {
             </p>
           </div>
 
-          <div className="c-seg">
-            {(["detail", "quick", "exercise", "match"] as const).map((m) => (
+          {/* Năm chế độ không vừa một hàng ở 375px — cho cuộn ngang trong khung. */}
+          <div className="c-seg max-w-full overflow-x-auto">
+            {(["detail", "quick", "exercise", "match", "sentence"] as const).map((m) => (
               <button
                 key={m}
                 className={`c-seg-opt ${mode === m ? "active" : ""}`}
@@ -296,6 +306,7 @@ function FlashcardSession() {
                 {m === "quick" && t("Quick", "Nhanh")}
                 {m === "exercise" && t("Exercises", "Bài tập")}
                 {m === "match" && t("Match", "Ghép cặp")}
+                {m === "sentence" && t("Sentences", "Đặt câu")}
               </button>
             ))}
           </div>
@@ -388,9 +399,26 @@ function FlashcardSession() {
         <MatchBoard
           key={cards.slice(0, MATCH_SIZE).map((c) => c.id).join("|")}
           cards={cards.slice(0, MATCH_SIZE)}
-          onDone={(r) => void finishMatch(r)}
+          onDone={(r) => void finishRound(r, "match")}
           busy={grading}
         />
+      ) : mode === "sentence" && sentenceCards.length > 0 ? (
+        <SentenceBoard
+          key={sentenceCards.map((c) => c.id).join("|")}
+          cards={sentenceCards}
+          onDone={(r) => void finishRound(r, "sentence")}
+          busy={grading}
+        />
+      ) : mode === "sentence" ? (
+        <div className="c-card p-8 text-center space-y-2">
+          <p className="c-h4">{t("No word cards here", "Chưa có thẻ từ vựng ở đây")}</p>
+          <p className="c-help">
+            {t(
+              "Sentence practice needs vocabulary cards of a language you study. Pick a language deck, or use another mode.",
+              "Đặt câu cần thẻ từ vựng của một thứ tiếng đang học. Chọn một bộ thẻ ngôn ngữ, hoặc dùng chế độ khác."
+            )}
+          </p>
+        </div>
       ) : mode === "exercise" && exercise ? (
         <ExerciseCard
           key={current.id}
