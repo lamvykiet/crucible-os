@@ -91,7 +91,7 @@ export default function TodayHub({ languageId }: { languageId: string }) {
       show: latin && READY.video,
     },
     {
-      key: "dict", icon: Search, href: `/learning/dictionary`,
+      key: "dict", icon: Search, href: `/learning/languages/${languageId}/dictionary`,
       title: t("Dictionary", "Từ điển"),
       blurb: t("Meaning, pronunciation, examples", "Nghĩa, cách đọc và ví dụ"),
       badge: t("Look anything up", "Tra mọi từ"),
