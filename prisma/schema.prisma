@@ -50,6 +50,7 @@ model User {
   SentenceLog        SentenceLog[]
   SentenceDeck       SentenceDeck[]
   MistakeItem        MistakeItem[]
+  DictionaryEntry    DictionaryEntry[]
   LearningPath       LearningPath[]
   LevelTest          LevelTest[]
   ReadingText        ReadingText[]
@@ -2095,4 +2096,31 @@ model WorkoutSet {
   rpe         Float?
 
   @@index([exerciseId, order])
+}
+
+/// Mục từ điển đầy đủ đã tra (IPA Anh/Mỹ, CEFR, các nghĩa, collocation, đồng/trái
+/// nghĩa). LƯU LẠI để tra lại không tốn lượt Gemini — gói miễn phí chỉ 20
+/// lượt/ngày/model, mà ô tra nhanh được bấm liên tục trong lúc đọc.
+///
+/// Khác `DictionaryItem`: đó là từ người học ĐÃ LƯU vào kho/bộ thẻ. Bảng này chỉ
+/// là bộ nhớ đệm của lượt tra, không tự sinh thẻ ôn.
+model DictionaryEntry {
+  id          String @id @default(uuid())
+  langCode    String
+  /// Từ đã chuẩn hoá: chữ thường, bỏ khoảng trắng thừa.
+  term        String
+  /// Tiếng dùng để viết nghĩa (LearnerPref.translationLanguage), vì cùng một từ
+  /// tra bằng tiếng Việt và tiếng Anh là hai mục khác nhau.
+  meaningLang String
+  /// JSON của mục từ — hình dạng ở `src/lib/dictionaryEntry.ts`.
+  data        String
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, langCode, term, meaningLang])
+  @@index([userId, updatedAt])
 }
