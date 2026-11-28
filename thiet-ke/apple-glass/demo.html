@@ -722,21 +722,24 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .nbar .nt{text-align:left;padding-left:4px;font-family:var(--serif);font-style:italic;font-size:calc(26px*var(--sk));line-height:30px;font-weight:var(--sw);letter-spacing:-.005em;opacity:var(--nc,0);transform:translate3d(0,calc((1 - var(--nc,0))*8px),0);white-space:nowrap}
   .nbar .r{display:flex;gap:8px;justify-content:flex-end}
   .nbar .gbtn{width:40px;height:40px}
-  .tbar{display:flex;position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:45;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;
-    --full:calc(100vw - 96px);--iw:calc((var(--full) - 8px)/5);--tm:0;--ai:0}
+  /* Tab bar (iOS 26): mục thường CHỈ icon 24px, vùng chạm >= 44px; mục đang chọn là viên rộng ra chứa icon + nhãn 13px.
+     Độ rộng từng mục do JS tính (lò xo P: bố cục cũ → bố cục mới); thu gọn khi lướt xuống (--tm) co mọi mục khác về 0. */
+  .tbar{display:flex;position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:45;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;
+    --full:calc(100vw - 84px);--tm:0}
   .tbar>*{pointer-events:auto}
   .tclip{position:absolute;inset:0;overflow:hidden;border-radius:999px}
-  .tabs{position:relative;flex:none;border-radius:999px;height:calc(62px - 14px*var(--tm));width:calc(var(--full)*(1 - var(--tm)) + (var(--iw) + 8px)*var(--tm))}
+  .tabs{position:relative;flex:none;border-radius:999px;height:calc(62px - 14px*var(--tm));width:calc(var(--full)*(1 - var(--tm)) + 48px*var(--tm))}
   .tabs::before{box-shadow:inset 0 .5px 0 var(--g-hi),inset 0 0 0 .5px var(--g-edge),0 0 0 .5px rgba(0,0,0,.12),0 8px 28px rgba(0,0,0,.16)}
-  .ttrack{position:absolute;left:4px;top:4px;bottom:4px;display:flex;transform:translate3d(calc(var(--ai)*var(--tm)*var(--iw)*-1),0,0)}
-  .ti{position:relative;z-index:1;width:var(--iw);flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2px*(1 - var(--tm)));border-radius:999px;color:var(--label2);font-size:10px;line-height:12px;font-weight:600;opacity:calc(1 - var(--tm))}
-  .ti.on{color:var(--acc-t);opacity:1}
+  .ttrack{position:absolute;left:2px;top:4px;bottom:4px;display:flex}
+  .ti{position:relative;z-index:1;height:100%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:999px;color:var(--label2);--a:0;touch-action:manipulation}
+  .ti.on{color:var(--acc-t)}
   :root[data-theme=dark] .ti.on{color:var(--label)}
-  .ti svg{width:24px;height:24px;stroke-width:1.7}
-  .ti .tl{height:calc(12px*(1 - var(--tm)));opacity:calc(1 - var(--tm));overflow:hidden;white-space:nowrap}
-  .tind{position:absolute;z-index:0;left:0;top:0;bottom:0;border-radius:999px;background:color-mix(in srgb,var(--acc) 20%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 34%,transparent)}
-  .tplus{width:calc(56px - 8px*var(--tm));height:calc(56px - 8px*var(--tm));border-radius:50%}
+  .ti svg{width:24px;height:24px;flex:none;stroke-width:1.7}
+  .ti .tl{flex:none;width:calc(var(--lw,60px)*var(--a));margin-left:calc(4px*var(--a));overflow:hidden;white-space:nowrap;opacity:var(--a);font-size:13px;line-height:16px;font-weight:600;letter-spacing:-.1px}
+  .tind{position:absolute;z-index:0;left:0;top:0;bottom:0;border-radius:999px;background:color-mix(in srgb,var(--acc) 20%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 34%,transparent);will-change:transform,width}
+  .tplus{width:calc(52px - 4px*var(--tm));height:calc(52px - 4px*var(--tm));border-radius:50%}
   .tplus svg{width:26px;height:26px;stroke-width:2}
+  @media(max-width:370px){.tbar{left:10px;right:10px;gap:6px;--full:calc(100vw - 76px)}.tplus{width:calc(46px - 0px*var(--tm));height:calc(46px - 0px*var(--tm))}}
   .sheet{left:0;right:0;top:var(--sh-top,54px);bottom:auto;width:auto;max-width:none;max-height:none;border-radius:38px 38px 0 0;height:calc(100vh - var(--sh-top,54px))}
   .sheet.vis{display:flex}
   .sbtn{display:grid}
@@ -927,12 +930,12 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
  </header>
  <!-- Tab bar kính nổi: 5 mục + nút + tách riêng; lướt xuống thì thu nhỏ -->
  <nav class="tbar" id="tbar" aria-label="Điều hướng chính">
-  <div class="tabs glass" id="tabs"><div class="tclip"><div class="ttrack" id="ttrack">
-   <button class="ti on" data-view="tongquan"><svg data-i="home"></svg><span class="tl">Tổng quan</span></button>
-   <button class="ti" data-view="taichinh"><svg data-i="wallet"></svg><span class="tl">Tài chính</span></button>
-   <button class="ti" data-stub="Học tập"><svg data-i="book"></svg><span class="tl">Học tập</span></button>
-   <button class="ti" data-stub="Thói quen"><svg data-i="check"></svg><span class="tl">Thói quen</span></button>
-   <button class="ti" data-stub="Thêm"><svg data-i="more"></svg><span class="tl">Thêm</span></button>
+  <div class="tabs glass" id="tabs"><div class="tclip"><div class="ttrack" id="ttrack"><i class="tind" id="tind" aria-hidden="true"></i>
+   <button class="ti on" data-tab="tongquan" data-view="tongquan" aria-label="Tổng quan"><svg data-i="home"></svg><span class="tl">Tổng quan</span></button>
+   <button class="ti" data-tab="taichinh" data-view="taichinh" aria-label="Tài chính"><svg data-i="wallet"></svg><span class="tl">Tài chính</span></button>
+   <button class="ti" data-tab="hoctap" data-stub="Học tập" aria-label="Học tập"><svg data-i="book"></svg><span class="tl">Học tập</span></button>
+   <button class="ti" data-tab="thoiquen" data-stub="Thói quen" aria-label="Thói quen"><svg data-i="check"></svg><span class="tl">Thói quen</span></button>
+   <button class="ti" data-tab="more" data-stub="Thêm" aria-label="Thêm"><svg data-i="more"></svg><span class="tl">Thêm</span></button>
   </div></div></div>
   <button class="gbtn glass tint tplus" data-act="tx" aria-label="Thêm giao dịch"><svg data-i="plus"></svg></button>
  </nav>
@@ -1393,8 +1396,7 @@ function show(v){
   const prev=V.el;if(prev&&prev!==el){prev.style.transform='';prev.style.opacity=''}
   $$('.view').forEach(s=>s.classList.toggle('on',s===el));
   $$('.nv[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
-  $$('.ti[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
-  $('#ttrack').style.setProperty('--ai',$$('.ti').findIndex(b=>b.classList.contains('on')));
+  tbSelect(v);
   if(!same){$('#tTitle').textContent=el.dataset.title;$('#nTitle').textContent=el.dataset.title;scroller.scrollTop=0;
     if(v==='taichinh')treeSet(true);else treeSet(false);
     V.el=el;V.y.jump(8);V.o.jump(0);V.y.to(0,SPR.ui);V.o.to(1,{...SPR.fade,keep:true});
@@ -1404,8 +1406,33 @@ $$('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(b.classList.cont
 
 /* ===== Điện thoại: Large Title thu gọn + tab bar thu nhỏ khi lướt xuống ===== */
 const tbar=$('#tbar'),nbar=$('#nbar');
-indicator($('#ttrack'),'.ti','tind');
-const TM=new Spring(0,SPR.ui,x=>tbar.style.setProperty('--tm',clamp(x).toFixed(4)),.002);
+/* Tab bar: mục chọn rộng ra (icon + nhãn 13px), các mục khác chỉ icon. Độ rộng từng mục và viên chọn đều là phép nội suy giữa bố cục cũ và bố cục mới
+   theo MỘT lò xo P (z .78 nên hơi nảy: viên trượt + giãn); --tm thu gọn khi lướt xuống (mọi mục khác co về 0, còn lại một nút tròn). */
+const tbItems=$$('.ti'),tind=$('#tind');
+const TBK={tongquan:0,taichinh:1,hoctap:2,thoiquen:3,suckhoe:4};
+const TB={lw:[],j:0,tm:0,from:[],to:[],aFrom:[],aTo:[],pf:{x:0,w:0},pt:{x:0,w:0},u:null,P:new Spring(1,{z:.78,r:.42},()=>tbRender(),.002)};
+const tbSmall=()=>innerWidth<=370;
+function tbWc(){return tbar.clientWidth-(tbSmall()?46:52)-(tbSmall()?6:8)-4}
+function tbMeasure(){TB.lw=tbItems.map(b=>{const w=Math.ceil($('.tl',b).scrollWidth)+1;b.style.setProperty('--lw',w+'px');return w})}
+function tbLayout(j,Wc){const n=tbItems.length,wA=Math.min(TB.lw[j]+44,Wc-(n-1)*40),o=(Wc-wA)/(n-1);return tbItems.map((_,i)=>i===j?wA:o)}
+function tbRender(){
+  const p=TB.P.x,tm=TB.tm,j=TB.j;if(!TB.to.length)return;
+  const uw=TB.to.map((t,i)=>lerp(TB.from[i],t,p)),ua=TB.aTo.map((t,i)=>lerp(TB.aFrom[i],t,p)),upx=lerp(TB.pf.x,TB.pt.x,p),upw=lerp(TB.pf.w,TB.pt.w,p);
+  TB.u={w:uw,a:ua,px:upx,pw:upw};
+  tbItems.forEach((b,i)=>{b.style.width=Math.max(uw[i]*(1-tm)+(i===j?44*tm:0),0)+'px';b.style.setProperty('--a',(clamp(ua[i])*(1-tm)).toFixed(3));b.style.opacity=i===j?1:(1-tm).toFixed(3)});
+  tind.style.transform=`translate3d(${(upx*(1-tm)).toFixed(2)}px,0,0)`;tind.style.width=Math.max(upw*(1-tm)+44*tm,0)+'px'}
+function tbGo(j,inst){
+  TB.j=j;tbItems.forEach((b,i)=>{b.classList.toggle('on',i===j);b.toggleAttribute('aria-current',i===j)});
+  if(!tbar.clientWidth)return;
+  if(!TB.lw.length)tbMeasure();
+  const Wc=tbWc(),nw=tbLayout(j,Wc),pre=nw.slice(0,j).reduce((x,y)=>x+y,0);
+  TB.aTo=tbItems.map((_,i)=>i===j?1:0);TB.pt={x:pre,w:nw[j]};
+  if(inst||!TB.u){TB.from=nw;TB.to=nw;TB.aFrom=TB.aTo.slice();TB.pf={...TB.pt};TB.P.jump(1);tbRender();return}
+  TB.from=TB.u.w.slice();TB.to=nw;TB.aFrom=TB.u.a.slice();TB.pf={x:TB.u.px,w:TB.u.pw};TB.P.jump(0);TB.P.to(1)}
+function tbSelect(v){const j=TBK[v];if(j!=null&&(j!==TB.j||!TB.u))tbGo(j)}
+new ResizeObserver(()=>{TB.u=null;tbGo(TB.j,true)}).observe(tbar);
+document.fonts&&document.fonts.ready.then(()=>{TB.lw=[];TB.u=null;tbGo(TB.j,true)});
+const TM=new Spring(0,SPR.ui,x=>{TB.tm=clamp(x);tbar.style.setProperty('--tm',TB.tm.toFixed(4));tbRender()},.002);
 let minimized=false,lastY=0,acc=0;
 function setMin(m){if(minimized===m)return;minimized=m;tbar.classList.toggle('min',m);TM.to(m?1:0)}
 function expandBar(){setMin(false)}
