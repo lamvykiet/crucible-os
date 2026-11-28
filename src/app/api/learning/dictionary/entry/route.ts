@@ -146,16 +146,25 @@ export async function POST(req: Request) {
 
     const known = wordInfo(key);
     const explainIn = promptLanguageName(meaningLang);
+    // Người học chọn giải nghĩa bằng tiếng Anh (từ điển đơn ngữ): câu ví dụ vốn
+    // đã là tiếng Anh, "dịch" sang tiếng Anh chỉ là chép lại — bỏ trống.
+    const monolingual = meaningLang === "en";
 
     const model = modelsWithFallback(
       {
         generationConfig: { responseMimeType: "application/json", responseSchema: ENTRY_SCHEMA },
-        systemInstruction: `Bạn là từ điển Anh dành cho người Việt học tiếng Anh. Giải nghĩa bằng ${explainIn}.
+        systemInstruction: `Bạn là từ điển cho người học tiếng Anh. MỌI phần giải thích — "explanation",
+"meaning" của từng nghĩa, "meaning" của collocation/đồng nghĩa/trái nghĩa${
+          monolingual ? "" : ', "exampleTranslation"'
+        } — viết bằng ${explainIn}, không trộn ngôn ngữ khác.
 
 Với từ hoặc cụm trong khối <term>:
 - "ipaUk" và "ipaUs" là phiên âm IPA chuẩn của hai giọng, đúng dấu nhấn.
 - "senses": tối đa 4 nghĩa THẬT SỰ khác nhau, nghĩa hay gặp nhất trước. Mỗi nghĩa
-  một câu ví dụ tiếng Anh ngắn, tự nhiên, kèm bản dịch.
+  một câu ví dụ tiếng Anh ngắn, tự nhiên${
+          monolingual ? '; "exampleTranslation" để chuỗi rỗng' : ", kèm bản dịch"
+        }.
+- Nghĩa viết ngắn gọn như từ điển cho người học, không viết thành đoạn dài.
 - "collocations": cụm người bản xứ hay dùng với từ này (động từ + danh từ, tính từ
   + danh từ…), không liệt kê cụm hiếm.
 - "synonyms"/"antonyms": chỉ đưa từ dùng thay được trong ngữ cảnh thường gặp;
