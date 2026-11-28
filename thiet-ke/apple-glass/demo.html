@@ -502,7 +502,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .trs .seg{display:flex;width:100%}
 .trs .seg button{flex:1;padding:0 4px}
 .trs.dim{opacity:.4;pointer-events:none}
-#trBtn.tint{color:var(--on-acc)}
+#trBtn.tint,#trBtnM.tint{color:var(--on-acc)}
 
 /* ============ XU HƯỚNG 1 — BẢNG LỆNH ⌘K (kính dày) ============ */
 .cscrim{position:fixed;inset:0;z-index:300;background:#000;opacity:0;pointer-events:none;display:none}
@@ -648,7 +648,9 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .sheet{left:0;right:0;top:var(--sh-top,54px);bottom:auto;width:auto;max-width:none;max-height:none;border-radius:38px 38px 0 0;height:calc(100vh - var(--sh-top,54px))}
   .sheet.vis{display:flex}
   :root[data-cmdk="1"] .sbtn{display:grid}
-  .trpop,#trBtn{display:none!important}
+  #trBtn{display:none!important}
+  .trpop{position:fixed;top:calc(64px + env(safe-area-inset-top));right:12px;width:min(348px,calc(100vw - 24px))}
+  .trnote{display:block!important}
   .cpanel{left:0;right:0;top:54px;width:auto;max-height:none;height:calc(100vh - 54px);border-radius:28px 28px 0 0;transform-origin:50% 100%;transform:translate3d(0,calc((1 - var(--cp,0))*100%),0);opacity:1}
   .cpanel::before{background:var(--cp-m)}
   .cft{display:none}
@@ -719,7 +721,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
  <div class="fly um" id="um" role="menu" aria-label="Tài khoản"><h4>Kiệt · Tài khoản cá nhân</h4>
   <button data-stub="Cài đặt" role="menuitem"><svg data-i="gear"></svg>Cài đặt</button><button data-stub="Trợ giúp" role="menuitem"><svg data-i="help"></svg>Trợ giúp</button><i class="mdiv"></i><button class="out" id="outBtn" role="menuitem"><svg data-i="logout"></svg>Đăng xuất</button></div>
  <div class="trpop glass" id="trpop" role="dialog" aria-label="Thử xu hướng" aria-hidden="true">
-  <div class="trh"><b>Thử xu hướng</b><span>Bật, tắt từng cái để so sánh ngay trên trang này.</span></div>
+  <div class="trh"><b>Thử xu hướng</b><span>Bật, tắt từng cái để so sánh ngay trên trang này.</span><span class="trnote" style="display:none;margin-top:6px;color:var(--orange-t,#B25000)">Khung đang hẹp (giao diện điện thoại): chỉ thấy được ⌘K. Lưới bento cần cửa sổ rộng từ 1240px, thẻ ngữ cảnh nằm ở sidebar máy tính — hãy kéo rộng cửa sổ hoặc mở bằng trình duyệt ngoài.</span></div>
   <div class="trr"><div class="trt"><b>Bảng lệnh ⌘K</b><small>Gõ lệnh, tìm kiếm, hoặc ghi nhanh bằng một câu</small></div><span class="sw" id="swCmd" role="switch" tabindex="0" aria-checked="true" aria-label="Bảng lệnh ⌘K"></span></div>
   <div class="trr"><div class="trt"><b>Lưới bento</b><small>Tổng quan xếp ô to nhỏ theo độ quan trọng</small></div><span class="sw" id="swBen" role="switch" tabindex="0" aria-checked="true" aria-label="Lưới bento"></span></div>
   <div class="trr"><div class="trt"><b>Thẻ ngữ cảnh</b><small>Thẻ đáy thanh bên đổi theo việc cần làm nhất</small></div><span class="sw" id="swCtx" role="switch" tabindex="0" aria-checked="true" aria-label="Thẻ ngữ cảnh"></span></div>
@@ -837,7 +839,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
  <header class="nbar" id="nbar">
   <button class="gbtn glass" id="accBtnM" aria-label="Đổi màu nhấn Ô-liu / Xanh Apple" title="Màu nhấn"><i class="accdot"></i></button>
   <div class="nt" id="nTitle">Tổng quan</div>
-  <div class="r"><button class="gbtn glass sbtn" id="mSearch" aria-label="Tìm hoặc ghi nhanh"><svg data-i="search"></svg></button><button class="gbtn glass" id="themeBtnM" aria-label="Đổi sáng/tối"><svg data-i="moon"></svg></button><button class="gbtn glass" aria-label="Thông báo"><svg data-i="bell"></svg><span class="dot"></span></button></div>
+  <div class="r"><button class="gbtn glass" id="trBtnM" aria-label="Thử xu hướng" aria-haspopup="dialog" aria-expanded="false"><svg data-i="sparkles"></svg></button><button class="gbtn glass sbtn" id="mSearch" aria-label="Tìm hoặc ghi nhanh"><svg data-i="search"></svg></button><button class="gbtn glass" id="themeBtnM" aria-label="Đổi sáng/tối"><svg data-i="moon"></svg></button><button class="gbtn glass" aria-label="Thông báo"><svg data-i="bell"></svg><span class="dot"></span></button></div>
  </header>
  <!-- Tab bar kính nổi: 5 mục + nút + tách riêng; lướt xuống thì thu nhỏ -->
  <nav class="tbar" id="tbar" aria-label="Điều hướng chính">
@@ -1609,9 +1611,10 @@ document.addEventListener('keydown',e=>{
 
 /* ===== Popover "Thử xu hướng" ===== */
 const trBtn=$('#trBtn'),trpop=$('#trpop');
-function trShow(on){trpop.classList.toggle('on',on);trpop.setAttribute('aria-hidden',!on);trpop.inert=!on;trBtn.setAttribute('aria-expanded',on);trBtn.classList.toggle('tint',on)}
-trBtn.addEventListener('click',e=>{e.stopPropagation();trShow(!trpop.classList.contains('on'))});
-document.addEventListener('pointerdown',e=>{if(trpop.classList.contains('on')&&!e.target.closest('#trpop,#trBtn'))trShow(false)});
+const trBtnM=$('#trBtnM');
+function trShow(on){trpop.classList.toggle('on',on);trpop.setAttribute('aria-hidden',!on);trpop.inert=!on;trBtn.setAttribute('aria-expanded',on);trBtnM.setAttribute('aria-expanded',on);trBtnM.classList.toggle('tint',on);trBtn.classList.toggle('tint',on)}
+[trBtn,trBtnM].forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();trShow(!trpop.classList.contains('on'))}));
+document.addEventListener('pointerdown',e=>{if(trpop.classList.contains('on')&&!e.target.closest('#trpop,#trBtn,#trBtnM'))trShow(false)});
 function trApply(k,anim){
   if(k==='cmdk'){root.dataset.cmdk=TR.cmdk?'1':'0';$('#sbq').readOnly=TR.cmdk;if(!TR.cmdk&&CM.open)cmdClose()}
   if(k==='bento')bentoSet(TR.bento,anim);
