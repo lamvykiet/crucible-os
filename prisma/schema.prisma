@@ -942,6 +942,9 @@ model Deck {
   status      String    @default("active")
   isPreset    Boolean   @default(false)
   completedAt DateTime?
+  /// Thư mục gom bộ thẻ — chỉ là NHÃN, không có bảng riêng: đặt tên thư mục
+  /// cho bộ là bộ vào thư mục đó, đổi tên thì đổi cho cả nhóm. Null = chưa xếp.
+  folder      String?
 
   languageId String?
   language   Language? @relation(fields: [languageId], references: [id], onDelete: Cascade)
