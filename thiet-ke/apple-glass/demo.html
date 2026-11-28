@@ -703,6 +703,67 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .grid.learn>.t-cash,.grid.habg>.t-cash,.grid.hlth>.t-cash{order:-1}
   .hsplit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hsplit .v{white-space:normal}}
 
+/* ===== Thói quen ===== */
+.grid.habg{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
+.hcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.wk>div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;line-height:16px;color:var(--label2)}
+.wk>div.today{color:var(--label);font-weight:600}
+.dg{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600;color:var(--label)}
+.dg::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--f)*1%),color-mix(in srgb,var(--label) 22%,transparent) 0);-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px)}
+.dg.full{background:var(--acc);color:var(--card)}
+.dg.full::before{display:none}
+.dg.fut{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--label) 38%,transparent);color:var(--label2);font-weight:500}
+.dg.fut::before{display:none}
+.hgh{display:flex;align-items:baseline;justify-content:space-between;padding:18px 0 4px;font-size:13px;line-height:16px;font-weight:600;color:var(--label2)}
+.hgh:first-child{padding-top:0}
+.hr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:.5px solid var(--sep)}
+.hgh+.hr{border-top:0}
+.hn{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.hn b{font-size:15px;line-height:20px;font-weight:600}
+.hs{font-size:13px;line-height:18px;color:var(--label2)}
+.pill.auto{font-size:13px;height:24px;padding:0 9px 0 7px;gap:3px}
+.pill.auto svg{width:13px;height:13px;stroke-width:2}
+.hbar{height:5px;border-radius:3px;background:var(--fill);margin-top:6px;overflow:hidden}
+.hbar>i{display:block;height:100%;border-radius:3px;background:var(--acc);transition:width .5s var(--sp-ui,ease)}
+.hx{display:flex;align-items:center;gap:8px}
+.strk{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px 0 8px;border-radius:14px;background:var(--fill);color:var(--label);font-size:13px;line-height:16px;font-weight:600;white-space:nowrap}
+.strk svg{width:15px;height:15px;stroke-width:1.9}
+.strk small{font-size:13px;font-weight:500;color:var(--label2)}
+.strk.risk{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn-t)}
+.strk.risk small{color:inherit}
+.hck{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--fill);color:var(--label);box-shadow:inset 0 0 0 1.5px var(--fill2);touch-action:manipulation;will-change:transform}
+.hck svg{width:22px;height:22px;stroke-width:2}
+.hck.done{background:var(--acc);color:var(--on-acc);box-shadow:none}
+.hck.off{box-shadow:none;background:transparent;color:var(--label2);cursor:default}
+@media(hover:hover) and (pointer:fine){button.hck:hover{background:var(--fill2)}button.hck.done:hover{filter:brightness(1.1)}}
+.heat{container-type:inline-size;--cs:calc((100cqw - 36px - 52px)/14);display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;margin-top:8px}
+.hmon{grid-column:2;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;height:22px;font-size:13px;line-height:16px;color:var(--label2)}
+.hmon span{white-space:nowrap}
+.hdays{display:grid;grid-template-rows:repeat(7,var(--cs));gap:4px;font-size:13px;line-height:16px;color:var(--label2);align-items:center}
+.hcols{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,var(--cs));grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.hc{display:block;border-radius:calc(var(--cs)*.3);background:var(--fill);position:relative}
+.hc.l1{background:color-mix(in srgb,var(--acc) 24%,transparent)}
+.hc.l2{background:color-mix(in srgb,var(--acc) 46%,transparent)}
+.hc.l3{background:color-mix(in srgb,var(--acc) 72%,transparent)}
+.hc.l4{background:var(--acc)}
+.hc.rest{background:transparent;box-shadow:inset 0 0 0 1.5px var(--label2)}
+.hc.rest::after{content:"";position:absolute;left:30%;right:30%;top:calc(50% - 1px);height:2px;border-radius:1px;background:var(--label2)}
+.hc.fut{background:none;box-shadow:inset 0 0 0 1px var(--sep)}
+.hc.now{outline:2px solid var(--label);outline-offset:1px}
+.hleg{display:flex;align-items:center;flex-wrap:wrap;gap:6px 6px;margin-top:16px;font-size:13px;line-height:16px;color:var(--label2)}
+.hleg .hc{width:16px;height:16px;border-radius:5px;flex:none}
+.hleg .sp{width:12px}
+.pghd .btn.soft{background:var(--pill2);color:var(--label);height:40px}
+#habRate .am{white-space:normal}
+@media(max-width:767px){
+  .grid.habg{grid-template-columns:1fr}.hcol{display:contents}
+  #habHero{order:1}#habList{order:2}#habHeat{order:3}#habRate{order:4}
+  .strk small{display:none}.strk{padding:0 8px}
+  .dg{width:34px;height:34px;font-size:14px}
+  .dg::before{-webkit-mask:radial-gradient(circle,transparent 13px,#000 14px);mask:radial-gradient(circle,transparent 13px,#000 14px)}
+}
+
 /* ============ ĐIỆN THOẠI (iOS 26) ============ */
 .nbar,.tbar{display:none}
 @media(max-width:767px){
@@ -972,6 +1033,35 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
       </div>
      </div>
     </section>
+    <!-- ======== THÓI QUEN ======== -->
+    <section class="view" id="v-thoiquen" data-title="Thói quen">
+     <div class="ltitle"><span class="mockpill">Dữ liệu mẫu, không phải số thật</span><h1 class="t-large ser">Thói quen</h1></div>
+     <div class="pghd"><p class="sub num">Thứ Ba, 17 tháng 11</p><button class="btn soft" type="button" data-stub="Thói quen mới"><svg data-i="plus" style="width:16px;height:16px"></svg>Thói quen mới</button></div>
+     <div class="grid habg">
+      <div class="hcol">
+       <div class="card stat t-cash t-spend" id="habHero">
+        <div class="cs-top"><div><div class="l">Hôm nay</div><h3 class="ser" id="hbLede"></h3></div></div>
+        <div class="bnum num" id="hbBig"></div>
+        <div class="n" id="hbN"></div>
+        <div class="hfoot"><div class="wk" id="hbWeek"></div><div class="hbtns" id="hbBtns"><button class="btn lg inv" id="hbQuick" type="button"></button></div></div>
+       </div>
+       <div class="card bud" id="habRate">
+        <div class="hd"><div class="grow"><h3 class="ser" id="hrT"></h3></div></div>
+        <div id="hrRows"></div>
+        <p class="note">Ngày nghỉ và ngày ngoài lịch không tính vào mẫu số. Thói quen theo tuần tính theo số tuần đủ chỉ tiêu.</p>
+       </div>
+      </div>
+      <div class="hcol">
+       <div class="card" id="habList"><div id="hbRows"></div></div>
+       <div class="card" id="habHeat">
+        <div class="hd"><div class="grow"><h3 class="ser" id="hhT"></h3></div></div>
+        <div class="heat" role="img" id="hhGrid" aria-label="Bản đồ nhiệt 14 tuần: màu càng đậm là ngày càng xong nhiều thói quen"></div>
+        <div class="hleg"><span>Ít</span><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i><span>Nhiều</span><i class="sp"></i><i class="hc rest"></i><span>Ngày nghỉ</span><i class="sp"></i><i class="hc fut"></i><span>Chưa tới</span></div>
+        <p class="note">Ngày nghỉ không tính vào tỷ lệ và không phá chuỗi. Ô viền đậm là hôm nay.</p>
+       </div>
+      </div>
+     </div>
+    </section>
    </main>
   </div>
  </div>
@@ -987,7 +1077,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
    <button class="ti on" data-tab="tongquan" data-view="tongquan" aria-label="Tổng quan"><svg data-i="home"></svg><span class="tl">Tổng quan</span></button>
    <button class="ti" data-tab="taichinh" data-view="taichinh" aria-label="Tài chính"><svg data-i="wallet"></svg><span class="tl">Tài chính</span></button>
    <button class="ti" data-tab="hoctap" data-view="hoctap" aria-label="Học tập"><svg data-i="book"></svg><span class="tl">Học tập</span></button>
-   <button class="ti" data-tab="thoiquen" data-stub="Thói quen" aria-label="Thói quen"><svg data-i="check"></svg><span class="tl">Thói quen</span></button>
+   <button class="ti" data-tab="thoiquen" data-view="thoiquen" aria-label="Thói quen"><svg data-i="check"></svg><span class="tl">Thói quen</span></button>
    <button class="ti" data-tab="more" data-stub="Thêm" aria-label="Thêm"><svg data-i="more"></svg><span class="tl">Thêm</span></button>
   </div></div></div>
   <button class="gbtn glass tint tplus" data-act="tx" aria-label="Thêm giao dịch"><svg data-i="plus"></svg></button>
@@ -1420,6 +1510,85 @@ const WD=['CN','T2','T3','T4','T5','T6','T7'],WDF=['Chủ nhật','Thứ Hai','T
   $$('#lsub [data-stub]').forEach(b=>b.addEventListener('click',()=>say(b.dataset.stub+': chưa dựng trong demo')));
   chart($('#chLDeck'),drawRing,{z:.9,r:.7});chart($('#chLDays'),drawBars);
 })();
+
+/* hiệu ứng nảy lò xo khi bấm: nút co về 0,8 rồi bật lại 1 */
+function kick(el,from=.8){if(!el)return;const s=new Spring(from,{z:.5,r:.36},v=>{el.style.transform=`scale(${v.toFixed(3)})`},.002);s.to(1,{done:()=>{el.style.transform=''}})}
+
+/* ===== THÓI QUEN: luật chuỗi/tự đếm/ngày nghỉ theo src/lib/habits.ts ===== */
+const HB=[
+ {id:'nospend',n:'Ngày không tiêu',g:'daily',ic:'wallet',k:3,per:'week',tg:2,unit:'ngày',amt:0,streak:3,auto:'noSpend',src:'sổ chi tiêu',left:5},
+ {id:'water',n:'Uống nước',g:'health',ic:'drop',k:4,per:'day',tg:8,unit:'cốc',amt:6,streak:21,step:1},
+ {id:'gym',n:'Tập gym',g:'health',ic:'dumbbell',k:3,per:'week',tg:3,unit:'buổi',amt:1,streak:5,off:'T2 · T4 · T6',step:1},
+ {id:'med',n:'Thiền',g:'mind',ic:'sparkles',k:6,per:'day',tg:10,unit:'phút',amt:0,streak:12,skip:true},
+ {id:'journal',n:'Viết nhật ký',g:'mind',ic:'note',k:1,per:'day',tg:1,unit:'lần',amt:1,streak:8,step:1},
+ {id:'read',n:'Đọc sách',g:'work',ic:'reading',k:2,per:'day',tg:20,unit:'trang',amt:20,streak:8,step:5},
+ {id:'review',n:'Ôn thẻ',g:'work',ic:'cards',k:2,per:'day',tg:30,unit:'thẻ',amt:14,streak:9,auto:'review',src:'thẻ ôn'},
+ {id:'focus',n:'Tập trung',g:'work',ic:'timer',k:5,per:'day',tg:60,unit:'phút',amt:38,streak:2,auto:'focus',src:'Bấm giờ'}];
+const HG=[['daily','Thói quen ngày'],['health','Sức khoẻ'],['mind','Tinh thần'],['work','Việc & học']];
+const hbDue=h=>!h.off&&!h.skip,hbDone=h=>h.amt>=h.tg;
+const hbAtRisk=h=>hbDue(h)&&h.per==='day'&&!hbDone(h)&&h.streak>=3;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* bản đồ nhiệt 14 tuần (T2 17/8 → CN 22/11): sinh cố định từ hạt giống; mỗi ô = tỷ lệ thói quen xong trong ngày (bội của 1/6) */
+const HM=(function(){const r=mulberry(11),start=Date.UTC(2026,7,17),today=92;
+  const d=Array.from({length:98},(_,i)=>{if(i>today)return{fut:true};const wd=i%7;let f=.5+.36*i/92+(r()-.5)*.5-(wd>=5?.1:0);if(r()<.07)f=.08+r()*.15;f=Math.max(0,Math.min(1,f));
+    return{f:Math.round(f*6)/6,rest:(wd===6&&r()<.4)||r()<.03}});
+  return{start,today,d}})();
+function hbRow(h){
+  const done=hbDone(h),auto=!!h.auto,wk=h.per==='week',risk=hbAtRisk(h),unit=wk?'tuần':'ngày';
+  const frq=wk?`${h.tg} ${h.unit} mỗi tuần`:'mỗi ngày';
+  let sub,btn;
+  if(h.skip){sub='Ngày nghỉ · chuỗi vẫn được giữ';btn=`<span class="hck off" aria-label="Ngày nghỉ">${ic('moon')}</span>`}
+  else if(h.off){sub=`Ngoài lịch hôm nay (${h.off}) · ${h.amt} / ${h.tg} ${h.unit} tuần này`;btn=`<span class="hck off" aria-label="Ngoài lịch hôm nay">${ic('calendar')}</span>`}
+  else{
+    sub=wk?`${h.amt} / ${h.tg} ${h.unit} tuần này · còn ${h.left} ngày`:`${h.amt} / ${h.tg} ${h.unit} · ${frq}`;
+    const lab=auto?`${h.n}: tự đếm từ ${h.src}`:done?`Xoá kết quả hôm nay: ${h.n}`:`Cộng tiến độ: ${h.n}`;
+    btn=`<button type="button" class="hck${done?' done':''}" data-hb="${h.id}" aria-label="${lab}">${ic(auto?'bolt':(done||h.tg===1)?'check2':'plus')}</button>`}
+  const bar=!h.skip&&!h.off&&h.tg>1?`<div class="hbar"><i style="width:${Math.min(100,Math.round(h.amt/h.tg*100))}%"></i></div>`:'';
+  return `<div class="hr" data-h="${h.id}"><span class="tile lg" style="--tc:var(--rg-${h.k})">${ic(h.ic)}</span>
+   <div><div class="hn"><b>${h.n}</b>${auto?`<span class="pill auto">${ic('bolt')}Tự đếm</span>`:''}</div><div class="hs num">${sub}</div>${bar}</div>
+   <div class="hx"><span class="strk num${risk?' risk':''}" aria-label="Chuỗi ${h.streak} ${unit}${risk?', sắp đứt hôm nay':''}">${ic('flame')}${h.streak}<small>${unit}</small></span>${btn}</div></div>`}
+function hbRender(){
+  const due=HB.filter(hbDue),done=due.filter(hbDone).length,left=due.length-done,risk=HB.filter(hbAtRisk);
+  const dayH=HB.filter(h=>h.per==='day'),best=dayH.reduce((m,h)=>h.streak>m.streak?h:m,dayH[0]);
+  $('#hbLede').textContent=left>0?`Còn ${left} thói quen hôm nay${risk.length?`, ${risk.length} chuỗi sắp đứt`:''}`:`Xong cả ${due.length} thói quen, chuỗi dài nhất ${best.streak} ngày`;
+  $('#hbBig').innerHTML=`${done}<small>/ ${due.length} xong</small>`;
+  $('#hbN').textContent=risk.length?`Chuỗi sắp đứt: ${risk.map(h=>h.n).join(', ')}`:`Chuỗi dài nhất: ${best.n}, ${best.streak} ngày`;
+  const q=HB.filter(h=>hbDue(h)&&!hbDone(h)&&!h.auto).sort((a,b)=>b.streak-a.streak)[0],qb=$('#hbQuick');
+  qb.style.display=q?'':'none';if(q){qb.dataset.hb=q.id;qb.textContent=q.step&&q.tg>1?`${q.n} +${q.step} ${q.unit}`:`Đánh dấu ${q.n}`}
+  /* dải 7 ngày: T2 đã xong hết, hôm nay theo số thật, còn lại chưa tới */
+  const frac=due.length?done/due.length:0;HM.d[HM.today]={f:Math.round(frac*6)/6};
+  $('#hbWeek').innerHTML=['T2','T3','T4','T5','T6','T7','CN'].map((l,i)=>{const day=16+i,cls=i===0||(i===1&&frac>=1)?'full':i>1?'fut':'',f=i===1?Math.round(frac*100):100;
+    return `<div class="${i===1?'today':''}"><span class="dg ${cls} num" style="--f:${f}" role="img" aria-label="${l} ${day}/11${i>1?': chưa tới':`: xong ${f}%`}">${day}</span>${l}</div>`}).join('');
+  /* danh sách theo nhóm */
+  $('#hbRows').innerHTML=HG.map(([g,gn])=>{const rows=HB.filter(h=>h.g===g);if(!rows.length)return'';
+    return `<div class="hgh"><span>${gn}</span><span class="num">${rows.filter(hbDone).length}/${rows.length}</span></div>`+rows.map(hbRow).join('')}).join('');
+  heatRender()}
+function heatRender(){
+  const wd=['T2','T3','T4','T5','T6','T7','CN'];let cells='',mon='';
+  for(let w=0;w<14;w++){let lab='';
+    for(let r=0;r<7;r++){const i=w*7+r,d=HM.d[i],dt=new Date(HM.start+i*864e5),nm=`${wd[r]} ${dt.getUTCDate()}/${dt.getUTCMonth()+1}`;
+      if(dt.getUTCDate()===1||(w===0&&r===0))lab=`T${dt.getUTCMonth()+1}`;
+      let cls='hc',t;
+      if(d.fut){cls+=' fut';t=nm+' · chưa tới'}else if(d.rest){cls+=' rest';t=nm+' · ngày nghỉ'}
+      else{const lv=d.f<.01?0:d.f<.4?1:d.f<.65?2:d.f<.9?3:4;cls+=' l'+lv;t=`${nm} · xong ${Math.round(d.f*100)}%`}
+      if(i===HM.today)cls+=' now';
+      cells+=`<i class="${cls}" title="${t}"></i>`}
+    mon+=`<span>${lab}</span>`}
+  $('#hhGrid').innerHTML=`<div class="hmon">${mon}</div><div class="hdays"><span>T2</span><span></span><span>T4</span><span></span><span>T6</span><span></span><span>CN</span></div><div class="hcols">${cells}</div>`;
+  const avg=(a,b)=>{const xs=HM.d.slice(a,b).filter(d=>!d.fut&&!d.rest);return Math.round(xs.reduce((s,d)=>s+d.f,0)/xs.length*100)};
+  const nov=avg(76,HM.today),oct=avg(45,76);
+  $('#hhT').textContent=nov>=oct?`Tháng 11 đều hơn tháng 10: xong ${nov}% thói quen, tháng 10 là ${oct}%`:`Tháng 11 kém tháng 10: xong ${nov}% thói quen, tháng 10 là ${oct}%`}
+/* tỷ lệ 30 ngày theo từng thói quen (ngày nghỉ + ngoài lịch bị bỏ khỏi mẫu số) */
+(function(){
+  const R=[['Tập trung','timer',5,'16 / 30 ngày',16/30],['Viết nhật ký','note',1,'21 / 30 ngày',21/30],['Tập gym','dumbbell',3,'3 / 4 tuần đủ 3 buổi',3/4],['Ngày không tiêu','wallet',3,'3 / 4 tuần đủ 2 ngày',3/4],['Ôn thẻ','cards',2,'23 / 30 ngày',23/30],['Uống nước','drop',4,'26 / 30 ngày',26/30],['Thiền','sparkles',6,'22 / 24 ngày · 6 ngày nghỉ',22/24],['Đọc sách','reading',2,'28 / 30 ngày',28/30]].sort((a,b)=>a[4]-b[4]);
+  $('#hrT').textContent=`${R[0][0]} thấp nhất: mới đạt ${Math.round(R[0][4]*100)}% trong 30 ngày`;
+  $('#hrRows').innerHTML=pRows(R.map(([n,ico,k,s,p])=>[n,ico,k,s,p,p>=.8?'Đều':p>=.6?'Khá':'Cần chú ý',p>=.8?'g':p>=.6?'':'w',p>=.8?'var(--good)':p>=.6?'var(--acc)':'var(--warn)']));
+})();
+hbRender();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b||!$('#v-thoiquen').contains(b)&&b.id!=='hbQuick')return;
+  const h=HB.find(x=>x.id===b.dataset.hb);if(!h)return;
+  if(h.auto){say(`${h.n} tự đếm từ ${h.src}: không cần bấm`);return}
+  h.amt=hbDone(h)?0:Math.min(h.tg,h.amt+(h.step||1));hbRender();kick($(`#habList [data-hb="${h.id}"]`),.78)});
 
 /* ===== Giao diện: sáng/tối ===== */
 $$('svg[data-i]').forEach(paint);
