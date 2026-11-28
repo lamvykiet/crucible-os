@@ -764,6 +764,17 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .dg::before{-webkit-mask:radial-gradient(circle,transparent 13px,#000 14px);mask:radial-gradient(circle,transparent 13px,#000 14px)}
 }
 
+/* ===== Sức khoẻ ===== */
+.hlth .hsplit .d{white-space:normal}
+.hlth .hd .btn.soft{height:36px;padding:0 14px;background:var(--acc-soft)}
+.pr .li{align-items:center}
+.list.pr{margin-bottom:0}
+.hlth .note{margin-top:16px}
+.pr .vl{flex:none;text-align:right;font-size:15px;line-height:20px;font-weight:600}
+.pr .vl small{display:block;font-size:13px;line-height:18px;font-weight:500}
+.pr .pill{font-size:13px;height:26px}
+@media(max-width:767px){.pr .pill{display:none}}
+
 /* ============ ĐIỆN THOẠI (iOS 26) ============ */
 .nbar,.tbar{display:none}
 @media(max-width:767px){
@@ -1059,6 +1070,40 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
         <div class="hleg"><span>Ít</span><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i><span>Nhiều</span><i class="sp"></i><i class="hc rest"></i><span>Ngày nghỉ</span><i class="sp"></i><i class="hc fut"></i><span>Chưa tới</span></div>
         <p class="note">Ngày nghỉ không tính vào tỷ lệ và không phá chuỗi. Ô viền đậm là hôm nay.</p>
        </div>
+      </div>
+     </div>
+    </section>
+    <!-- ======== SỨC KHOẺ ======== -->
+    <section class="view" id="v-suckhoe" data-title="Sức khoẻ">
+     <div class="ltitle"><span class="mockpill">Dữ liệu mẫu, không phải số thật</span><h1 class="t-large ser">Sức khoẻ</h1></div>
+     <div class="pghd"><p class="sub num">Thứ Ba, 17 tháng 11</p>
+      <div class="seg" id="hPerson" role="group" aria-label="Người theo dõi"><button type="button" data-p="chong" class="on">Chồng</button><button type="button" data-p="vo">Vợ</button></div></div>
+     <div class="grid hlth">
+      <div class="card stat c5 t-cash t-spend" id="hHero">
+       <div class="cs-top"><div><div class="l" id="hhL"></div><h3 class="ser" id="hhLede"></h3></div></div>
+       <div class="bnum num" id="hhBig"></div>
+       <div class="n num" id="hhN"></div>
+       <div class="hsplit"><div><div class="l">Tỷ lệ mỡ</div><div class="v num" id="hhFat"></div><div class="d num" id="hhFatD"></div></div><div><div class="l">Cơ xương</div><div class="v num" id="hhMus"></div><div class="d num" id="hhMusD"></div></div></div>
+       <div class="hfoot"><div class="cp"><span id="hhRe"></span></div><div class="hbtns"><button class="btn lg inv" type="button" data-stub="Nhập phiếu đo">Nhập phiếu đo</button></div></div>
+      </div>
+      <div class="card c7 col" id="hTrendCard">
+       <div class="hd"><div class="grow"><h3 class="ser" id="hTrT"></h3></div>
+        <div class="seg" id="hMetric" role="group" aria-label="Chỉ số"><button type="button" data-m="weightKg" class="on">Cân nặng</button><button type="button" data-m="pbf">Mỡ %</button><button type="button" data-m="smmKg">Cơ xương</button></div></div>
+       <div class="chart fill" data-ch="htrend" id="chHTrend" style="margin-top:8px"></div>
+      </div>
+      <div class="card c7" id="hSetsCard">
+       <div class="hd"><div class="grow"><h3 class="ser" id="hSetT"></h3></div></div>
+       <div class="chart" data-ch="hsets" id="chHSets"></div>
+       <p class="note vrnote">Vạch nét đứt: mục tiêu 10 hiệp mỗi nhóm cơ mỗi tuần</p>
+      </div>
+      <div class="card c5" id="hWorkCard">
+       <div class="hd"><div class="grow"><h3 class="ser" id="hWkT"></h3></div><button class="btn soft" type="button" data-stub="Ghi buổi tập">Ghi buổi tập</button></div>
+       <div class="list pr" id="hWork"></div>
+      </div>
+      <div class="card c12" id="hPrCard">
+       <div class="hd"><div class="grow"><h3 class="ser" id="hPrT"></h3><p>Vượt mọi buổi trước của cùng bài tập. Tên bài giữ nguyên tiếng Anh để kỷ lục không bị tách đôi</p></div></div>
+       <div class="list pr" id="hPr"></div>
+       <p class="note">1RM ước tính theo Epley: kg × (1 + số lần / 30), khớp với Hevy. Trên 12 lần chỉ là ước lượng.</p>
       </div>
      </div>
     </section>
@@ -1589,6 +1634,91 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!
   const h=HB.find(x=>x.id===b.dataset.hb);if(!h)return;
   if(h.auto){say(`${h.n} tự đếm từ ${h.src}: không cần bấm`);return}
   h.amt=hbDone(h)?0:Math.min(h.tg,h.amt+(h.step||1));hbRender();kick($(`#habList [data-hb="${h.id}"]`),.78)});
+
+/* ===== SỨC KHOẺ: MỘT tài khoản, NHIỀU người (Chồng/Vợ là hai hồ sơ); số đo có sai số; kỷ lục theo tên bài tiếng Anh; 1RM Epley ===== */
+const NOISE={pbf:2.8,fatKg:1.9,leanKg:2.4};   /* METRICS[k].noise trong src/lib/health.ts; cân nặng và cơ xương không có sai số công bố */
+const fv=(x,d=1)=>x.toFixed(d).replace('.',','),sg=(x,d=1)=>(x<0?MINUS:'+')+fv(Math.abs(x),d),e1rm=(w,r)=>r===1?w:w*(1+r/30);
+const MUS=['Ngực','Lưng','Vai','Tay trước','Tay sau','Đùi trước','Đùi sau','Core'];
+const HP={
+ chong:{dates:['14/12','11/01','08/02','08/03','05/04','03/05','31/05','28/06','26/07','23/08','20/09','18/10'],span:'10 tháng',
+  weightKg:[79.8,79.2,78.9,78.3,77.9,77.1,76.8,76.6,75.9,75.4,74.6,74.2],pbf:[24.6,24.4,24.1,23.6,23.3,22.8,22.5,22.4,21.9,21.7,21.5,21.0],smmKg:[31.0,31.1,31.0,31.3,31.2,31.4,31.5,31.4,31.6,31.7,31.7,31.8],
+  ref:{weightKg:72,pbf:20},refL:{weightKg:'Mục tiêu 72 kg',pbf:'Ngưỡng 20%'},sets:[9,12,0,6,8,8,4,0],
+  work:[['Ngực và tay sau',16,'Thứ Hai 16/11','62 phút',17,7840],['Lưng và tay trước',14,'Thứ Bảy 14/11','58 phút',18,8120],['Chân',12,'Thứ Năm 12/11','71 phút',12,9460],['Vai và core',10,'Thứ Ba 10/11','49 phút',14,4210]],
+  pr:[['Bench Press (Barbell)','Ngực',1,'1RM',85,5,'16/11',95.0],['Squat (Barbell)','Đùi trước',3,'Tạ nặng nhất',110,5,'12/11',105],['Bent Over Row','Lưng',2,'1RM',70,8,'14/11',85.4],['Overhead Press (Barbell)','Vai',4,'1RM',50,6,'10/11',58.3],['Pull Up','Lưng',2,'Nhiều lần nhất',0,14,'14/11',12]]},
+ vo:{dates:['05/04','03/05','31/05','28/06','26/07','23/08','20/09','18/10'],span:'6 tháng',
+  weightKg:[58.8,58.6,58.4,58.0,57.9,57.6,57.4,57.2],pbf:[27.6,27.5,27.2,27.0,26.8,26.6,26.4,26.1],smmKg:[21.0,21.1,21.1,21.3,21.2,21.4,21.4,21.6],
+  ref:{weightKg:54.5,pbf:28},refL:{weightKg:'Mục tiêu 54,5 kg',pbf:'Ngưỡng 28%'},sets:[4,8,6,4,4,10,8,6],
+  work:[['Bụng – core',16,'Thứ Hai 16/11','28 phút',6,2340],['Thân trên',14,'Thứ Bảy 14/11','64 phút',26,6280],['Chân và mông',12,'Thứ Năm 12/11','66 phút',18,7120],['Chân và mông',9,'Thứ Hai 9/11','63 phút',16,6840]],
+  pr:[['Hip Thrust (Barbell)','Mông',3,'1RM',70,8,'12/11',82],['Squat (Barbell)','Đùi trước',1,'1RM',60,6,'12/11',68.5],['Lat Pulldown (Cable)','Lưng',2,'Tạ nặng nhất',42.5,10,'14/11',40]]}};
+const HM2={metric:'weightKg',person:'chong'};
+const MN={weightKg:{u:'kg',step:4,n:'Cân nặng'},pbf:{u:'%',step:2,n:'Tỷ lệ mỡ'},smmKg:{u:'kg',step:2,n:'Cơ xương'}};
+function trendCfg(){
+  const P=HP[HM2.person],k=HM2.metric,m=MN[k],v=P[k],ref=P.ref[k],step=m.step,mn=Math.min(...v,ref??1e9),mx=Math.max(...v,ref??-1e9);
+  const lo=Math.floor(mn/step)*step-step*.4,hi=Math.ceil(mx/step)*step+step*.4,grid=[];
+  for(let g=Math.ceil(lo/step)*step;g<=hi;g+=step)grid.push(+g.toFixed(2));
+  const first=v[0],last=v[v.length-1],d=first-last;let t;
+  if(k==='weightKg')t=`Cân nặng ${d>=0?'giảm':'tăng'} ${fv(Math.abs(d))} kg sau ${P.span}${ref!=null&&last>ref?`, còn cách mục tiêu ${fv(last-ref)} kg`:''}`;
+  else if(k==='pbf')t=Math.abs(d)<NOISE.pbf?`Tỷ lệ mỡ chưa đổi rõ: ${fv(first)}% rồi ${fv(last)}%, nhỏ hơn sai số của máy (${fv(NOISE.pbf)} điểm)`:`Tỷ lệ mỡ giảm từ ${fv(first)}% xuống ${fv(last)}%${last>ref?`, còn ${fv(last-ref)} điểm nữa tới ngưỡng ${ref}%`:''}`;
+  else t=`Cơ xương ${d<=0?'tăng':'giảm'} ${fv(Math.abs(d))} kg sau ${P.span}`;
+  return {k,v,dates:P.dates,lo,hi,grid,ref,refL:P.refL[k],u:m.u,n:m.n,t,d:k==='pbf'?1:1}}
+function drawTrend(el,kk,c){
+  const o=CFG.htrend;if(!o)return;const U=el._u||(el._u='u'+(++RID));
+  const V=o.v,n=V.length,w=el.clientWidth,mob=w<380,H=Math.max(mob?190:230,el.clientHeight),pr=mob?44:50,pt0=22,pb=26,pl=2;
+  const X=i=>pl+i*(w-pl-pr)/(n-1),Y=x=>pt0+(1-(x-o.lo)/(o.hi-o.lo))*(H-pt0-pb),P=V.map((x,i)=>[X(i),Y(x)]);
+  let d=`M${fx(P[0][0])},${fx(P[0][1])}`;
+  for(let i=0;i<n-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+    d+=` C${fx(p1[0]+(p2[0]-p0[0])/6)},${fx(p1[1]+(p2[1]-p0[1])/6)} ${fx(p2[0]-(p3[0]-p1[0])/6)},${fx(p2[1]-(p3[1]-p1[1])/6)} ${fx(p2[0])},${fx(p2[1])}`}
+  const fm=x=>o.k==='smmKg'&&o.hi-o.lo<3?fv(x,1):fv(x,o.k==='pbf'?0:0);
+  const grid=o.grid.map((g,gi)=>`<line x1="0" x2="${w-pr+4}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--sep)" stroke-width=".5"/><text x="${w-pr+10}" y="${Y(g)+4}" class="num">${fm(g)}${gi===o.grid.length-1?' '+o.u:''}</text>`).join('');
+  const ref=o.ref!=null?`<line x1="0" x2="${w-pr+4}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="2" y="${Y(o.ref)+(Y(o.ref)>H-pb-24?-7:16)}" class="bold" style="fill:var(--ref)">${o.refL}</text>`:'';
+  const xl=o.dates.map((m,i)=>((mob&&(n-1-i)%3)||(!mob&&n>10&&(n-1-i)%2))?'':`<text x="${X(i)}" y="${H-6}" text-anchor="middle" class="${i===n-1?'bold':''}">${m}</text>`).join('');
+  const L=P[n-1];let sel='';const s=c.sel;
+  if(s!=null&&s<n){const sx=P[s][0],sy=P[s][1],tx=`${fv(V[s])} ${o.u} · ${o.dates[s]}`,bw=tx.length*6.6+20,bx=clamp(sx-bw/2,0,w-pr+10-bw);
+   sel=`<line x1="${sx}" x2="${sx}" y1="${pt0-6}" y2="${H-pb}" stroke="var(--label3)" stroke-width="1"/><circle cx="${sx}" cy="${sy}" r="5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/><rect x="${bx}" y="${pt0-18}" width="${bw}" height="24" rx="12" fill="var(--card2)"/><text x="${bx+bw/2}" y="${pt0-2}" text-anchor="middle" class="bold num">${tx}</text>`}
+  const end=kk>.985&&s==null?`<circle cx="${L[0]}" cy="${L[1]}" r="10" fill="var(--acc)" opacity=".2"/><circle cx="${L[0]}" cy="${L[1]}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`:'';
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${o.t}"><defs><linearGradient id="htg${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".3"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient><clipPath id="htc${U}"><rect x="0" y="0" width="${Math.max(w*kk,0)}" height="${H}"/></clipPath></defs>
+   ${grid}${ref}<g clip-path="url(#htc${U})"><path d="${d} L${X(n-1)},${H-pb} L${X(0)},${H-pb}Z" fill="url(#htg${U})"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/></g>
+   ${xl}${end}${sel}<rect class="hit" x="0" y="0" width="${w-pr}" height="${H}" fill="transparent"/></svg>`;
+  if(!el._b){el._b=1;const mv=e=>{const r=el.getBoundingClientRect(),nn=CFG.htrend.v.length,pr2=el.clientWidth<380?44:50,i=Math.round((e.clientX-r.left-2)/((el.clientWidth-2-pr2)/(nn-1)));c.sel=clamp(i,0,nn-1);c.render()};
+    el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)});el.addEventListener('pointerdown',mv);el.addEventListener('pointerleave',()=>{c.sel=null;c.render()});el.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){c.sel=null;c.render()}})}
+}
+const HT=chart($('#chHTrend'),drawTrend),HS=chart($('#chHSets'),drawBars);
+function joinVi(a){return a.length>1?a.slice(0,-1).join(', ')+' và '+a[a.length-1]:a[0]}
+function hRender(person,metric){
+  HM2.person=person;HM2.metric=metric;const P=HP[person],n=P.dates.length,L=n-1,key=a=>a[L],prev=a=>a[L-1];
+  /* khối đặc: chỉ số chính lần đo gần nhất, so với lần trước; chênh nhỏ hơn sai số máy thì ghi "trong sai số", không tô màu */
+  const w=key(P.weightKg),dw=w-prev(P.weightKg),pb=key(P.pbf),dpb=pb-prev(P.pbf),sm=key(P.smmKg),dsm=sm-prev(P.smmKg);
+  const fat=w*pb/100,pfat=prev(P.weightKg)*prev(P.pbf)/100,lean=w-fat,plean=prev(P.weightKg)-pfat,fatIn=Math.abs(fat-pfat)<NOISE.fatKg,leanIn=Math.abs(lean-plean)<NOISE.leanKg;
+  $('#hhL').textContent=`Lần đo ${P.dates[L]}`;
+  $('#hhLede').textContent=`Cân nặng ${Math.abs(dw)<1?(dw<0?'nhích xuống':'nhích lên'):(dw<0?'giảm':'tăng')}, ${fatIn&&leanIn?'mỡ và nạc chưa vượt sai số của máy':`mỡ ${sg(fat-pfat)} kg, nạc ${sg(lean-plean)} kg`}`;
+  $('#hhBig').innerHTML=`${fv(w)}<small>kg</small>`;
+  $('#hhN').textContent=`${dw<0?'▼':'▲'} ${sg(dw)} kg so với lần đo ${P.dates[L-1]}`;
+  $('#hhFat').textContent=`${fv(pb)} %`;$('#hhFatD').textContent=Math.abs(dpb)<NOISE.pbf?`${sg(dpb)} · trong sai số`:`${dpb<0?'▼':'▲'} ${sg(dpb)}`;
+  $('#hhMus').textContent=`${fv(sm)} kg`;$('#hhMusD').textContent=`${dsm<0?'▼':'▲'} ${sg(dsm)} kg`;
+  $('#hhRe').textContent='Đã 30 ngày kể từ lần đo, nên đo lại (mỗi 28 ngày)';
+  /* xu hướng */
+  CFG.htrend=trendCfg();$('#hTrT').textContent=CFG.htrend.t;
+  $$('#hMetric button').forEach(b=>{const on=b.dataset.m===metric;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $$('#hPerson button').forEach(b=>{const on=b.dataset.p===person;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  /* số hiệp mỗi nhóm cơ, 7 ngày qua (11/11 – 17/11): cột đặc duy nhất = nhóm đạt mục tiêu nhiều nhất */
+  const S=P.sets,reached=MUS.filter((m,i)=>S[i]>=10),zero=MUS.filter((m,i)=>S[i]===0),top=Math.max(...S);
+  CFG.hsets={max:15,ref:10,refLabel:'Mục tiêu 10',unit:'',h:230,yt:[5,10,15],label:`Hiệp mỗi nhóm cơ 7 ngày qua: ${MUS.map((m,i)=>`${m} ${S[i]}`).join(', ')}. Mục tiêu 10 hiệp mỗi nhóm cơ mỗi tuần`,
+    data:MUS.map((m,i)=>{const sp=m.split(' ');return{x:sp[0],sx:sp[1]||'',v:S[i],lab:String(S[i]),k:S[i]===0?'zero':(S[i]===top&&S[i]>=10?'acc':'')}})};
+  $('#hSetT').textContent=reached.length?`Chỉ ${joinVi(reached)} đủ 10 hiệp${zero.length?`, ${joinVi(zero)} chưa tập 7 ngày qua`:' trong 7 ngày qua'}`:`Chưa nhóm cơ nào đủ 10 hiệp trong 7 ngày qua`;
+  const thisW=P.work.filter(x=>x[1]>=16).length,lastW=P.work.filter(x=>x[1]>=9&&x[1]<16).length;
+  $('#hWkT').textContent=`Tuần này mới tập ${thisW} buổi, tuần trước tập ${lastW}`;
+  const kc=[1,2,3,4];
+  $('#hWork').innerHTML=P.work.map(([nm,,dt,du,sets,vol],i)=>`<div class="li"><span class="tile" style="--tc:var(--rg-${kc[i%4]})">${ic('dumbbell')}</span><div class="grow"><div class="p">${nm}</div><div class="s num">${dt} · ${du}</div></div><div class="vl num">${vol.toLocaleString('vi-VN')} kg<small>${sets} hiệp</small></div></div>`).join('');
+  /* kỷ lục: tên bài tiếng Anh nguyên văn; 1RM theo Epley */
+  const rows=P.pr.map(([nm,mu,k,ty,wt,rp,dt,pv])=>{const isE=ty==='1RM',isReps=ty==='Nhiều lần nhất',val=isE?e1rm(wt,rp):isReps?rp:wt,diff=val-pv;
+    return {nm,mu,k,ty,dt,val,txt:isReps?`${rp} lần`:`${fv(val)} kg`,set:isReps?'thể trọng':`${fv(wt,wt%1?1:0)} kg × ${rp}`,dtx:isReps?`▲ +${Math.round(diff)} lần`:`▲ +${fv(diff)} kg`}});
+  const b0=rows.find(r=>r.ty==='1RM')||rows[0];
+  $('#hPrT').textContent=`${rows.length} kỷ lục mới trong 30 ngày, ${b0.nm} chạm ${b0.ty==='1RM'?'1RM ':''}${b0.txt}`;
+  $('#hPr').innerHTML=rows.map(r=>`<div class="li"><span class="tile" style="--tc:var(--rg-${r.k})">${ic('trophy')}</span><div class="grow"><div class="p">${r.nm}</div><div class="s num">${r.mu} · ${r.set} · ${r.dt}</div></div><span class="pill">${r.ty}</span><div class="vl num">${r.txt}<small class="good">${r.dtx}</small></div></div>`).join('');
+  HS.el.innerHTML='';[HT,HS].forEach(c=>{c.sel=null;c.played=true;c.sp.jump(0);c.sp.to(1)})}
+$$('#hPerson button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.p!==HM2.person)hRender(b.dataset.p,'weightKg')}));
+$$('#hMetric button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.m!==HM2.metric){hRender(HM2.person,b.dataset.m)}}));
+hRender(q.get('person')==='vo'?'vo':'chong',['pbf','smmKg'].includes(q.get('metric'))?q.get('metric'):'weightKg');
 
 /* ===== Giao diện: sáng/tối ===== */
 $$('svg[data-i]').forEach(paint);
