@@ -54,10 +54,19 @@ interface Pack {
   id: string;
   title: string;
   level: string;
+  group: "book" | "level" | "topic" | "frequency";
   note: string;
   unitCount: number;
   wordCount: number;
 }
+
+/** Thứ tự và tên các kệ bộ từ. Kệ không còn bộ nào chưa mở thì ẩn. */
+const SHELVES: { group: Pack["group"]; en: string; vi: string }[] = [
+  { group: "level", en: "By level · IELTS band", vi: "Theo cấp · band IELTS" },
+  { group: "frequency", en: "Most common words", vi: "Từ thông dụng nhất" },
+  { group: "topic", en: "By topic", vi: "Theo chủ đề" },
+  { group: "book", en: "From a coursebook", vi: "Theo giáo trình sách" },
+];
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
@@ -436,9 +445,14 @@ export default function VocabCourse({ languageId }: { languageId?: string }) {
               )}
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Theo sách */}
-              {packs.map((pack) => (
+            {SHELVES.map((shelf) => {
+              const onShelf = packs.filter((p) => (p.group ?? "book") === shelf.group);
+              if (!onShelf.length) return null;
+              return (
+                <div key={shelf.group} className="space-y-2">
+                  <p className="c-stat-label">{t(shelf.en, shelf.vi)}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {onShelf.map((pack) => (
                 <button
                   key={pack.id}
                   onClick={() => createCourse(pack.id)}
@@ -458,7 +472,12 @@ export default function VocabCourse({ languageId }: { languageId?: string }) {
                   </p>
                 </button>
               ))}
+                  </div>
+                </div>
+              );
+            })}
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Theo cấp độ, từ do AI bốc */}
               <div className="c-card p-5 space-y-3">
                 <p className="font-bold">{t("By level", "Theo cấp độ")}</p>

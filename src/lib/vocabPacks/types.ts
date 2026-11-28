@@ -14,6 +14,8 @@ export interface PackWord {
   term: string;
   /** Phiên âm theo hệ của thứ tiếng đó. */
   ipa: string;
+  /** Từ loại rút gọn kiểu từ điển ("n", "v,adj"…). Trống nếu nguồn không ghi. */
+  pos?: string;
 }
 
 export interface PackUnit {
@@ -32,6 +34,11 @@ export interface VocabPack {
   langCode: string;
   level: string;
   note: string;
+  /**
+   * Nhóm để giao diện xếp kệ: theo giáo trình sách, theo cấp (kèm band IELTS),
+   * theo chủ đề, theo tần suất. Thiếu thì coi là "book".
+   */
+  group?: "book" | "level" | "topic" | "frequency";
   units: PackUnit[];
 }
 

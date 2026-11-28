@@ -177,6 +177,7 @@ export async function GET(req: Request) {
           id: pack.id,
           title: pack.title,
           level: pack.level,
+          group: pack.group ?? "book",
           note: pack.note,
           unitCount: pack.units.length,
           wordCount: splitIntoDays(pack, WORDS_PER_DAY).flat().length,
@@ -241,7 +242,7 @@ export async function POST(req: Request) {
               words: JSON.stringify(
                 words.map((w) => ({
                   term: w.term,
-                  pos: "",
+                  pos: w.pos,
                   phonetic: w.ipa,
                   meaning: "",
                   example: "",
@@ -339,7 +340,7 @@ Quy tắc:
 - Giữ NGUYÊN danh sách từ được đưa, đúng thứ tự, không thêm và không bớt từ nào.
 - "term" chép lại đúng từ được đưa. "phonetic" giữ nguyên nếu đã có.
 - "meaning" và "exampleTranslation" viết bằng ${meaningLang}. "example" viết tiếng Anh.
-- Câu ví dụ phải là câu người ta nói hoặc viết thật, ngắn và đời thường, hợp trình độ sơ cấp.
+- Câu ví dụ phải là câu người ta nói hoặc viết thật, ngắn và đời thường, hợp trình độ ${set.course.level} theo thang CEFR — từ cấp cao thì câu cũng ở tầm đó, đừng hạ xuống sơ cấp.
 - Tự viết hoàn toàn. KHÔNG chép định nghĩa hay câu ví dụ từ bất kỳ từ điển hay giáo trình nào.${
           topic ? `\n- Các từ này cùng thuộc chủ đề "${topic}", nên chọn ví dụ hợp chủ đề đó.` : ""
         }`,
