@@ -39,7 +39,7 @@
   --g-bg:rgba(250,244,236,.55); --g-hi:rgba(255,255,255,.9); --g-edge:rgba(255,255,255,.4);
   --g-line:rgba(53,79,70,.10); --g-shadow:rgba(60,45,30,.12); --g-solid:rgba(250,244,236,.97);
   --g-rim:rgba(255,255,255,.55); --sheet-bg:rgba(250,244,236,.84);
-  --scrim:rgba(0,0,0,.4);
+  --scrim:rgba(0,0,0,.4);--gl:rgba(255,252,247,.7);
   --r-card:28px; --pad:24px;
 }
 :root[data-theme=dark]{
@@ -56,7 +56,7 @@
   --g-bg:rgba(32,41,37,.6); --g-hi:rgba(255,255,255,.14); --g-edge:rgba(234,220,201,.08);
   --g-line:rgba(234,220,201,.10); --g-shadow:rgba(0,0,0,.5); --g-solid:rgba(38,49,44,.98);
   --g-rim:rgba(234,220,201,.14); --sheet-bg:rgba(32,41,37,.84);
-  --scrim:rgba(0,0,0,.55);
+  --scrim:rgba(0,0,0,.55);--gl:rgba(234,220,201,.09);
 }
 @media(max-width:767px){:root{--r-card:24px;--pad:20px}}
 
@@ -246,8 +246,19 @@ ico{display:contents}
 .card{position:relative;isolation:isolate;display:block;border-radius:var(--r-card);padding:var(--pad);min-width:0;
   transition:transform .45s var(--sp-ui,ease),opacity .15s}
 /* kính: blur + tint + viền sáng ở ::before (KHÔNG backdrop-filter trên chính thẻ) */
-.card::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:var(--cg-bg);-webkit-backdrop-filter:var(--cg-blur);backdrop-filter:var(--cg-blur);box-shadow:var(--cg-sh)}
+.card::before,.ctxm::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:var(--cg-bg);-webkit-backdrop-filter:var(--cg-blur);backdrop-filter:var(--cg-blur);box-shadow:var(--cg-sh)}
 .card.lift{opacity:0}
+/* thẻ ngữ cảnh trên điện thoại: banner kính nhỏ đầu Tổng quan, chỉ hiện khi còn việc chờ (hoá đơn > thẻ ôn > nợ), ẩn khi "xong" */
+.ctxm{display:none;position:relative;isolation:isolate;align-items:center;gap:12px;margin-bottom:12px;padding:12px;border-radius:var(--r-card);--cc:#354F46;transition:transform .45s var(--sp-ui,ease)}
+.ctxm:active{transform:scale(.985);transition-duration:.1s}
+.ctxm[data-ctx=cards]{--cc:#8A6044}.ctxm[data-ctx=debt]{--cc:#842C35}
+:root[data-theme=dark] .ctxm{--cc:#4F7566}:root[data-theme=dark] .ctxm[data-ctx=cards]{--cc:#8A6044}:root[data-theme=dark] .ctxm[data-ctx=debt]{--cc:#A33A45}
+.ctxm .ci{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--cc);color:#fff}
+.ctxm .ci svg{width:20px;height:20px;stroke-width:1.8}
+.ctxm .cmt{flex:1;min-width:0}
+.ctxm .cmt b{display:block;font-size:15px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxm .cmt span{display:block;font-size:13px;line-height:18px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxm .btn{flex:none}
 a.card{cursor:pointer}
 a.card:active{transform:scale(.985);transition-duration:.1s}
 @media(hover:hover) and (pointer:fine){a.card:hover .chev{transform:translateX(2px);color:var(--label)}}
@@ -468,17 +479,17 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .sheet{position:fixed;z-index:110;left:50%;top:50%;width:460px;max-width:calc(100vw - 32px);max-height:calc(100vh - 64px);border-radius:28px;display:none;flex-direction:column;
   transform:var(--tf);opacity:var(--o,0)}
 .sheet.vis{display:flex}
-.sheet::before{background:var(--sheet-bg);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);
+.sheet::before{background:var(--sheet-bg);-webkit-backdrop-filter:blur(48px) saturate(1.9);backdrop-filter:blur(48px) saturate(1.9);
   box-shadow:inset 0 .5px 0 var(--g-hi),0 0 0 .5px var(--g-line),0 30px 80px rgba(0,0,0,.28)}
 .sh-grab{display:none;height:22px;align-items:center;justify-content:center;touch-action:none;cursor:grab}
 .sh-grab i{width:36px;height:5px;border-radius:3px;background:var(--label3)}
 .sh-hd{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:8px;height:60px;padding:0 16px;touch-action:none;user-select:none}
-.sh-hd h2{font-size:17px;line-height:22px;font-weight:600;text-align:center}
+.sh-hd h2{font-family:var(--serif);font-style:italic;font-size:calc(26px*var(--sk));line-height:30px;font-weight:var(--sw);letter-spacing:-.005em;text-align:center;white-space:nowrap}
 .sh-hd .txtbtn{justify-self:start;height:40px;padding:0 14px;border-radius:20px;font-size:17px;color:var(--label)}
 .sh-hd .gbtn{justify-self:end}
 .sh-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 16px 28px;display:flex;flex-direction:column;gap:16px;overscroll-behavior:contain;scrollbar-width:none}
 .sh-body>*{flex:none}
-.gl{background:var(--card);border-radius:20px;overflow:hidden}
+.gl{background:var(--gl);border-radius:20px;overflow:hidden;box-shadow:inset 0 .5px 0 var(--g-hi),0 0 0 .5px var(--g-line)}
 .row{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;font-size:17px}
 .row+.row::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--sep)}
 .row>span:first-child{flex:none;min-width:96px}
@@ -527,7 +538,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .trh{padding:12px 12px 8px}
 .trh b{display:block;font-size:17px;line-height:22px;font-weight:600}
 .trh span{display:block;font-size:13px;line-height:18px;color:var(--label2);margin-top:2px}
-.trh .trnote{display:none;margin-top:6px;color:var(--warn-t)}
+.trh .trnote{display:none}
 .trs{padding:4px 12px 0}
 .trs .seg{display:flex;width:100%}
 .trs .seg button{flex:1;padding:0 4px}
@@ -604,7 +615,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .t-cash .bar>u{background:var(--linen);opacity:.9}
 .hsplit{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px;padding-top:16px;border-top:.5px solid var(--sep)}
 .hsplit .l{font-size:13px;line-height:16px;color:var(--label2)}
-.hsplit .v{font-size:17px;line-height:24px;font-weight:600;margin-top:4px}
+.hsplit .v{font-size:17px;line-height:24px;font-weight:600;margin-top:4px;white-space:nowrap}
 /* hoá đơn chờ duyệt: kính tint thổ hoàng (trạng thái "chờ bạn"), nút duyệt nằm đáy thẻ */
 .t-pend{display:flex;flex-direction:column}
 .t-pend::before{background:linear-gradient(rgba(168,128,95,.16),rgba(168,128,95,.16)),var(--cg-bg)}
@@ -661,7 +672,14 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   #app{transform-origin:50% 0}
   .sb,.tool,.fab{display:none!important}
   .col{margin-left:0!important}
-  .page{padding:0 16px 120px}
+  .page{padding:0 16px 136px}
+  .ctxm[data-ctx]:not([data-ctx=done]){display:flex}
+  /* điện thoại không dùng bento: xếp theo độ quan trọng. Tổng quan: dòng tiền, nợ quá hạn, ngân sách, việc + thẻ ôn, giao dịch, tài sản ròng */
+  .t-cash{order:1}.t-due{order:2}.t-bud{order:3}.t-task{order:4}.t-cards{order:5}.t-recent{order:6}.t-nw{order:7}
+  /* Tài chính: chi tiêu, hoá đơn chờ, ngân sách, cơ cấu, 6 tháng, sổ */
+  .t-pend{order:2}#budCard{order:3}#donutCard{order:4}.grid.fin>[data-d=six]{order:5}#ledgerCard{order:6}
+  .hsplit .v{font-size:16px}.ringbox.sm{max-width:220px}
+  .t-spend .bnum{font-size:44px;line-height:48px}.t-spend .bnum.xl{font-size:36px;line-height:40px}
   .ltitle{padding-top:calc(max(env(safe-area-inset-top),12px) + 52px)}
   .ltitle .t-large{display:block;opacity:var(--lt,1);transform:translate3d(0,calc((1 - var(--lt,1))*-6px),0)}
   .ltitle .sub{font-size:15px;line-height:20px;margin-bottom:12px}
@@ -683,12 +701,12 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .lr{grid-template-columns:minmax(0,1fr) auto;min-height:60px}
   .lr>.x{display:none}
   .lr .s{display:block}
-  .nbar{display:grid;position:absolute;left:0;right:0;top:0;z-index:40;grid-template-columns:1fr auto 1fr;align-items:center;
+  .nbar{display:grid;position:absolute;left:0;right:0;top:0;z-index:40;grid-template-columns:1fr auto;align-items:center;
     padding:max(env(safe-area-inset-top),12px) 16px 8px;height:calc(max(env(safe-area-inset-top),12px) + 52px);isolation:isolate}
   .nbar::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 16px);z-index:-1;pointer-events:none;opacity:var(--nc,0);
     background:linear-gradient(var(--tool-fade) 0,color-mix(in srgb,var(--tool-fade) 70%,transparent) 60%,transparent 100%);
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
-  .nbar .nt{text-align:center;font-size:17px;line-height:22px;font-weight:600;opacity:var(--nc,0);transform:translate3d(0,calc((1 - var(--nc,0))*8px),0);white-space:nowrap}
+  .nbar .nt{text-align:left;padding-left:4px;font-family:var(--serif);font-style:italic;font-size:calc(26px*var(--sk));line-height:30px;font-weight:var(--sw);letter-spacing:-.005em;opacity:var(--nc,0);transform:translate3d(0,calc((1 - var(--nc,0))*8px),0);white-space:nowrap}
   .nbar .r{display:flex;gap:8px;justify-content:flex-end}
   .nbar .gbtn{width:40px;height:40px}
   .tbar{display:flex;position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:45;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;
@@ -702,7 +720,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .ti.on{color:var(--acc);opacity:1}
   .ti svg{width:24px;height:24px;stroke-width:1.7}
   .ti .tl{height:calc(12px*(1 - var(--tm)));opacity:calc(1 - var(--tm));overflow:hidden;white-space:nowrap}
-  .tind{position:absolute;z-index:0;left:0;top:0;bottom:0;border-radius:999px;background:var(--acc-soft);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 25%,transparent)}
+  .tind{position:absolute;z-index:0;left:0;top:0;bottom:0;border-radius:999px;background:color-mix(in srgb,var(--acc) 20%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 34%,transparent)}
   .tplus{width:calc(56px - 8px*var(--tm));height:calc(56px - 8px*var(--tm));border-radius:50%}
   .tplus svg{width:26px;height:26px;stroke-width:2}
   .sheet{left:0;right:0;top:var(--sh-top,54px);bottom:auto;width:auto;max-width:none;max-height:none;border-radius:38px 38px 0 0;height:calc(100vh - var(--sh-top,54px))}
@@ -710,7 +728,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .sbtn{display:grid}
   #trBtn{display:none!important}
   .trpop{position:fixed;top:calc(64px + env(safe-area-inset-top));right:12px;width:min(348px,calc(100vw - 24px))}
-  .trh .trnote{display:block}
+  .trh .trd{display:none}.trh .trnote{display:block}
   .cpanel{left:0;right:0;top:54px;width:auto;max-height:none;height:calc(100vh - 54px);border-radius:28px 28px 0 0;transform-origin:50% 100%;transform:translate3d(0,calc((1 - var(--cp,0))*100%),0);opacity:1}
   .cpanel::before{background:var(--cp-m)}
   .cft{display:none}
@@ -781,7 +799,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
  <div class="fly um" id="um" role="menu" aria-label="Tài khoản"><h4>Kiệt · Tài khoản cá nhân</h4>
   <button data-stub="Cài đặt" role="menuitem"><svg data-i="gear"></svg>Cài đặt</button><button data-stub="Trợ giúp" role="menuitem"><svg data-i="help"></svg>Trợ giúp</button><i class="mdiv"></i><button class="out" id="outBtn" role="menuitem"><svg data-i="logout"></svg>Đăng xuất</button></div>
  <div class="trpop glass" id="trpop" role="dialog" aria-label="Xem thử thẻ ngữ cảnh" aria-hidden="true">
-  <div class="trh"><b>Xem thử thẻ ngữ cảnh (demo)</b><span>Thẻ ở đáy thanh bên đổi theo việc cần làm nhất. Chọn một trạng thái để xem.</span><span class="trnote">Thẻ ngữ cảnh nằm ở đáy thanh bên trên máy tính</span></div>
+  <div class="trh"><b>Xem thử thẻ ngữ cảnh (demo)</b><span class="trd">Thẻ ở đáy thanh bên đổi theo việc cần làm nhất. Chọn một trạng thái để xem.</span><span class="trnote">Trên điện thoại, thẻ nằm đầu Tổng quan khi còn việc chờ và ẩn khi đã xong. Chọn một trạng thái để xem.</span></div>
   <div class="trs" id="ctxRow"><div class="seg" id="ctxSeg" role="group" aria-label="Trạng thái thẻ ngữ cảnh"><button type="button" data-c="bill" class="on">Hoá đơn</button><button type="button" data-c="cards">Thẻ ôn</button><button type="button" data-c="debt">Nợ</button><button type="button" data-c="done">Xong</button></div></div>
  </div>
  <div class="fly" id="fly" role="menu" aria-label="Tài chính"><h4>Tài chính</h4>
@@ -802,6 +820,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
     <!-- ======== TỔNG QUAN ======== -->
     <section class="view" id="v-tongquan" data-title="Tổng quan">
      <div class="ltitle"><span class="mockpill">Dữ liệu mẫu, không phải số thật</span><h1 class="t-large ser">Tổng quan</h1><p class="sub">Thứ Ba, 17 tháng 11</p></div>
+     <a class="ctxm" id="ctxm" data-ctx="bill" href="#" aria-label="Việc đang chờ"><span class="ci"><svg data-i="receipt"></svg></span><span class="cmt"><b id="cmBig">3 hoá đơn chờ duyệt</b><span id="cmDs">Đã quét, chưa vào sổ</span></span><span class="btn" id="cmBtn">Duyệt</span></a>
      <div class="grid bento" id="ovg">
       <a class="card stat c4 tap t-cash" data-d="cash" data-sub="Thu trừ chi, tính tới 17/11" href="#">
        <div class="cs-top"><div><div class="l">Dòng tiền tháng 11</div><h3 class="ser">Thu đang nhiều hơn chi</h3></div><svg class="chev" data-i="chev"></svg></div>
@@ -825,7 +844,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
       <a class="card c4 col tap t-bud" data-d="bud" data-sub="Phần đã chi của từng nhóm trong ngân sách tháng 11" href="#">
        <div class="hd"><div class="grow"><h3 class="ser">Chi nhanh hơn nhịp một chút</h3></div><svg class="chev" data-i="chev"></svg></div>
        <div class="chart ringbox" data-ch="ring" id="chRing"></div>
-       <div class="ringnote"><b class="num">12,4</b> / 20 triệu ₫<span class="xtra"> · vạch = ngày 17/30</span></div>
+       <div class="ringnote">Ngân sách <b class="num">20</b> triệu ₫<span class="xtra"> · vạch = ngày 17/30</span></div>
       </a>
       <a class="card c7 tap t-recent" data-d="recent" data-sub="5 khoản mới nhất trong sổ" href="#">
        <div class="hd"><div class="grow"><h3>Giao dịch gần đây</h3></div><svg class="chev" data-i="chev"></svg></div>
@@ -889,7 +908,6 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 
  <!-- Thanh trên điện thoại: Large Title thu thành tiêu đề nhỏ khi cuộn -->
  <header class="nbar" id="nbar">
-  <span aria-hidden="true"></span>
   <div class="nt" id="nTitle">Tổng quan</div>
   <div class="r"><button class="gbtn glass" id="trBtnM" aria-label="Xem thử thẻ ngữ cảnh" aria-haspopup="dialog" aria-expanded="false"><svg data-i="sparkles"></svg></button><button class="gbtn glass sbtn" id="mSearch" aria-label="Tìm hoặc ghi nhanh"><svg data-i="search"></svg></button><button class="gbtn glass" id="themeBtnM" aria-label="Đổi sáng/tối"><svg data-i="moon"></svg></button><button class="gbtn glass" aria-label="Thông báo"><svg data-i="bell"></svg><span class="dot"></span></button></div>
  </header>
@@ -1121,7 +1139,7 @@ function drawNW(el,k,c){
   if(s!=null){const sx=P[s][0],sy=P[s][1],tx=`${String(NWV[s]).replace('.',',')} tỷ ₫ · ${NWM[s]}`,bw=tx.length*6.6+20,bx=clamp(sx-bw/2,0,w-pr+10-bw);
    sel=`<line x1="${sx}" x2="${sx}" y1="${pt0-6}" y2="${H-pb}" stroke="var(--label3)" stroke-width="1"/><circle cx="${sx}" cy="${sy}" r="5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/>
     <rect x="${bx}" y="${pt0-16}" width="${bw}" height="24" rx="12" fill="var(--card2)"/><text x="${bx+bw/2}" y="${pt0}" text-anchor="middle" class="bold num">${tx}</text>`}
-  const end=k>.985&&s==null?`<circle cx="${L[0]}" cy="${L[1]}" r="10" fill="var(--acc)" opacity=".2"/><circle cx="${L[0]}" cy="${L[1]}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/><text x="${L[0]-12}" y="${L[1]-12}" text-anchor="end" class="acct num">1,62 tỷ ₫</text>`:'';
+  const end=k>.985&&s==null?`<circle cx="${L[0]}" cy="${L[1]}" r="10" fill="var(--acc)" opacity=".2"/><circle cx="${L[0]}" cy="${L[1]}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`:'';
   el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="Tài sản ròng 12 tháng, tăng từ 1,48 tỷ lên 1,62 tỷ"><defs><linearGradient id="nwg${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".3"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient><clipPath id="nwc${U}"><rect x="0" y="0" width="${Math.max(w*k,0)}" height="${H}"/></clipPath></defs>
    ${grid}<line x1="0" x2="${w-pr+4}" y1="${ref}" y2="${ref}" stroke="var(--label3)" stroke-width="1" stroke-dasharray="4 4"/>
    <text x="2" y="${ref+16}">Mốc T11/2025 · 1,48 tỷ</text>
@@ -1320,6 +1338,7 @@ function subGo(s){$$('.sbs').forEach(x=>x.classList.toggle('on',x.dataset.sub===
 $$('.sbs,#fly button').forEach(b=>b.addEventListener('click',()=>{subGo(b.dataset.sub);hideFly()}));
 $$('[data-stub]').forEach(b=>b.addEventListener('click',()=>say(b.dataset.stub+': chưa dựng trong demo')));
 $('#pBtn').onclick=$('#pGo').onclick=()=>say(CTX[ctxCur].say);
+$('#ctxm').addEventListener('click',e=>{e.preventDefault();say(CTX[ctxCur].say)});
 /* menu avatar: Cài đặt / Trợ giúp / Đăng xuất (thay nhóm "Tài khoản" cao 127px trong nav) */
 const um=$('#um'),umBtn=$('#umBtn');
 function umShow(on){
@@ -1505,10 +1524,10 @@ addEventListener('resize',()=>{if(ZM.isOpen){ZM.to=zRect();zrender()}});
 
 /* ===== THẺ NGỮ CẢNH (đáy sidebar): ưu tiên hoá đơn > thẻ ôn > nợ ≤ 3 ngày > xong ===== */
 const CTX={
- bill:{ic:'receipt',sm:'Đang chờ',big:'3 hoá đơn',ds:'Đã quét, chưa vào sổ',btn:'Duyệt ngay',badge:'3',tip:'3 hoá đơn chờ duyệt',say:'Mở hàng chờ duyệt: chưa dựng trong demo'},
- cards:{ic:'cards',sm:'Thẻ ôn đến hạn',big:'24 thẻ',ds:'Khoảng 12 phút · 3 bộ',btn:'Ôn ngay',badge:'24',tip:'24 thẻ đến hạn, khoảng 12 phút',say:'Mở phiên ôn thẻ: chưa dựng trong demo'},
- debt:{ic:'car',sm:'Còn 3 ngày',big:'Trả góp xe',ds:'4.850.000 ₫ · hạn 20/11',btn:'Xem',badge:'!',tip:'Trả góp xe còn 3 ngày, 4.850.000 ₫',say:'Mở lịch trả nợ: chưa dựng trong demo'},
- done:{ic:'check2',sm:'Không còn gì chờ',big:'Đã xong việc',ds:'',btn:'',badge:'',tip:'Hôm nay đã xong việc',say:'Hôm nay không còn việc nào chờ bạn'}};
+ bill:{ic:'receipt',sm:'Đang chờ',big:'3 hoá đơn',ds:'Đã quét, chưa vào sổ',btn:'Duyệt ngay',mt:'3 hoá đơn chờ duyệt',mb:'Duyệt',md:'Đã quét, chưa vào sổ',badge:'3',tip:'3 hoá đơn chờ duyệt',say:'Mở hàng chờ duyệt: chưa dựng trong demo'},
+ cards:{ic:'cards',sm:'Thẻ ôn đến hạn',big:'24 thẻ',ds:'Khoảng 12 phút · 3 bộ',btn:'Ôn ngay',mt:'24 thẻ đến hạn ôn',mb:'Ôn',md:'Khoảng 12 phút · 3 bộ',badge:'24',tip:'24 thẻ đến hạn, khoảng 12 phút',say:'Mở phiên ôn thẻ: chưa dựng trong demo'},
+ debt:{ic:'car',sm:'Còn 3 ngày',big:'Trả góp xe',ds:'4.850.000 ₫ · hạn 20/11',btn:'Xem',mt:'Trả góp xe còn 3 ngày',mb:'Xem',md:'4.850.000 ₫ · hạn 20/11',badge:'!',tip:'Trả góp xe còn 3 ngày, 4.850.000 ₫',say:'Mở lịch trả nợ: chưa dựng trong demo'},
+ done:{ic:'check2',sm:'Không còn gì chờ',big:'Đã xong việc',ds:'',btn:'',mt:'Đã xong việc hôm nay',mb:'',md:'',badge:'',tip:'Hôm nay đã xong việc',say:'Hôm nay không còn việc nào chờ bạn'}};
 const pw=$('#pwrap');let ctxCur='bill',ctxPick='bill';
 const CF=new Spring(1,SPR.ui,v=>pw.style.setProperty('--cf',v.toFixed(4)),.002);
 const CO=new Spring(1,SPR.fade,v=>pw.style.setProperty('--co',clamp(v).toFixed(3)),.004);
@@ -1516,10 +1535,11 @@ function ctxFill(st){const c=CTX[st],ico=$('#pBtn svg');
   $('#pSm').textContent=c.sm;$('#pBig').textContent=c.big;$('#pDs').textContent=c.ds;$('#pGo').textContent=c.btn;
   ico.dataset.i=c.ic;paint(ico);$('#pBadge').textContent=c.badge;
   const b=$('#pBtn');b.dataset.tip=c.tip;b.setAttribute('aria-label',c.tip);
+  $('#cmBig').textContent=c.mt;$('#cmDs').textContent=c.md;$('#cmBtn').textContent=c.mb;const ci=$('#ctxm .ci svg');ci.dataset.i=c.ic;paint(ci);
   pw.classList.toggle('dn',st==='done');$('#pGo').disabled=st==='done';$('#pGo').tabIndex=st==='done'?-1:0}
 function ctxSet(st,instant){
   if(st===ctxCur&&!instant)return;
-  ctxCur=st;pw.dataset.ctx=st;
+  ctxCur=st;pw.dataset.ctx=st;$('#ctxm').dataset.ctx=st;
   const tgt=st==='done'?0:1;
   if(instant||RM||STILL){ctxFill(st);CF.jump(tgt);CO.jump(1);return}
   CO.to(0,{done:()=>{ctxFill(ctxCur);CO.to(1)}});CF.to(tgt)}
