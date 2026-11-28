@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiếng Anh — demo kiểu AIO (dữ liệu mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   DEMO khu Tiếng Anh — bố cục và kiểu dáng bám sát aioenglish.com
+   (nền giấy, khối "giấy chồng", tiêu đề Lexend đậm, thân Nunito, nút viên
+   thuốc có gờ dưới, thẻ tính năng pastel có băng dính), màu theo bảng
+   người dùng gửi 28/11/2026:
+     Mulled Wine #842C35 · Nordic Pine #354F46 · Raw Linen #EADCC9
+     Gingerbread #B28C72 · Spiced Clay #A3655B
+   Chỉ là demo HTML để duyệt — chưa đụng code thật. Số liệu là MẪU.
+   ===================================================================== */
+:root{
+  --wine:#842C35; --wine-d:#621E26; --wine-t:#F2DEDF;
+  --pine:#354F46; --pine-d:#233630; --pine-t:#DDE6E1;
+  --linen:#EADCC9; --linen-d:#D8C4AA; --linen-t:#F5EDE2;
+  --ginger:#B28C72; --ginger-d:#8E6B54; --ginger-t:#EFE3D8;
+  --clay:#A3655B; --clay-d:#7F4A42; --clay-t:#F2E0DC;
+  --paper:#F7F1E8;
+  --ink:#2B201E; --ink2:#6A5850; --ink3:#93817A;
+  --line:rgba(43,32,30,.12); --line2:rgba(43,32,30,.2);
+  --r-panel:28px; --r-card:18px; --r-ctl:999px;
+  --head:"Lexend",system-ui,sans-serif; --body:"Nunito",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font:600 16px/1.5 var(--body); color:var(--ink); background:var(--paper);
+  /* vân giấy: nhiễu mịn rất nhạt, giống nền của AIO */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .28 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--head); letter-spacing:-.035em; margin:0; color:var(--ink)}
+p{margin:0}
+button{font:inherit; cursor:pointer}
+.wrap{max-width:1160px; margin:0 auto; padding:0 24px}
+
+/* ── Thanh trên (kiểu AIO: logo trái, link giữa, cụm viên thuốc phải) ── */
+.top{position:sticky; top:0; z-index:20; background:rgba(247,241,232,.86); backdrop-filter:blur(10px);
+  border-bottom:1.5px solid var(--linen-d)}
+.top .wrap{display:flex; align-items:center; gap:24px; height:68px}
+.brand{display:flex; align-items:center; gap:10px; font:800 19px var(--head); letter-spacing:-.04em}
+.brand i{width:30px; height:30px; border-radius:10px; background:var(--wine); display:grid; place-content:center;
+  color:#fff; font-style:normal; font-size:15px; box-shadow:0 3px 0 var(--wine-d)}
+.nav{display:flex; gap:22px; margin-left:12px}
+.nav a{color:var(--ink2); text-decoration:none; font-weight:800; font-size:15px}
+.nav a.on{color:var(--ink)}
+.pillgroup{margin-left:auto; display:flex; align-items:center; gap:6px; background:#fff; padding:5px;
+  border-radius:999px; border:1.5px solid var(--linen-d)}
+.streak{display:flex; align-items:center; gap:6px; padding:6px 12px; font:700 14px var(--head)}
+.avatar{width:34px; height:34px; border-radius:50%; background:var(--pine); color:#fff; display:grid; place-content:center;
+  font:700 14px var(--head)}
+
+/* ── Công tắc màn của DEMO (không thuộc giao diện thật) ── */
+.demo-switch{display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:14px 0 0}
+.demo-switch span{font:800 11px var(--head); letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-right:4px}
+.demo-switch button{border:1.5px dashed var(--ginger); background:transparent; color:var(--ink2); border-radius:999px; padding:6px 14px; font-weight:800; font-size:13px}
+.demo-switch button.on{background:var(--ink); color:#fff; border-style:solid; border-color:var(--ink)}
+.sample{display:inline-flex; gap:6px; align-items:center; font-size:12px; font-weight:800; color:var(--clay-d);
+  background:var(--clay-t); padding:4px 10px; border-radius:999px; margin-left:auto}
+
+/* ── Nút viên thuốc có gờ dưới (nhấn xuống thì gờ mất) ── */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:46px; padding:0 22px; border-radius:999px;
+  border:0; font:700 15px var(--head); letter-spacing:-.02em; text-decoration:none; white-space:nowrap;
+  transition:transform .12s, box-shadow .12s}
+.btn:active{transform:translateY(3px)}
+.btn-wine{background:var(--wine); color:#fff; box-shadow:0 4px 0 var(--wine-d)}
+.btn-wine:active{box-shadow:0 1px 0 var(--wine-d)}
+.btn-pine{background:var(--pine); color:#fff; box-shadow:0 4px 0 var(--pine-d)}
+.btn-ghost{background:#fff; color:var(--ink); box-shadow:0 0 0 1.5px var(--linen-d) inset, 0 4px 0 var(--linen-d)}
+.btn-sm{height:38px; padding:0 16px; font-size:14px}
+
+/* ── Khối "giấy chồng" (panel lớn) ── */
+.panel{position:relative; background:var(--linen); border-radius:var(--r-panel); padding:36px;
+  border:1.5px solid var(--linen-d);
+  box-shadow:10px 10px 0 -1.5px var(--linen-d), 10px 10px 0 0 var(--ginger)}
+.panel.pine{background:var(--pine-t); border-color:#C3D2CA; box-shadow:10px 10px 0 -1.5px #C3D2CA, 10px 10px 0 0 #9DB3A8}
+.card{background:#FFFCF7; border-radius:var(--r-card); border:1.5px solid var(--linen-d); box-shadow:0 4px 0 var(--linen-d); padding:22px}
+.kicker{display:inline-flex; align-items:center; gap:8px; background:#fff; border-radius:999px; padding:7px 14px;
+  font:700 13px var(--head); letter-spacing:-.01em; box-shadow:0 0 0 1.5px var(--linen-d) inset}
+.dots{display:inline-flex; gap:4px}
+.dots b{width:6px; height:6px; border-radius:50%}
+.muted{color:var(--ink2)}
+.tiny{font-size:13px; color:var(--ink3); font-weight:700}
+.section{margin-top:72px}
+.section-head{display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; margin-bottom:22px}
+.section-head h2{font-size:clamp(26px,3.2vw,36px); font-weight:800}
+.section-head p{max-width:520px; color:var(--ink2)}
+
+/* ── Màn ── */
+.screen{display:none; padding:28px 0 96px}
+.screen.on{display:block}
+
+/* Trang Tiếng Anh: khối Học tiếp */
+.hero{display:grid; grid-template-columns:1.1fr .9fr; gap:36px; align-items:center}
+.hero h1{font-size:clamp(34px,4.6vw,54px); font-weight:800; line-height:1.04; margin:18px 0 14px}
+.hero h1 em{font-style:normal; color:var(--wine)}
+.hero .lead{font-size:17px; color:var(--ink2); max-width:470px}
+.hero .lead b{color:var(--ink)}
+.hero-actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:26px}
+.next{background:#FFFCF7; border-radius:22px; border:1.5px solid var(--linen-d); overflow:hidden; box-shadow:0 6px 0 var(--linen-d)}
+.next-top{background:var(--wine-t); padding:16px 20px; display:flex; gap:12px; align-items:center; border-bottom:1.5px solid #E6C9CB}
+.ico{width:40px; height:40px; border-radius:12px; display:grid; place-content:center; background:#fff; flex:none;
+  box-shadow:0 0 0 1.5px var(--line) inset}
+.next-body{padding:20px}
+.bar{height:10px; border-radius:999px; background:var(--linen); overflow:hidden; position:relative}
+.bar > i{position:absolute; inset:0 auto 0 0; border-radius:999px; background:var(--wine)}
+.bar.pine > i{background:var(--pine)}
+.plan{list-style:none; margin:14px 0 0; padding:0; display:grid; gap:8px}
+.plan li{display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:14px; background:var(--linen-t); font-weight:700}
+.plan li .min{margin-left:auto; color:var(--ink3); font-size:13px; white-space:nowrap}
+.plan li.done{color:var(--ink3)} .plan li.done .t{text-decoration:line-through; text-decoration-thickness:1.5px}
+.plan li.cur{background:#fff; box-shadow:0 0 0 2px var(--wine) inset}
+.chk{width:22px; height:22px; border-radius:50%; flex:none; display:grid; place-content:center; font-size:12px; color:#fff}
+.chk.ok{background:var(--pine)} .chk.go{background:var(--wine)} .chk.no{box-shadow:0 0 0 2px var(--line2) inset}
+.tag{display:inline-block; font:700 11px var(--head); letter-spacing:.02em; padding:3px 8px; border-radius:999px; background:var(--linen); color:var(--ink2)}
+
+/* Thẻ tính năng có băng dính (kiểu AIO) */
+.feats{display:grid; grid-template-columns:repeat(7,1fr); gap:14px}
+.feat{position:relative; border-radius:var(--r-card); padding:30px 14px 0; min-height:232px; overflow:hidden;
+  border:1.5px solid var(--edge); background:var(--bg); box-shadow:0 5px 0 var(--edge); text-decoration:none; color:var(--ink);
+  display:flex; flex-direction:column; transition:transform .15s}
+.feat:hover{transform:translateY(-3px)}
+.feat::before{content:""; position:absolute; top:-2px; left:50%; width:46px; height:16px; transform:translateX(-50%) rotate(-2deg);
+  background:var(--tape); opacity:.85; border-radius:2px}
+.feat .count{align-self:flex-start; font:800 10px var(--head); letter-spacing:.04em; text-transform:uppercase;
+  background:#fff; padding:4px 8px; border-radius:999px; margin-bottom:10px}
+.feat h3{font-size:17px; font-weight:700}
+.feat p{font-size:13px; line-height:1.35; color:var(--ink2); margin-top:4px; font-weight:700}
+.feat .art{margin-top:auto; height:92px; position:relative}
+.feat .art::before{content:""; position:absolute; width:120px; height:120px; border-radius:50%; right:-30px; bottom:-44px; background:var(--blob)}
+.feat .art svg{position:absolute; left:12px; bottom:14px}
+.f-path{--bg:var(--pine-t); --edge:#B9CBC1; --tape:#9DB3A8; --blob:#C5D5CC}
+.f-type{--bg:var(--wine-t); --edge:#E0BFC2; --tape:#D39AA0; --blob:#EBCACD}
+.f-vocab{--bg:var(--ginger-t); --edge:#DCC6B4; --tape:#C9A88F; --blob:#E6D3C3}
+.f-gram{--bg:var(--clay-t); --edge:#E0C1BA; --tape:#C99085; --blob:#EACFC9}
+.f-read{--bg:#E4ECE6; --edge:#BFD0C6; --tape:#89A497; --blob:#CEDCD3}
+.f-video{--bg:#F4E4D6; --edge:#E2C7AF; --tape:#C79870; --blob:#EBD4BF}
+.f-dict{--bg:var(--linen-t); --edge:var(--linen-d); --tape:var(--ginger); --blob:var(--linen)}
+
+/* Kỹ năng thi */
+.skills{display:grid; grid-template-columns:repeat(5,1fr); gap:14px}
+.skill{display:flex; gap:12px; align-items:center; padding:16px}
+.skill .ico{width:44px; height:44px}
+.skill h4{font-size:16px; font-weight:700}
+.ring{--p:0; width:44px; height:44px; border-radius:50%; flex:none; margin-left:auto;
+  background:conic-gradient(var(--c) calc(var(--p)*1%), var(--linen) 0); display:grid; place-content:center}
+.ring::after{content:attr(data-v); width:34px; height:34px; border-radius:50%; background:#FFFCF7; display:grid; place-content:center;
+  font:700 11px var(--head)}
+
+/* Lộ trình */
+.levels{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.lv{height:40px; padding:0 16px; border-radius:999px; border:0; background:#fff; font:700 14px var(--head);
+  box-shadow:0 0 0 1.5px var(--linen-d) inset; color:var(--ink2); display:inline-flex; align-items:center; gap:6px}
+.lv.done{color:var(--pine)}
+.lv.on{background:var(--pine); color:#fff; box-shadow:0 4px 0 var(--pine-d)}
+.big{font:800 clamp(44px,6vw,64px)/1 var(--head); letter-spacing:-.05em}
+.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:20px}
+.stat{background:#fff; border-radius:16px; padding:14px 16px; box-shadow:0 0 0 1.5px var(--line) inset}
+.stat b{display:block; font:800 24px var(--head); letter-spacing:-.04em}
+.path-grid{display:grid; grid-template-columns:340px 1fr; gap:20px; margin-top:28px; align-items:start}
+.toc{padding:10px}
+.toc button{display:flex; width:100%; align-items:center; gap:12px; padding:12px; border:0; background:transparent; border-radius:14px; text-align:left; color:var(--ink)}
+.toc button.on{background:var(--pine-t); box-shadow:0 0 0 2px var(--pine) inset}
+.toc .n{width:30px; height:30px; border-radius:10px; background:var(--linen); display:grid; place-content:center; font:700 13px var(--head); flex:none}
+.toc .on .n{background:var(--pine); color:#fff}
+.toc .ok .n{background:var(--pine-t); color:var(--pine)}
+.toc .f{margin-left:auto; font:700 12px var(--head); color:var(--ink3)}
+.lessons{display:grid; gap:10px; margin-top:16px}
+.lesson{display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:16px; background:var(--linen-t)}
+.lesson.cur{background:#fff; box-shadow:0 0 0 2px var(--wine) inset, 0 4px 0 var(--wine-t)}
+.lesson .ico{width:38px; height:38px}
+.lesson .k{font:700 12px var(--head); color:var(--ink3); letter-spacing:.02em; text-transform:uppercase}
+.lesson .ttl{font-weight:800}
+.lesson > .tiny{white-space:nowrap}
+
+/* Gõ câu (khuôn bài chơi thử của AIO) */
+.typing{max-width:860px; margin:0 auto}
+.type-card{background:#FFFCF7; border-radius:26px; border:1.5px solid var(--linen-d); overflow:hidden; box-shadow:0 6px 0 var(--linen-d)}
+.type-head{background:var(--pine-t); padding:16px 22px; display:flex; gap:12px; align-items:center; border-bottom:1.5px solid #C3D2CA}
+.type-body{padding:28px 28px 32px}
+.hint{display:inline-block; position:relative; background:#fff; border-radius:16px; padding:12px 16px; max-width:330px;
+  box-shadow:0 0 0 1.5px var(--line) inset, 0 6px 16px rgba(43,32,30,.06); font-size:14px; color:var(--ink2)}
+.hint b{display:flex; align-items:center; gap:8px; color:var(--ink); font-size:14px; margin-bottom:2px}
+.hint b::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--wine)}
+.hint::after{content:""; position:absolute; left:120px; bottom:-7px; width:12px; height:12px; background:#fff; transform:rotate(45deg);
+  box-shadow:1.5px 1.5px 0 var(--line)}
+.words{display:flex; flex-wrap:wrap; gap:10px 8px; justify-content:center; margin:26px 0 8px}
+.w{display:flex; flex-direction:column; align-items:center; gap:5px}
+.w .ipa{font:600 12px/1 var(--body); color:var(--ink3)}
+.w .chip{font:700 clamp(24px,3.6vw,34px)/1 var(--head); letter-spacing:-.03em; color:#fff; padding:10px 14px 12px; border-radius:14px;
+  border-bottom:3px solid rgba(0,0,0,.22)}
+.w .pos{font:700 11px var(--head); padding:2px 8px; border-radius:999px; background:#fff; box-shadow:0 0 0 1.5px currentColor inset}
+.w.pron .chip{background:#5F5470} .w.pron .pos{color:#5F5470}
+.w.verb .chip{background:var(--wine)} .w.verb .pos{color:var(--wine)}
+.w.adv .chip{background:var(--clay)} .w.adv .pos{color:var(--clay-d)}
+.w.prep .chip{background:var(--ginger-d)} .w.prep .pos{color:var(--ginger-d)}
+.w.noun .chip{background:var(--pine)} .w.noun .pos{color:var(--pine)}
+.vi{text-align:center; font:600 clamp(20px,2.6vw,26px) var(--head); letter-spacing:-.02em; margin-top:18px; color:var(--ink)}
+.answer{margin-top:22px; display:flex; gap:10px; align-items:center; background:#fff; border-radius:18px; padding:8px 8px 8px 20px;
+  box-shadow:0 0 0 2px var(--pine) inset}
+.answer .typed{flex:1; font:600 20px var(--body); letter-spacing:.01em}
+.answer .typed u{text-decoration:none; background:var(--wine-t); color:var(--wine-d); border-radius:6px; padding:0 3px}
+.answer .caret{display:inline-block; width:2px; height:22px; background:var(--ink); vertical-align:-4px; animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fix{margin-top:14px; display:flex; gap:10px; align-items:flex-start; background:var(--wine-t); border-radius:14px; padding:12px 14px; font-size:14px}
+.keys{display:flex; gap:8px; justify-content:center; margin-top:22px; flex-wrap:wrap}
+.key{display:inline-flex; gap:8px; align-items:center; font-size:13px; color:var(--ink3); font-weight:700}
+.key kbd{font:700 12px var(--head); background:#fff; border-radius:8px; padding:4px 8px; box-shadow:0 0 0 1.5px var(--linen-d) inset, 0 2px 0 var(--linen-d)}
+.side-note{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:28px}
+.num-dot{width:30px; height:30px; border-radius:50%; background:#fff; display:grid; place-content:center; font:700 12px var(--head);
+  box-shadow:0 0 0 1.5px var(--line) inset; margin-bottom:10px}
+
+/* ── Điện thoại ── */
+@media (max-width:1100px){
+  .feats{grid-template-columns:repeat(4,1fr)}
+  .skills{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  .nav{display:none}
+  .top .wrap{height:60px}
+  .panel{padding:22px; border-radius:24px; box-shadow:6px 6px 0 -1.5px var(--linen-d), 6px 6px 0 0 var(--ginger)}
+  .panel.pine{box-shadow:6px 6px 0 -1.5px #C3D2CA, 6px 6px 0 0 #9DB3A8}
+  .hero{grid-template-columns:1fr; gap:22px}
+  .hero-actions .btn{flex:1}
+  .feats{grid-template-columns:repeat(2,1fr); gap:12px}
+  .feat{min-height:200px}
+  .skills{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .stat:last-child{grid-column:1/-1}
+  .path-grid{grid-template-columns:1fr}
+  .section{margin-top:48px}
+  .type-body{padding:20px 16px 24px}
+  .side-note{grid-template-columns:1fr}
+  .sample{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i>C</i>Crucible</div>
+    <nav class="nav">
+      <a class="on" href="#" data-go="hub">Tiếng Anh</a>
+      <a href="#" data-go="path">Lộ trình</a>
+      <a href="#" data-go="typing">Gõ câu</a>
+      <a href="#">Từ điển</a>
+    </nav>
+    <div class="pillgroup">
+      <span class="streak">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--clay)"><path d="M12 2c1 4 5 5.5 5 10.5A5 5 0 0 1 7 13c0-2 1-3.5 2-4.5.3 2 1.4 3 2.5 3C11 9 10.5 5.5 12 2Z"/></svg>
+        6 ngày
+      </span>
+      <span class="avatar">K</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="demo-switch">
+    <span>Demo</span>
+    <button class="on" data-go="hub">Trang Tiếng Anh</button>
+    <button data-go="path">Lộ trình</button>
+    <button data-go="typing">Gõ câu</button>
+    <em class="sample" style="font-style:normal">● Dữ liệu mẫu — bản demo chờ duyệt</em>
+  </div>
+
+  <!-- ═══════════════════════ MÀN 1: TRANG TIẾNG ANH ═══════════════════════ -->
+  <main class="screen on" id="hub">
+    <section class="panel">
+      <div class="hero">
+        <div>
+          <span class="kicker">
+            <span class="dots"><b style="background:var(--wine)"></b><b style="background:var(--pine)"></b><b style="background:var(--ginger)"></b><b style="background:var(--clay)"></b></span>
+            Cấp A2 · mục tiêu IELTS 6.0
+          </span>
+          <h1>Chào bạn,<br>hôm nay học <em>Used to</em>.</h1>
+          <p class="lead">Còn <b>3 bài</b> nữa là xong chương <b>Thì quá khứ</b>. Kế hoạch hôm nay khoảng <b>42 phút</b> — bạn đã làm được 2/5 việc.</p>
+          <div class="hero-actions">
+            <a class="btn btn-wine" href="#" data-go="typing">Học tiếp
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a class="btn btn-ghost" href="#" data-go="path">Xem lộ trình</a>
+          </div>
+        </div>
+
+        <div class="next">
+          <div class="next-top">
+            <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--wine)" stroke-width="2.2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span>
+            <div><h4 style="font-size:16px">Kế hoạch hôm nay</h4><p class="tiny">2/5 việc · khoảng 42 phút</p></div>
+          </div>
+          <div class="next-body">
+            <div class="bar"><i style="width:40%"></i></div>
+            <ul class="plan">
+              <li class="done"><span class="chk ok">✓</span><span class="t">Ngữ pháp · Used to</span><span class="min">6 phút</span></li>
+              <li class="done"><span class="chk ok">✓</span><span class="t">Ôn từ vựng · ngày 4</span><span class="min">8 phút</span></li>
+              <li class="cur"><span class="chk go">▶</span><span class="t">Gõ câu · Used to</span><span class="min">10 phút</span></li>
+              <li><span class="chk no"></span><span class="t">Dịch câu · Used to</span><span class="min">8 phút</span></li>
+              <li><span class="chk no"></span><span class="t">Nghe · một bài A2</span><span class="min">10 phút</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Hôm nay học gì?</h2>
+        <p>Bảy chế độ học, cùng ghi vào một sổ tiến độ. Mỗi ngày một chút, đều đặn là được.</p>
+      </div>
+      <div class="feats">
+        <a class="feat f-path" href="#" data-go="path"><span class="count">98 bài · A2</span><h3>Lộ trình</h3><p>A1 đến C1, theo từng chương</p>
+          <span class="art"><svg width="70" height="60" viewBox="0 0 70 60"><path d="M6 50 C 20 50, 18 22, 34 26 S 52 10, 62 8" fill="none" stroke="var(--pine)" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/><circle cx="6" cy="50" r="6" fill="var(--pine)"/><path d="M62 2c-5 0-8 3.6-8 8 0 6 8 13 8 13s8-7 8-13c0-4.4-3-8-8-8Z" fill="var(--wine)"/><circle cx="62" cy="10" r="3" fill="#fff"/></svg></span></a>
+        <a class="feat f-type" href="#" data-go="typing"><span class="count">1.240 câu</span><h3>Gõ câu</h3><p>Gõ lại câu mẫu, sai đâu sửa đó</p>
+          <span class="art"><svg width="74" height="52" viewBox="0 0 74 52"><rect x="2" y="14" width="70" height="36" rx="8" fill="#fff" stroke="var(--wine)" stroke-width="2.5"/><g fill="var(--wine)"><rect x="10" y="22" width="10" height="8" rx="2"/><rect x="24" y="22" width="10" height="8" rx="2"/><rect x="38" y="22" width="10" height="8" rx="2"/><rect x="52" y="22" width="12" height="8" rx="2" fill="var(--pine)"/><rect x="16" y="34" width="34" height="8" rx="2" opacity=".5"/></g><rect x="10" y="2" width="38" height="8" rx="3" fill="var(--wine)" opacity=".35"/></svg></span></a>
+        <a class="feat f-vocab" href="#"><span class="count">2.150 thẻ</span><h3>Từ vựng</h3><p>Học từ mới, ôn khi sắp quên</p>
+          <span class="art"><svg width="66" height="62" viewBox="0 0 66 62"><rect x="18" y="4" width="40" height="52" rx="7" fill="var(--ginger)" transform="rotate(10 38 30)"/><rect x="8" y="8" width="40" height="52" rx="7" fill="#fff" stroke="var(--ginger-d)" stroke-width="2.5"/><rect x="16" y="20" width="24" height="5" rx="2" fill="var(--ginger-d)"/><rect x="16" y="30" width="16" height="4" rx="2" fill="var(--ginger)"/><circle cx="38" cy="48" r="5" fill="var(--wine)"/></svg></span></a>
+        <a class="feat f-gram" href="#"><span class="count">230 điểm</span><h3>Ngữ pháp</h3><p>Học từng bước, đủ mọi cấp</p>
+          <span class="art"><svg width="64" height="62" viewBox="0 0 64 62"><rect x="4" y="6" width="44" height="54" rx="7" fill="#fff" stroke="var(--clay-d)" stroke-width="2.5"/><g stroke-width="3" stroke-linecap="round"><path d="M12 20l3 3 6-6" stroke="var(--pine)" fill="none"/><path d="M26 20h14" stroke="var(--clay)"/><path d="M12 34h4" stroke="var(--clay)"/><path d="M26 34h14" stroke="var(--clay)"/><path d="M12 48h4" stroke="var(--clay)"/><path d="M26 48h10" stroke="var(--clay)"/></g><path d="M50 30l10-10 3 3-10 10-5 2Z" fill="var(--wine)"/></svg></span></a>
+        <a class="feat f-read" href="#"><span class="count">36 bài</span><h3>Đọc &amp; dịch</h3><p>Bài song ngữ, dịch có chấm điểm</p>
+          <span class="art"><svg width="72" height="60" viewBox="0 0 72 60"><rect x="2" y="8" width="38" height="48" rx="6" fill="#fff" stroke="var(--pine)" stroke-width="2.5"/><rect x="30" y="2" width="38" height="48" rx="6" fill="#fff" stroke="var(--pine)" stroke-width="2.5"/><rect x="36" y="9" width="16" height="9" rx="3" fill="var(--pine)"/><g fill="var(--pine)" opacity=".45"><rect x="36" y="24" width="26" height="4" rx="2"/><rect x="36" y="32" width="20" height="4" rx="2"/><rect x="8" y="30" width="16" height="4" rx="2"/><rect x="8" y="38" width="12" height="4" rx="2"/></g></svg></span></a>
+        <a class="feat f-video" href="#"><span class="count">12 video</span><h3>Video</h3><p>Một video, ba cách học</p>
+          <span class="art"><svg width="74" height="50" viewBox="0 0 74 50"><rect x="2" y="4" width="70" height="44" rx="8" fill="var(--ginger-d)"/><g fill="#fff" opacity=".85"><rect x="8" y="9" width="6" height="5" rx="1"/><rect x="20" y="9" width="6" height="5" rx="1"/><rect x="32" y="9" width="6" height="5" rx="1"/><rect x="44" y="9" width="6" height="5" rx="1"/><rect x="56" y="9" width="6" height="5" rx="1"/></g><circle cx="37" cy="30" r="10" fill="#fff"/><path d="M34 25l8 5-8 5Z" fill="var(--wine)"/></svg></span></a>
+        <a class="feat f-dict" href="#"><span class="count">Tra mọi từ</span><h3>Từ điển</h3><p>Nghĩa, cách đọc và ví dụ</p>
+          <span class="art"><svg width="76" height="54" viewBox="0 0 76 54"><path d="M38 10C30 4 16 4 4 8v40c12-4 26-4 34 2 8-6 22-6 34-2V8C60 4 46 4 38 10Z" fill="#fff" stroke="var(--ginger-d)" stroke-width="2.5"/><path d="M38 10v40" stroke="var(--ginger-d)" stroke-width="2.5"/><rect x="46" y="4" width="7" height="30" fill="var(--wine)"/><g fill="var(--ginger)" opacity=".6"><rect x="10" y="18" width="20" height="3" rx="1.5"/><rect x="10" y="26" width="16" height="3" rx="1.5"/></g></svg></span></a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Kỹ năng thi IELTS</h2>
+        <p>Phần AIO không có — Crucible giữ lại vì mục tiêu của bạn là band điểm.</p>
+      </div>
+      <div class="skills">
+        <div class="card skill"><span class="ico" style="background:var(--pine-t)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--pine)" stroke-width="2.2" stroke-linecap="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></svg></span><div><h4>Nghe</h4><p class="tiny">5.5 ước lượng</p></div><span class="ring" style="--p:55;--c:var(--pine)" data-v="5.5"></span></div>
+        <div class="card skill"><span class="ico" style="background:var(--ginger-t)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--ginger-d)" stroke-width="2.2" stroke-linecap="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2Z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z"/></svg></span><div><h4>Đọc</h4><p class="tiny">6.0 ước lượng</p></div><span class="ring" style="--p:60;--c:var(--ginger-d)" data-v="6.0"></span></div>
+        <div class="card skill"><span class="ico" style="background:var(--wine-t)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--wine)" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></span><div><h4>Nói</h4><p class="tiny">chưa luyện</p></div><span class="ring" style="--p:0;--c:var(--wine)" data-v="–"></span></div>
+        <div class="card skill"><span class="ico" style="background:var(--clay-t)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clay-d)" stroke-width="2.2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><div><h4>Viết</h4><p class="tiny">5.0 ước lượng</p></div><span class="ring" style="--p:50;--c:var(--clay)" data-v="5.0"></span></div>
+        <div class="card skill"><span class="ico" style="background:var(--linen)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--ink2)" stroke-width="2.2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/><path d="m14 16 2 2 4-4" stroke="var(--wine)"/></svg></span><div><h4>Sổ lỗi sai</h4><p class="tiny">14 câu chờ ôn</p></div><span class="ring" style="--p:30;--c:var(--wine)" data-v="14"></span></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══════════════════════ MÀN 2: LỘ TRÌNH ═══════════════════════ -->
+  <main class="screen" id="path">
+    <section class="panel pine">
+      <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; justify-content:space-between">
+        <div class="levels">
+          <button class="lv done">✓ A1</button>
+          <button class="lv on">A2 · Đang học</button>
+          <button class="lv">B1</button><button class="lv">B2</button><button class="lv">C1</button>
+        </div>
+        <a class="btn btn-pine btn-sm" href="#" data-go="typing">Học tiếp →</a>
+      </div>
+
+      <div style="display:grid; grid-template-columns:auto 1fr; gap:22px; align-items:end; margin-top:28px">
+        <div class="big">31%</div>
+        <div>
+          <p class="muted" style="font-weight:800">chặng đường tới IELTS 6.0</p>
+          <div class="bar pine" style="margin-top:10px; height:14px"><i style="width:31%"></i></div>
+          <p class="tiny" style="margin-top:8px">Gợi ý làm bài kiểm tra lên cấp khi xong 80% cấp A2.</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="tiny">Bài đã học</span><b>31 / 98</b></div>
+        <div class="stat"><span class="tiny">Từ đã học</span><b>184 / 600</b></div>
+        <div class="stat"><span class="tiny">Mỗi ngày</span><b>45 phút</b><span class="tiny">khoảng 6 tuần tới hết A2</span></div>
+      </div>
+    </section>
+
+    <div class="path-grid">
+      <div class="card toc">
+        <p class="tiny" style="padding:8px 12px">Mục lục A2 · xong 3/17 chương</p>
+        <button class="ok"><span class="n">1</span>Hiện tại đơn và tiếp diễn<span class="f">9/9</span></button>
+        <button class="ok"><span class="n">2</span>Danh từ đếm được<span class="f">6/6</span></button>
+        <button class="ok"><span class="n">3</span>Lượng từ<span class="f">6/6</span></button>
+        <button class="on"><span class="n">4</span>Thì quá khứ<span class="f">4/9</span></button>
+        <button><span class="n">5</span>Cách nói tương lai<span class="f">0/12</span></button>
+        <button><span class="n">6</span>Động từ khuyết thiếu<span class="f">0/9</span></button>
+        <button><span class="n">7</span>So sánh<span class="f">0/6</span></button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap">
+          <div><p class="tiny">Chương 4 / 17</p><h3 style="font-size:26px; font-weight:800">Thì quá khứ</h3></div>
+          <span class="tag">4/9 bài đã học</span>
+        </div>
+        <div class="lessons">
+          <div class="lesson"><span class="chk ok">✓</span><span class="ico" style="background:var(--clay-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--clay-d)" stroke-width="2.2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg></span><div><p class="k">Ngữ pháp</p><p class="ttl">Quá khứ đơn bất quy tắc</p></div><span class="tiny" style="margin-left:auto">6 phút</span></div>
+          <div class="lesson"><span class="chk ok">✓</span><span class="ico" style="background:var(--wine-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--wine)" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></span><div><p class="k">Gõ câu</p><p class="ttl">Quá khứ đơn bất quy tắc</p></div><span class="tiny" style="margin-left:auto">10 phút</span></div>
+          <div class="lesson"><span class="chk ok">✓</span><span class="ico" style="background:var(--pine-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--pine)" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h11M9 4v3M6 7c0 4 3 7 7 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg></span><div><p class="k">Dịch câu</p><p class="ttl">Quá khứ đơn bất quy tắc</p></div><span class="tiny" style="margin-left:auto">8 phút</span></div>
+          <div class="lesson"><span class="chk ok">✓</span><span class="ico" style="background:var(--clay-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--clay-d)" stroke-width="2.2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg></span><div><p class="k">Ngữ pháp</p><p class="ttl">Used to</p></div><span class="tiny" style="margin-left:auto">6 phút</span></div>
+          <div class="lesson cur"><span class="chk go">▶</span><span class="ico" style="background:var(--wine-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--wine)" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></span><div><p class="k">Gõ câu · tiếp theo</p><p class="ttl">Used to</p></div><a class="btn btn-wine btn-sm" style="margin-left:auto" href="#" data-go="typing">Học</a></div>
+          <div class="lesson"><span class="chk no"></span><span class="ico" style="background:var(--pine-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--pine)" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h11M9 4v3M6 7c0 4 3 7 7 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg></span><div><p class="k">Dịch câu</p><p class="ttl">Used to</p></div><span class="tiny" style="margin-left:auto">8 phút</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="panel" style="display:flex; gap:20px; align-items:center; flex-wrap:wrap">
+        <span class="ico" style="width:56px; height:56px; background:#fff"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--wine)" stroke-width="2" stroke-linecap="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span>
+        <div style="flex:1; min-width:220px"><h3 style="font-size:22px; font-weight:800">Bài kiểm tra lên cấp A2 → B1</h3><p class="muted">36 câu · 40 phút · đạt khi 29/36 và mỗi phần ít nhất 7/12.</p></div>
+        <a class="btn btn-ghost" href="#">Làm bài</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══════════════════════ MÀN 3: GÕ CÂU ═══════════════════════ -->
+  <main class="screen" id="typing">
+    <div class="typing">
+      <p class="tiny" style="margin-bottom:12px">Lộ trình › Chương 4 · Thì quá khứ › Bài 5/9</p>
+      <div class="type-card">
+        <div class="type-head">
+          <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--pine)" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+          <div><h4 style="font-size:16px">Gõ câu · Used to</h4><p class="tiny">Câu 3 / 8 · sai 1 lần</p></div>
+          <span class="tag" style="margin-left:auto; background:#fff">A2</span>
+        </div>
+        <div class="type-body">
+          <div class="bar pine" style="height:8px"><i style="width:31%"></i></div>
+
+          <div style="margin-top:26px; display:flex; justify-content:center">
+            <div class="hint"><b>Used to</b>Thói quen trong quá khứ nay không còn: used to + động từ nguyên thể.</div>
+          </div>
+
+          <div class="words">
+            <div class="w pron"><span class="ipa">wiː</span><span class="chip">We</span><span class="pos">Đại từ</span></div>
+            <div class="w verb"><span class="ipa">juːst tə</span><span class="chip">used to</span><span class="pos">Động từ</span></div>
+            <div class="w verb"><span class="ipa">spend</span><span class="chip">spend</span><span class="pos">Động từ</span></div>
+            <div class="w noun"><span class="ipa">ˈsʌməz</span><span class="chip">summers</span><span class="pos">Danh từ</span></div>
+            <div class="w prep"><span class="ipa">æt</span><span class="chip">at</span><span class="pos">Giới từ</span></div>
+            <div class="w noun"><span class="ipa">ðə biːtʃ</span><span class="chip">the beach.</span><span class="pos">Danh từ</span></div>
+          </div>
+          <p class="vi">Chúng tôi từng nghỉ hè ở bãi biển.</p>
+
+          <div class="answer">
+            <span class="typed">We used to <u>spent</u><span class="caret"></span></span>
+            <button class="btn btn-pine btn-sm">Kiểm tra</button>
+          </div>
+          <div class="fix">
+            <span class="chk go" style="flex:none">!</span>
+            <span>Sau <b>used to</b> là động từ <b>nguyên thể</b>: spend, không phải spent. Câu này đã vào <b>Sổ lỗi sai</b>.</span>
+          </div>
+
+          <div class="keys">
+            <span class="key"><kbd>Enter</kbd> kiểm tra</span>
+            <span class="key"><kbd>Tab</kbd> nghe lại</span>
+            <span class="key"><kbd>Esc</kbd> xem đáp án</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-note">
+        <div class="card"><span class="num-dot">01</span><h4 style="font-size:16px">Gõ là phải nhớ lại</h4><p class="muted" style="font-size:14px; margin-top:4px">Đọc chỉ cần nhận ra chữ. Gõ buộc bạn tự dựng lại câu.</p></div>
+        <div class="card"><span class="num-dot">02</span><h4 style="font-size:16px">Sai đâu sửa đó</h4><p class="muted" style="font-size:14px; margin-top:4px">Chỗ sai được tô ngay và giải thích bằng tiếng Việt.</p></div>
+        <div class="card"><span class="num-dot">03</span><h4 style="font-size:16px">Câu sai quay lại</h4><p class="muted" style="font-size:14px; margin-top:4px">Câu đã sai vào Sổ lỗi sai và được hẹn ôn lại.</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// Chuyển màn trong demo — không phải điều hướng thật.
+document.querySelectorAll('[data-go]').forEach(function (el) {
+  el.addEventListener('click', function (e) {
+    e.preventDefault();
+    var id = el.getAttribute('data-go');
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
+    document.querySelectorAll('.demo-switch button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-go') === id); });
+    document.querySelectorAll('.nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-go') === id); });
+    window.scrollTo(0, 0);
+  });
+});
+if (location.hash) { var t = document.querySelector('[data-go="' + location.hash.slice(1) + '"]'); if (t) t.click(); }
+</script>
+</body>
+</html>
