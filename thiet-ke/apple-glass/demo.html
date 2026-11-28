@@ -38,7 +38,7 @@
   --bg:#161D1A; --card:#202925; --card2:#2A3430;
   --label:#EADCC9; --label2:rgba(234,220,201,.66); --label3:rgba(234,220,201,.36);
   --sep:rgba(234,220,201,.13); --hair:rgba(234,220,201,.08); --fill:rgba(234,220,201,.09); --fill2:rgba(234,220,201,.16);
-  --gray4:#3C4A44; --gray5:#2A3430; --seg-on:#3B4943;
+  --gray4:#3C4A44; --gray5:#2A3430; --seg-on:#3B4943; --seg-ink:#B9D3C8;
   --good:#8FB3A5; --bad:#D4747E; --warn:#C9A184;
   --good-t:#8FB3A5; --bad-t:#E58D96; --warn-t:#C9A184;
   --acc:#8FB3A5; --on-acc:#10201A;
@@ -281,7 +281,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 /* control phân đoạn kiểu Apple (viên trượt lò xo) */
 .seg{position:relative;isolation:isolate;display:inline-flex;align-items:center;height:32px;padding:2px;border-radius:999px;background:var(--fill)}
 .seg button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;height:100%;padding:0 14px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;color:var(--label)}
-.seg button.on{font-weight:600;color:var(--acc)}
+.seg button.on{font-weight:600;color:var(--seg-ink,var(--acc))}
 .segind{position:absolute;z-index:0;left:0;top:2px;bottom:2px;border-radius:999px;background:var(--seg-on);box-shadow:0 1px 4px rgba(40,50,45,.14),0 0 0 1px color-mix(in srgb,var(--acc) 26%,transparent);will-change:transform,width}
 .seg.gl{background:none}
 .seg.gl::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;background:var(--g-bg);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
@@ -370,8 +370,8 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .petal svg{display:block;width:100%;height:100%;overflow:visible}
 .petal .pt{fill:var(--rg-c);stroke:var(--rg-c);opacity:var(--pt-tint)}
 .petal .pd{fill:color-mix(in srgb,var(--rg-c) var(--pt-mix),#000);stroke:color-mix(in srgb,var(--rg-c) var(--pt-mix),#000)}
-.petal .pd.over{fill:var(--bad-t);stroke:var(--bad-t)}
-.petal .pd.over.good{fill:var(--good-t);stroke:var(--good-t)}
+.petal .pd.over{fill:var(--bad);stroke:var(--bad)}
+.petal .pd.over.good{fill:var(--good);stroke:var(--good)}
 .petal.empty svg{opacity:.75}
 .petal .pdw{transform-origin:50% 50%;transform-box:view-box;animation:petIn .75s var(--sp-ui,ease) backwards}
 @keyframes petIn{from{transform:scale(.55);opacity:0}}
@@ -382,7 +382,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .petal .pl .o{display:block;font-size:13px;line-height:16px;font-weight:600;white-space:nowrap}
 .petal .pl.over{color:var(--on-over)}
 /* nhãn đặt trên cánh màu đậm (Pine/Clay/Wine): nền thẻ mờ phía sau để chữ luôn đạt tương phản */
-.petal .pl.chip{padding:3px 9px 4px;border-radius:14px;background:color-mix(in srgb,var(--card) 82%,transparent)}
+.petal .pl.bk{padding:3px 9px 4px;border-radius:14px;background:color-mix(in srgb,var(--card) 82%,transparent)}
 .petal.empty .pl{color:var(--label2)}
 .bud .brow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-bottom:.5px solid var(--sep)}
 .bud .brow:first-child{padding-top:0}
@@ -1171,7 +1171,7 @@ function petal(rows,mode,empty){
       sh+=`<g class="pdw"><path class="pd${over?' over'+(pk?' good':''):''}" ${t} d="${wedge(th,r,PGAP+PPAD*2,PCR)}" stroke-width="${2*PCR}" stroke-linejoin="round" opacity="${f2s(op)}"/></g>`}
     sh+='</g>';
     const a=rot*Math.PI/180,rho=empty?112:102,x=(PCX+rho*Math.cos(a))/VB*100,y=(PCX+rho*Math.sin(a))/VB*100,pc=Math.round(f*100);
-    lb+=`<div class="pl${over?' over':(empty?'':' chip')}" style="left:${f2s(x)}%;top:${f2s(y)}%">`+(empty?`<span class="n" style="font-size:18px;line-height:22px">${fs(bd)}</span><span class="g">${n}</span>`
+    lb+=`<div class="pl${over?' over':(empty?'':' bk')}" style="left:${f2s(x)}%;top:${f2s(y)}%">`+(empty?`<span class="n" style="font-size:18px;line-height:22px">${fs(bd)}</span><span class="g">${n}</span>`
       :`<span class="n">${pc}<small>%</small></span><span class="g">${n}</span>${over?`<span class="o">▲ Vượt ${pc-100}%</span>`:''}`)+`</div>`});
   return `<svg viewBox="0 0 ${VB} ${VB}" role="img" aria-label="${empty?'Chưa có số liệu: ':''}${rows.map(([n,,,sp,bd])=>`${n} ${empty?'ngân sách '+fs(bd):Math.round(sp/bd*100)+'%'}`).join(', ')}">${sh}</svg>${lb}`}
 function budRows(mode){
