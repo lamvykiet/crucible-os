@@ -32,7 +32,7 @@
   --sep:rgba(53,79,70,.12); --hair:rgba(53,79,70,.08); --fill:rgba(53,79,70,.08); --fill2:rgba(53,79,70,.15);
   --gray4:#D8CCBB; --gray5:#E8DCCB; --seg-on:#FFFCF7;
   --good:#4E7064; --bad:#842C35; --warn:#A8805F;
-  --good-t:#2E453D; --bad-t:#7A2830; --warn-t:#6F4E36;
+  --good-t:#2E453D; --bad-t:#7A2830; --warn-t:#5C3F2B;
   --acc:#354F46; --acc-t:#243A31; --on-acc:#FFFFFF;
   --acc-soft:color-mix(in srgb,var(--acc) 12%,transparent);
   /* kính: tint linen ấm */
@@ -112,7 +112,7 @@ ico{display:contents}
 .tool{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;height:72px;padding:0 24px;isolation:isolate}
 .tool::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 20px);z-index:-1;pointer-events:none;
   background:linear-gradient(var(--tool-fade) 0,color-mix(in srgb,var(--tool-fade) 78%,transparent) 55%,transparent 100%);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   -webkit-mask-image:linear-gradient(#000 52%,transparent);mask-image:linear-gradient(#000 52%,transparent)}
 .tool h2{min-width:0;white-space:nowrap}
 .tool .grow{flex:1}
@@ -121,12 +121,12 @@ ico{display:contents}
    Icon đứng yên ở cùng một vị trí khi thu/mở; chỉ nhãn mờ đi và tấm co lại. --pc = tiến độ mở 0..1, --lo = độ rõ của nhãn. */
 :root{--cp-m:rgba(250,244,236,.95);--sb-bg:rgba(250,244,236,.62);--sb-blur:blur(30px) saturate(1.8);--sb-mute:rgba(31,42,38,.80);--sb-hov:rgba(53,79,70,.07);--sb-tog:#FFFCF7;
   --sb-sh:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(255,255,255,.55),0 0 0 .5px rgba(53,79,70,.10),0 16px 48px rgba(60,45,30,.12);
-  --gd1:#354F46;--gd2:#4E7064;--gd-ink:#354F46;--done-ink:#354F46;--tip-bg:rgba(31,42,38,.94);--tool-fade:rgba(226,211,191,.4);
+  --gd1:#354F46;--gd2:#426055;--gd-ink:#354F46;--done-ink:#354F46;--tip-bg:rgba(31,42,38,.94);--tool-fade:rgba(226,211,191,.82);
   /* nền mesh ĐẬM cố định (#app đứng yên, nội dung cuộn trượt qua): Wine góc trên trái, Pine bên phải, Clay dưới phải, Gingerbread dưới trái, Linen làm vùng sáng giữa */
   --amb:radial-gradient(40% 52% at 8% 0%,rgba(132,44,53,.96) 0,rgba(132,44,53,.78) 42%,rgba(132,44,53,0) 80%),radial-gradient(38% 62% at 100% 26%,rgba(53,79,70,.96) 0,rgba(53,79,70,.78) 44%,rgba(53,79,70,0) 80%),radial-gradient(46% 46% at 96% 100%,rgba(163,101,91,.94) 0,rgba(163,101,91,.7) 46%,rgba(163,101,91,0) 82%),radial-gradient(50% 44% at 2% 100%,rgba(178,140,114,.98) 0,rgba(178,140,114,.78) 48%,rgba(178,140,114,0) 82%),radial-gradient(42% 40% at 50% 44%,rgba(234,220,201,.98) 0,rgba(234,220,201,.84) 56%,rgba(234,220,201,0) 92%)}
-:root[data-theme=dark]{--cp-m:rgba(32,41,37,.96);--gd1:#3A5A4D;--gd2:#527A69;--gd-ink:#2C4A3E;--done-ink:#A6C6B9;--sb-bg:rgba(30,40,36,.6);--sb-mute:rgba(234,220,201,.8);--sb-hov:rgba(234,220,201,.08);--sb-tog:#2A3430;--tip-bg:rgba(70,84,78,.97);--tool-fade:rgba(15,22,19,.4);
+:root[data-theme=dark]{--cp-m:rgba(32,41,37,.96);--gd1:#3A5A4D;--gd2:#4A6E60;--gd-ink:#2C4A3E;--done-ink:#A6C6B9;--sb-bg:rgba(30,40,36,.6);--sb-mute:rgba(234,220,201,.8);--sb-hov:rgba(234,220,201,.08);--sb-tog:#2A3430;--tip-bg:rgba(70,84,78,.97);--tool-fade:rgba(15,22,19,.72);
   --sb-sh:inset 0 .5px 0 rgba(234,220,201,.16),inset 0 0 0 .5px rgba(234,220,201,.08),0 0 0 .5px rgba(0,0,0,.4),0 16px 48px rgba(0,0,0,.5);
-  --amb:radial-gradient(40% 54% at 8% 0%,rgba(132,44,53,.8) 0,rgba(132,44,53,.55) 44%,rgba(132,44,53,0) 80%),radial-gradient(38% 64% at 100% 26%,rgba(78,112,100,.86) 0,rgba(78,112,100,.58) 46%,rgba(78,112,100,0) 82%),radial-gradient(46% 46% at 96% 100%,rgba(163,101,91,.62) 0,rgba(163,101,91,.4) 48%,rgba(163,101,91,0) 82%),radial-gradient(50% 44% at 2% 100%,rgba(178,140,114,.5) 0,rgba(178,140,114,.32) 48%,rgba(178,140,114,0) 82%),radial-gradient(44% 42% at 50% 46%,rgba(53,79,70,.7) 0,rgba(53,79,70,.3) 56%,rgba(53,79,70,0) 90%)}
+  --amb:radial-gradient(42% 56% at 8% 0%,rgba(132,44,53,.95) 0,rgba(132,44,53,.68) 44%,rgba(132,44,53,0) 80%),radial-gradient(40% 66% at 100% 26%,rgba(78,112,100,.96) 0,rgba(78,112,100,.7) 46%,rgba(78,112,100,0) 82%),radial-gradient(48% 48% at 96% 100%,rgba(163,101,91,.78) 0,rgba(163,101,91,.5) 48%,rgba(163,101,91,0) 82%),radial-gradient(52% 46% at 2% 100%,rgba(178,140,114,.62) 0,rgba(178,140,114,.4) 48%,rgba(178,140,114,0) 82%),radial-gradient(46% 44% at 50% 46%,rgba(53,79,70,.9) 0,rgba(53,79,70,.45) 56%,rgba(53,79,70,0) 90%)}
 /* mesh là nền của cả máy tính lẫn điện thoại (sáng + tối) để kính có gì mà mờ */
 #app{background:var(--amb),var(--bg)}
 @media(max-width:767px){
@@ -176,8 +176,8 @@ ico{display:contents}
 /* --cf: 1 = thẻ đủ nút, 0 = thẻ gọn "đã xong việc"; --co: độ rõ của chữ khi crossfade giữa hai trạng thái */
 .pwrap{position:relative;margin-bottom:10px;--g1:var(--gd1);--g2:var(--gd2);--bi:var(--gd-ink);--cf:1;--co:1;--cx:98px}
 .pwrap[data-ctx=bill]{--bgc:#354F46}
-.pwrap[data-ctx=cards]{--g1:#8A6A52;--g2:#8E5148;--bi:#7A4B38;--bgc:#8E5148}
-.pwrap[data-ctx=debt]{--g1:#842C35;--g2:#A3655B;--bi:#842C35;--bgc:#842C35}
+.pwrap[data-ctx=cards]{--g1:#8A6044;--g2:#76503C;--bi:#6E4330;--bgc:#76503C}
+.pwrap[data-ctx=debt]{--g1:#7E2A32;--g2:#933039;--bi:#842C35;--bgc:#842C35}
 .pwrap[data-ctx=done]{--g1:rgba(53,79,70,.16);--g2:rgba(53,79,70,.08)}
 :root[data-theme=dark] .pwrap[data-ctx=bill]{--bgc:#527A69}
 :root[data-theme=dark] .pwrap[data-ctx=done]{--g1:rgba(143,179,165,.22);--g2:rgba(143,179,165,.10)}
@@ -287,6 +287,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .li .r.pos{color:var(--good-t)}
 .pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:600;background:var(--fill);color:var(--label2);white-space:nowrap;flex:none}
 .pill.bad{background:color-mix(in srgb,var(--bad) 10%,transparent);color:#66202A}
+:root[data-theme=dark] .pill.ok{color:#BFDACD}
 :root[data-theme=dark] .pill.bad{color:#F7BEC3;background:color-mix(in srgb,var(--bad) 16%,transparent)}
 .pill.wait{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn-t)}
 .pill.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good-t)}
@@ -335,7 +336,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 /* màu nhóm (--rg-N) + màu icon đặt trên nó (--ri-N). Mulled Wine chỉ còn nghĩa "xấu" (vượt ngân sách, đường tham chiếu) nên Mua sắm đổi sang xanh phiến.
    Mọi cung phải đạt >= 3:1 trên nền thẻ kính: 1 Ăn uống = Gingerbread đậm · 2 Nhà cửa = Nordic Pine · 3 Đi lại = Spiced Clay ·
    4 Mua sắm = xanh phiến · 5 Khác = xám linen đậm · 6 Sức khoẻ/Đầu tư = rêu (nhóm thứ sáu, chỉ khi dữ liệu có) */
-:root{--rg-1:#9A6642;--rg-2:#4E7064;--rg-3:#A3655B;--rg-4:#587A89;--rg-5:#857968;--rg-6:#7A7F3A;
+:root{--rg-1:#9A6642;--rg-2:#4E7064;--rg-3:#A3655B;--rg-4:#557686;--rg-5:#766A5A;--rg-6:#6D7333;
   --ri-1:#fff;--ri-2:#fff;--ri-3:#fff;--ri-4:#fff;--ri-5:#fff;--ri-6:#fff;
   --vb-fill:rgba(53,79,70,.07);--vb-hatch:rgba(53,79,70,.14);--vp-bg:#FFFCF7;--vp-line:rgba(53,79,70,.12);--ref:#842C35;--ref-ink:#fff;
   --trk:rgba(53,79,70,.10);--pt-mix:100%;--pt-tint:.28;--on-over:#fff}
@@ -361,7 +362,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .rb{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--fill);color:var(--label)}
 .rb svg{width:20px;height:20px}
 .split{display:grid;grid-template-columns:280px minmax(0,1fr);gap:32px;align-items:center;padding-top:8px}
-.glist .gr{display:grid;grid-template-columns:12px minmax(0,1fr) auto 44px;align-items:center;gap:12px;padding:11px 0;border-bottom:.5px solid var(--sep);font-size:15px}
+.glist .gr{display:grid;grid-template-columns:12px minmax(0,1fr) auto 44px;align-items:center;gap:12px;padding:12px 0;border-bottom:.5px solid var(--sep);font-size:15px}
 .glist .gr:last-child{border-bottom:0}
 .glist .gr i{width:12px;height:12px;border-radius:50%;background:var(--rg-c)}
 .glist .gr .a{white-space:nowrap}
@@ -394,7 +395,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .vb .vx span.on{color:var(--acc);font-weight:600}
 .vb .vx span.on small{color:var(--acc);font-weight:400}
 /* cánh hoa ngân sách + vòng tiến độ từng nhóm */
-.psplit{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:40px;align-items:center;margin-top:16px}
+.psplit{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:48px;align-items:center;margin-top:16px}
 .petal{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto}
 .petal svg{display:block;width:100%;height:100%;overflow:visible}
 .petal .pt{fill:var(--rg-c);stroke:var(--rg-c);opacity:var(--pt-tint)}
@@ -506,7 +507,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .z-x{position:absolute;right:16px;top:16px;z-index:3}
 .z-body .zh{padding-right:56px}
 .z-body .zh .sub{font-size:15px;line-height:20px;color:var(--label2);margin-top:2px}
-.z-box{background:var(--inset);border-radius:20px;padding:16px}
+.z-box{background:var(--inset);border-radius:16px;padding:16px}
 .z-box .list{margin:0 -16px -12px}
 .z-box .li{padding:8px 16px}
 .z-box .li+.li::before{left:16px}
@@ -555,7 +556,8 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .cr .ct{flex:1;min-width:0;font-size:15px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr .ct small{display:block;font-size:13px;line-height:16px;font-weight:400;color:var(--label2)}
 .ck{display:flex;gap:4px;flex:none}
-.tile.nb{background:var(--fill2);color:var(--label)}
+.tile.nb{background:var(--fill);color:var(--label)}
+.tile.gd{background:var(--acc);color:var(--on-acc)}
 .csel{position:absolute;z-index:0;left:8px;right:8px;top:0;height:44px;border-radius:14px;background:var(--acc-soft);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 30%,transparent);pointer-events:none;will-change:transform,height}
 .cr.cq{align-items:flex-start;padding:12px}
 .cr.cq .tile{margin-top:2px}
@@ -802,7 +804,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
       <a class="card c4 col tap t-bud" data-d="bud" data-sub="Phần đã chi của từng nhóm trong ngân sách tháng 11" href="#">
        <div class="hd"><div class="grow"><h3 class="ser">Chi nhanh hơn nhịp một chút</h3></div><svg class="chev" data-i="chev"></svg></div>
        <div class="chart ringbox" data-ch="ring" id="chRing"></div>
-       <div class="ringnote"><b class="num">12,4</b> / 20 triệu ₫<span class="xtra"> · vạch đen = ngày 17/30</span></div>
+       <div class="ringnote"><b class="num">12,4</b> / 20 triệu ₫<span class="xtra"> · vạch = ngày 17/30</span></div>
       </a>
       <a class="card c7 tap t-recent" data-d="recent" data-sub="5 khoản mới nhất trong sổ" href="#">
        <div class="hd"><div class="grow"><h3>Giao dịch gần đây</h3></div><svg class="chev" data-i="chev"></svg></div>
@@ -1087,6 +1089,7 @@ const fx=n=>n.toFixed(2);
 const NWM=['T12','T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11'];
 const NWV=[1.48,1.50,1.49,1.52,1.53,1.55,1.54,1.57,1.58,1.57,1.60,1.62];
 function drawNW(el,k,c){
+  const U=el._u||(el._u='u'+(++RID));
   const w=el.clientWidth,mob=w<460,H=Math.max(mob?170:200,el.clientHeight),pr=mob?40:46,pt0=18,pb=26,pl=2,lo=1.40,hi=1.66;
   const X=i=>pl+i*(w-pl-pr)/11,Y=x=>pt0+(1-(x-lo)/(hi-lo))*(H-pt0-pb);
   const P=NWV.map((x,i)=>[X(i),Y(x)]);
@@ -1101,10 +1104,10 @@ function drawNW(el,k,c){
    sel=`<line x1="${sx}" x2="${sx}" y1="${pt0-6}" y2="${H-pb}" stroke="var(--label3)" stroke-width="1"/><circle cx="${sx}" cy="${sy}" r="5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/>
     <rect x="${bx}" y="${pt0-16}" width="${bw}" height="24" rx="12" fill="var(--card2)"/><text x="${bx+bw/2}" y="${pt0}" text-anchor="middle" class="bold num">${tx}</text>`}
   const end=k>.985&&s==null?`<circle cx="${L[0]}" cy="${L[1]}" r="10" fill="var(--acc)" opacity=".2"/><circle cx="${L[0]}" cy="${L[1]}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/><text x="${L[0]-12}" y="${L[1]-12}" text-anchor="end" class="acct num">1,62 tỷ ₫</text>`:'';
-  el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="Tài sản ròng 12 tháng, tăng từ 1,48 tỷ lên 1,62 tỷ"><defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".3"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient><clipPath id="nwc"><rect x="0" y="0" width="${Math.max(w*k,0)}" height="${H}"/></clipPath></defs>
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="Tài sản ròng 12 tháng, tăng từ 1,48 tỷ lên 1,62 tỷ"><defs><linearGradient id="nwg${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".3"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient><clipPath id="nwc${U}"><rect x="0" y="0" width="${Math.max(w*k,0)}" height="${H}"/></clipPath></defs>
    ${grid}<line x1="0" x2="${w-pr+4}" y1="${ref}" y2="${ref}" stroke="var(--label3)" stroke-width="1" stroke-dasharray="4 4"/>
    <text x="2" y="${ref+16}">Mốc T11/2025 · 1,48 tỷ</text>
-   <g clip-path="url(#nwc)"><path d="${d} L${X(11)},${H-pb} L${X(0)},${H-pb}Z" fill="url(#nwg)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/></g>
+   <g clip-path="url(#nwc${U})"><path d="${d} L${X(11)},${H-pb} L${X(0)},${H-pb}Z" fill="url(#nwg${U})"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/></g>
    ${xl}${end}${sel}<rect class="hit" x="0" y="0" width="${w-pr}" height="${H}" fill="transparent"/></svg>`;
   if(!el._b){el._b=1;const mv=e=>{const r=el.getBoundingClientRect(),x=e.clientX-r.left,w2=el.clientWidth,mb=w2<460,pr2=mb?40:46,i=Math.round((x-2)/((w2-2-pr2)/11));c.sel=clamp(i,0,11);c.render()};
     el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)});el.addEventListener('pointerdown',mv);el.addEventListener('pointerleave',()=>{c.sel=null;c.render()});el.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){c.sel=null;c.render()}})}
@@ -1112,14 +1115,15 @@ function drawNW(el,k,c){
 /* Đường tài sản ròng thu nhỏ cho ô lớn của lưới bento: không trục, chỉ đường + vùng + chấm cuối */
 function drawSpark(el,k){
   const w=el.clientWidth,H=el.clientHeight;if(!w||!H)return;
+  const U=el._u||(el._u='u'+(++RID));
   const pr=6,pt0=8,pb=3,lo=1.46,hi=1.64,X=i=>pr+i*(w-pr*2-6)/11,Y=x=>pt0+(1-(x-lo)/(hi-lo))*(H-pt0-pb);
   const P=NWV.map((x,i)=>[X(i),Y(x)]);
   let d=`M${fx(P[0][0])},${fx(P[0][1])}`;
   for(let i=0;i<11;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
     d+=` C${fx(p1[0]+(p2[0]-p0[0])/6)},${fx(p1[1]+(p2[1]-p0[1])/6)} ${fx(p2[0]-(p3[0]-p1[0])/6)},${fx(p2[1]-(p3[1]-p1[1])/6)} ${fx(p2[0])},${fx(p2[1])}`}
   const L=P[11];
-  el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="Tài sản ròng 12 tháng, tăng từ 1,48 tỷ lên 1,62 tỷ"><defs><linearGradient id="nsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".28"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient><clipPath id="nsc"><rect x="0" y="0" width="${Math.max(w*k,0)}" height="${H}"/></clipPath></defs>
-   <g clip-path="url(#nsc)"><path d="${d} L${X(11)},${H} L${X(0)},${H}Z" fill="url(#nsg)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/></g>
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="Tài sản ròng 12 tháng, tăng từ 1,48 tỷ lên 1,62 tỷ"><defs><linearGradient id="nsg${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".28"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient><clipPath id="nsc${U}"><rect x="0" y="0" width="${Math.max(w*k,0)}" height="${H}"/></clipPath></defs>
+   <g clip-path="url(#nsc${U})"><path d="${d} L${X(11)},${H} L${X(0)},${H}Z" fill="url(#nsg${U})"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/></g>
    ${k>.985?`<circle cx="${L[0]}" cy="${L[1]}" r="9" fill="var(--acc)" opacity=".2"/><circle cx="${L[0]}" cy="${L[1]}" r="4.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`:''}</svg>`}
 /* Vòng tiến độ nhỏ (ô 3×1 của bento): các cung rời có đầu bo tròn, bắt đầu từ 12 giờ */
 function miniRing(parts,tot,center){
@@ -1162,7 +1166,7 @@ function drawBars(el,k){
      <div class="vx">${o.data.map(d=>`<span class="${d.k==='acc'?'on':''}">${d.x}${d.sx?`<small>${d.sx}</small>`:''}</span>`).join('')}</div></div></div>`}
   el.style.setProperty('--k',k.toFixed(4));
 }
-CFG.six={max:20,ref:14.6,refLabel:'TB 14,6 tr',unit:'tr',h:230,yt:[5,10,20],label:'Chi tiêu 6 tháng: T6 14,1; T7 15,8; T8 13,2; T9 16,4 cao nhất; T10 13,5; T11 12,4 tính tới 17/11. Trung bình 14,6 triệu',data:[
+CFG.six={max:20,ref:14.6,refLabel:'TB 14,6 tr',unit:'tr',h:196,yt:[5,10,20],label:'Chi tiêu 6 tháng: T6 14,1; T7 15,8; T8 13,2; T9 16,4 cao nhất; T10 13,5; T11 12,4 tính tới 17/11. Trung bình 14,6 triệu',data:[
   {x:'T6',v:14.1,lab:'14,1'},{x:'T7',v:15.8,lab:'15,8'},{x:'T8',v:13.2,lab:'13,2'},{x:'T9',v:16.4,lab:'16,4',k:'acc'},{x:'T10',v:13.5,lab:'13,5'},{x:'T11',sx:'tới 17/11',v:12.4,lab:'12,4',k:'part'}]};
 /* Ngân sách tháng 11 (Tổng quan): 100% vòng = 20 triệu; mỗi cung = đã chi của một nhóm */
 (function(){const g=[['Ăn uống',4200000],['Nhà cửa',3100000],['Đi lại',1650000],['Mua sắm',1480000],['Khác',1970000]];
@@ -1237,7 +1241,7 @@ function budDraw(mode,per){
     const pc=Math.round(tot/bud*100);
     if(thu){const o=overs[0],full=rows.filter(r=>r[3]===r[4]);T.textContent=`Thu đạt ${pc}% mục tiêu: ${o?`${o[0]} vượt ${Math.round((o[3]/o[4]-1)*100)}%`:''}${full.length?`${o?', ':''}${full[0][0]} đã đủ`:''}`}
     else{const o=overs[0],q2=rows.filter(r=>r[3]<=r[4]&&r[3]/r[4]>BPACE).length;T.textContent=`${o[0]} vượt ${Math.round((o[3]/o[4]-1)*100)}%, ${q2} nhóm khác quá nhịp`}
-    $('#budget').innerHTML=budRows(mode)+`<p class="note" style="margin-top:4px">${thu?'Vượt mục tiêu thu là tốt nên tô xanh.':'Vạch đen = nhịp ngày 17/30.'} Cánh mờ là 100% ${thu?'mục tiêu':'ngân sách'}, “Khác” gộp các nhóm nhỏ.</p>`}
+    $('#budget').innerHTML=budRows(mode)+`<p class="note" style="margin-top:4px">${thu?'Vượt mục tiêu thu là tốt nên tô xanh.':'Vạch = nhịp ngày 17/30.'} Cánh mờ là 100% ${thu?'mục tiêu':'ngân sách'}, “Khác” gộp các nhóm nhỏ.</p>`}
   $$('#bMode button').forEach(b=>{const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $$('#bPer button').forEach(b=>{const on=b.dataset.p===per;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   bcur={mode,per}}
@@ -1485,7 +1489,7 @@ addEventListener('resize',()=>{if(ZM.isOpen){ZM.to=zRect();zrender()}});
 const CTX={
  bill:{ic:'receipt',sm:'Đang chờ',big:'3 hoá đơn',ds:'Đã quét, chưa vào sổ',btn:'Duyệt ngay',badge:'3',tip:'3 hoá đơn chờ duyệt',say:'Mở hàng chờ duyệt: chưa dựng trong demo'},
  cards:{ic:'cards',sm:'Thẻ ôn đến hạn',big:'24 thẻ',ds:'Khoảng 12 phút · 3 bộ',btn:'Ôn ngay',badge:'24',tip:'24 thẻ đến hạn, khoảng 12 phút',say:'Mở phiên ôn thẻ: chưa dựng trong demo'},
- debt:{ic:'car',sm:'Còn 3 ngày',big:'Trả góp xe',ds:'4.850.000 ₫ · kỳ 14/36 · hạn 20/11',btn:'Xem',badge:'!',tip:'Trả góp xe còn 3 ngày, 4.850.000 ₫',say:'Mở lịch trả nợ: chưa dựng trong demo'},
+ debt:{ic:'car',sm:'Còn 3 ngày',big:'Trả góp xe',ds:'4.850.000 ₫ · hạn 20/11',btn:'Xem',badge:'!',tip:'Trả góp xe còn 3 ngày, 4.850.000 ₫',say:'Mở lịch trả nợ: chưa dựng trong demo'},
  done:{ic:'check2',sm:'Không còn gì chờ',big:'Đã xong việc',ds:'',btn:'',badge:'',tip:'Hôm nay đã xong việc',say:'Hôm nay không còn việc nào chờ bạn'}};
 const pw=$('#pwrap');let ctxCur='bill',ctxPick='bill';
 const CF=new Spring(1,SPR.ui,v=>pw.style.setProperty('--cf',v.toFixed(4)),.002);
@@ -1548,11 +1552,11 @@ function parseQuick(raw){
   return {thu,v,memo,cat,acc,day:/hom qua/.test(nm)?'hôm qua':'hôm nay'}}
 function quickRow(r,idx){
   const amt=(r.thu?'+':MINUS)+r.v.toLocaleString('vi-VN')+' ₫';
-  return `<div class="cr cq" role="option" id="co${idx}" data-n="${idx}"><span class="tile lg c2">${ic(r.thu?'cash':'plus')}</span><div class="cqb"><div class="cqt">Ghi khoản ${r.thu?'thu':'chi'}<span class="ck"><kbd>↵</kbd></span></div>
+  return `<div class="cr cq" role="option" id="co${idx}" data-n="${idx}"><span class="tile lg gd">${ic(r.thu?'cash':'plus')}</span><div class="cqb"><div class="cqt">Ghi khoản ${r.thu?'thu':'chi'}<span class="ck"><kbd>↵</kbd></span></div>
    <div class="chips"><span class="chip amt num${r.thu?' pos':''}">${amt}</span><span class="chip">${r.cat}</span><span class="chip">${r.day}</span><span class="chip">${r.acc}</span></div>
    <p class="cqn">${r.memo?`Ghi chú “${r.memo.replace(/</g,'&lt;')}” · `:''}Sẽ vào hàng chờ duyệt, chưa ghi sổ</p></div></div>`}
 function cmdRow(c,idx){
-  return `<div class="cr" role="option" id="co${idx}" data-n="${idx}"><span class="tile ${c.nb?'nb':c.c}">${ic(c.i)}</span><span class="ct">${c.t}${c.sub?`<small class="num">${c.sub}</small>`:''}</span><span class="ck">${(c.k||[]).map(k=>`<kbd>${k}</kbd>`).join('')}</span></div>`}
+  return `<div class="cr" role="option" id="co${idx}" data-n="${idx}"><span class="tile nb">${ic(c.i)}</span><span class="ct">${c.t}${c.sub?`<small class="num">${c.sub}</small>`:''}</span><span class="ck">${(c.k||[]).map(k=>`<kbd>${k}</kbd>`).join('')}</span></div>`}
 function cmdList(){
   const raw=cin.value,n=norm(raw).trim(),items=[];let html='';
   const quick=n?parseQuick(raw):null;
@@ -1606,8 +1610,8 @@ function trShow(on){trpop.classList.toggle('on',on);trpop.setAttribute('aria-hid
 [trBtn,trBtnM].forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();trShow(!trpop.classList.contains('on'))}));
 document.addEventListener('pointerdown',e=>{if(trpop.classList.contains('on')&&!e.target.closest('#trpop,#trBtn,#trBtnM'))trShow(false)});
 
-/* ?serif=cormorant|fraunces|playfair đổi họ chữ serif nghiêng để so sánh (--sk chuẩn hoá cỡ theo chiều cao chữ x, --sw độ đậm) */
-const SERIFS={cormorant:['"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif',1,600],fraunces:['"Fraunces","Iowan Old Style",Georgia,serif',.84,500],playfair:['"Playfair Display","Iowan Old Style",Georgia,serif',.86,500]};
+/* ?serif=cormorant|fraunces|playfair đổi họ chữ serif nghiêng để so sánh (--sk chuẩn hoá cỡ theo chiều cao chữ x: Cormorant .395, Fraunces .447, Playfair .529; --sw độ đậm) */
+const SERIFS={cormorant:['"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif',1,600],fraunces:['"Fraunces","Iowan Old Style",Georgia,serif',.88,500],playfair:['"Playfair Display","Iowan Old Style",Georgia,serif',.8,500]};
 (function(){const k=SERIFS[q.get('serif')]||SERIFS.cormorant;root.style.setProperty('--serif',k[0]);root.style.setProperty('--sk',k[1]);root.style.setProperty('--sw',k[2])})();
 /* ===== Khởi động theo tham số URL (dùng để chụp): serif, still, theme, view, side, tree, ctx, pop, per, scroll, min, sheet, tip, cmd, cmdq, zoom ===== */
 if(STILL)root.classList.add('rm');
