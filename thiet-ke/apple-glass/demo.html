@@ -680,6 +680,29 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 :root[data-theme=dark] .t-due::before{background:linear-gradient(rgba(192,96,106,.2),rgba(192,96,106,.2)),var(--cg-bg)}
 .t-due .hd h3{color:var(--bad-t)}
 
+/* ============ BA TRANG MỚI: Học tập · Thói quen · Sức khoẻ ============ */
+.btn.lg{height:44px;padding:0 20px;border-radius:22px}
+.t-cash .btn.inv{background:var(--linen);color:#243A31}
+.t-cash .btn.ghost{background:rgba(234,220,201,.16);color:var(--linen);box-shadow:inset 0 0 0 .5px rgba(234,220,201,.38)}
+:root[data-theme=dark] .t-cash .btn.inv{background:#354F46;color:#EADCC9}
+:root[data-theme=dark] .t-cash .btn.ghost{background:rgba(31,42,38,.08);color:#1F2A26;box-shadow:inset 0 0 0 .5px rgba(31,42,38,.42)}
+.hfoot{margin-top:auto;padding-top:24px}
+.hfoot .cp{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:18px;color:var(--label2);margin-top:8px}
+.hbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hbtns .btn{flex:1 1 auto}
+.hsplit .d{font-size:13px;line-height:18px;color:var(--label2);margin-top:2px;white-space:normal}
+.hsplit .v.big2{font-size:22px;line-height:28px;letter-spacing:-.3px}
+.li.btnrow{width:100%;text-align:left;cursor:pointer}
+.mr.s44{width:44px;height:44px}
+.mr.s44 .mc{font-size:13px}
+.vb .vp.z{bottom:4px}
+.vrnote{display:none}
+.hdnote{font-size:13px;line-height:18px;color:var(--label2);margin-top:12px}
+@media(max-width:767px){.vrnote{display:block}.sparse .vb .vp:not(.acc){display:none}
+  .sparse .vb .vx span:not(.on):not(:nth-child(1)):not(:nth-child(5)):not(:nth-child(9)){visibility:hidden}.sparse .vb .vx span:not(.on) small{display:none}
+  .grid.learn>.t-cash,.grid.habg>.t-cash,.grid.hlth>.t-cash{order:-1}
+  .hsplit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hsplit .v{white-space:normal}}
+
 /* ============ ĐIỆN THOẠI (iOS 26) ============ */
 .nbar,.tbar{display:none}
 @media(max-width:767px){
@@ -787,20 +810,11 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
    <nav class="sbnav" id="sbnav">
     <div class="gh">Không gian</div>
     <button class="nv" data-view="tongquan" data-tip="Tổng quan" data-k="tongquan" aria-label="Tổng quan"><svg data-i="home"></svg><span class="lb">Tổng quan</span></button>
-    <div class="fgrp" id="fgrp">
-     <button class="nv" data-view="taichinh" id="finNav" data-tip="Tài chính" data-k="taichinh" data-fly="1" aria-label="Tài chính"><svg data-i="wallet"></svg><span class="lb">Tài chính</span><svg class="chv" data-i="chev"></svg></button>
-     <div class="tree" id="tree" role="group" aria-label="Tài chính">
-      <button class="sbs on" data-sub="tongquan">Tổng quan</button>
-      <button class="sbs" data-sub="giaodich">Giao dịch</button>
-      <button class="sbs" data-sub="ngansach">Ngân sách</button>
-      <button class="sbs" data-sub="no">Nợ &amp; thẻ</button>
-      <button class="sbs" data-sub="duan">Dự án</button>
-     </div>
-    </div>
-    <button class="nv" data-stub="Học tập" data-tip="Học tập" data-k="hoctap" aria-label="Học tập"><svg data-i="book"></svg><span class="lb">Học tập</span></button>
+    <div class="fgrp" data-fn="taichinh"><button class="nv" data-view="taichinh" data-tip="Tài chính" data-k="taichinh" data-fly="1" aria-label="Tài chính"><svg data-i="wallet"></svg><span class="lb">Tài chính</span><svg class="chv" data-i="chev"></svg></button><div class="tree" role="group" aria-label="Tài chính"></div></div>
+    <div class="fgrp" data-fn="hoctap"><button class="nv" data-view="hoctap" data-tip="Học tập" data-k="hoctap" data-fly="1" aria-label="Học tập"><svg data-i="book"></svg><span class="lb">Học tập</span><svg class="chv" data-i="chev"></svg></button><div class="tree" role="group" aria-label="Học tập"></div></div>
     <button class="nv" data-stub="Thẻ ôn" data-tip="Thẻ ôn" data-k="theon" aria-label="Thẻ ôn"><svg data-i="cards"></svg><span class="lb">Thẻ ôn</span></button>
-    <button class="nv" data-stub="Thói quen" data-tip="Thói quen" data-k="thoiquen" aria-label="Thói quen"><svg data-i="check"></svg><span class="lb">Thói quen</span></button>
-    <button class="nv" data-stub="Sức khoẻ" data-tip="Sức khoẻ" data-k="suckhoe" aria-label="Sức khoẻ"><svg data-i="heart"></svg><span class="lb">Sức khoẻ</span></button>
+    <div class="fgrp" data-fn="thoiquen"><button class="nv" data-view="thoiquen" data-tip="Thói quen" data-k="thoiquen" data-fly="1" aria-label="Thói quen"><svg data-i="check"></svg><span class="lb">Thói quen</span><svg class="chv" data-i="chev"></svg></button><div class="tree" role="group" aria-label="Thói quen"></div></div>
+    <div class="fgrp" data-fn="suckhoe"><button class="nv" data-view="suckhoe" data-tip="Sức khoẻ" data-k="suckhoe" data-fly="1" aria-label="Sức khoẻ"><svg data-i="heart"></svg><span class="lb">Sức khoẻ</span><svg class="chv" data-i="chev"></svg></button><div class="tree" role="group" aria-label="Sức khoẻ"></div></div>
    </nav>
    <div class="sbbot">
     <div class="pwrap" id="pwrap" data-ctx="bill">
@@ -821,8 +835,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   <div class="trh"><b>Xem thử thẻ ngữ cảnh (demo)</b><span class="trd">Thẻ ở đáy thanh bên đổi theo việc cần làm nhất. Chọn một trạng thái để xem.</span><span class="trnote">Trên điện thoại, thẻ nằm đầu Tổng quan khi còn việc chờ và ẩn khi đã xong. Chọn một trạng thái để xem.</span></div>
   <div class="trs" id="ctxRow"><div class="seg" id="ctxSeg" role="group" aria-label="Trạng thái thẻ ngữ cảnh"><button type="button" data-c="bill" class="on">Hoá đơn</button><button type="button" data-c="cards">Thẻ ôn</button><button type="button" data-c="debt">Nợ</button><button type="button" data-c="done">Xong</button></div></div>
  </div>
- <div class="fly" id="fly" role="menu" aria-label="Tài chính"><h4>Tài chính</h4>
-  <button data-sub="tongquan" role="menuitem">Tổng quan</button><button data-sub="giaodich" role="menuitem">Giao dịch</button><button data-sub="ngansach" role="menuitem">Ngân sách</button><button data-sub="no" role="menuitem">Nợ &amp; thẻ</button><button data-sub="duan" role="menuitem">Dự án</button></div>
+ <div class="fly" id="fly" role="menu" aria-label="Tab con"></div>
 
  <div class="scroller" id="scroller">
   <div class="col" id="col">
@@ -894,6 +907,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
       <a class="card c7 tap" data-d="six" data-sub="Chi tiêu từng tháng, vạch nét đứt là trung bình 5 tháng đủ" href="#">
        <div class="hd"><div class="grow"><h3 class="ser">Tháng 9 chi nhiều nhất 6 tháng: 16,4 triệu</h3></div><svg class="chev" data-i="chev"></svg></div>
        <div class="chart" data-ch="six" id="chSix"></div>
+       <p class="note vrnote">Vạch nét đứt: trung bình 14,6 triệu mỗi tháng</p>
       </a>
       <div class="card c7" id="donutCard">
        <div class="hd"><div class="grow"><h3 class="ser" id="gTitle"></h3></div>
@@ -921,6 +935,43 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
       </div>
      </div>
     </section>
+    <!-- ======== HỌC TẬP ======== -->
+    <section class="view" id="v-hoctap" data-title="Học tập">
+     <div class="ltitle"><span class="mockpill">Dữ liệu mẫu, không phải số thật</span><h1 class="t-large ser">Học tập</h1></div>
+     <div class="pghd"><p class="sub num">Thứ Ba, 17 tháng 11</p></div>
+     <div class="grid learn">
+      <div class="card stat c5 t-cash t-spend" id="learnHero">
+       <div class="cs-top"><div><div class="l">Hôm nay học gì?</div><h3 class="ser">Còn 22 phút là đủ mục tiêu hôm nay</h3></div></div>
+       <div class="bnum num">24<small>thẻ tới hạn</small></div>
+       <div class="n num">Có 6 thẻ mới · khoảng 12 phút để ôn xong</div>
+       <div class="hsplit"><div><div class="l">Bài tiếp theo</div><div class="v">Mệnh đề quan hệ</div><div class="d">Tiếng Anh · lộ trình B1</div></div><div><div class="l">Đã học hôm nay</div><div class="v num">38 / 60 phút</div></div></div>
+       <div class="hfoot"><div class="bar"><i style="width:63%"></i></div><div class="cp"><span>Mục tiêu 60 phút mỗi ngày</span></div>
+        <div class="hbtns"><button class="btn lg inv" type="button" data-stub="Ôn thẻ">Bắt đầu ôn thẻ</button><button class="btn lg ghost" type="button" data-stub="Bài học tiếp theo">Tiếp bài học</button></div></div>
+      </div>
+      <a class="card c7 tap col" id="ldeckCard" data-d="ldeck" data-sub="Thẻ tới hạn ôn, chia theo bộ thẻ" href="#">
+       <div class="hd"><div class="grow"><h3 class="ser" id="ldeckT"></h3></div><svg class="chev" data-i="chev"></svg></div>
+       <div class="split" style="margin:auto 0"><div class="chart ringbox sm" data-ch="ldeck" id="chLDeck"></div><div class="glist" id="ldeckList"></div></div>
+      </a>
+      <a class="card c7 tap" id="ldaysCard" data-d="ldays" data-sub="Phút học mỗi ngày, 14 ngày tới hôm qua" href="#">
+       <div class="hd"><div class="grow"><h3 class="ser" id="ldaysT"></h3></div><svg class="chev" data-i="chev"></svg></div>
+       <div class="chart sparse" data-ch="ldays" id="chLDays"></div>
+       <p class="note vrnote" id="ldaysN"></p>
+      </a>
+      <div class="card c5 bud" id="lskillCard">
+       <div class="hd"><div class="grow"><h3 class="ser">Viết chưa bắt đầu tuần này, Đọc đã đủ mục tiêu</h3></div></div>
+       <div id="lskills"></div>
+       <p class="note">Vạch trên vòng: nhịp tuần tính tới hôm nay (thứ Ba)</p>
+      </div>
+      <a class="card c7 tap" id="lmistCard" data-d="lmist" data-sub="Câu đã làm sai ở Gõ câu, Dịch câu, thẻ từ và chép chính tả. Đúng 2 lần liên tiếp thì câu rời sổ" href="#">
+       <div class="hd"><div class="grow"><h3 class="ser">12 câu đang chờ ôn lại, 4 câu đã rời sổ tuần này</h3></div><svg class="chev" data-i="chev"></svg></div>
+       <div class="list" id="lmist"></div>
+      </a>
+      <div class="card c5" id="lsubCard">
+       <div class="hd"><div class="grow"><h3 class="ser">Tiếng Anh còn 26 bài là xong lộ trình B1</h3></div></div>
+       <div class="list" id="lsub"></div>
+      </div>
+     </div>
+    </section>
    </main>
   </div>
  </div>
@@ -928,14 +979,14 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
  <!-- Thanh trên điện thoại: Large Title thu thành tiêu đề nhỏ khi cuộn -->
  <header class="nbar" id="nbar">
   <div class="nt" id="nTitle">Tổng quan</div>
-  <div class="r"><button class="gbtn glass" id="trBtnM" aria-label="Xem thử thẻ ngữ cảnh" aria-haspopup="dialog" aria-expanded="false"><svg data-i="sparkles"></svg></button><button class="gbtn glass sbtn" id="mSearch" aria-label="Tìm hoặc ghi nhanh"><svg data-i="search"></svg></button><button class="gbtn glass" id="themeBtnM" aria-label="Đổi sáng/tối"><svg data-i="moon"></svg></button><button class="gbtn glass" aria-label="Thông báo"><svg data-i="bell"></svg><span class="dot"></span></button></div>
+  <div class="r"><button class="gbtn glass" id="hBtnM" data-view="suckhoe" aria-label="Sức khoẻ"><svg data-i="heart"></svg></button><button class="gbtn glass" id="trBtnM" aria-label="Xem thử thẻ ngữ cảnh" aria-haspopup="dialog" aria-expanded="false"><svg data-i="sparkles"></svg></button><button class="gbtn glass sbtn" id="mSearch" aria-label="Tìm hoặc ghi nhanh"><svg data-i="search"></svg></button><button class="gbtn glass" id="themeBtnM" aria-label="Đổi sáng/tối"><svg data-i="moon"></svg></button><button class="gbtn glass" aria-label="Thông báo"><svg data-i="bell"></svg><span class="dot"></span></button></div>
  </header>
  <!-- Tab bar kính nổi: 5 mục + nút + tách riêng; lướt xuống thì thu nhỏ -->
  <nav class="tbar" id="tbar" aria-label="Điều hướng chính">
   <div class="tabs glass" id="tabs"><div class="tclip"><div class="ttrack" id="ttrack"><i class="tind" id="tind" aria-hidden="true"></i>
    <button class="ti on" data-tab="tongquan" data-view="tongquan" aria-label="Tổng quan"><svg data-i="home"></svg><span class="tl">Tổng quan</span></button>
    <button class="ti" data-tab="taichinh" data-view="taichinh" aria-label="Tài chính"><svg data-i="wallet"></svg><span class="tl">Tài chính</span></button>
-   <button class="ti" data-tab="hoctap" data-stub="Học tập" aria-label="Học tập"><svg data-i="book"></svg><span class="tl">Học tập</span></button>
+   <button class="ti" data-tab="hoctap" data-view="hoctap" aria-label="Học tập"><svg data-i="book"></svg><span class="tl">Học tập</span></button>
    <button class="ti" data-tab="thoiquen" data-stub="Thói quen" aria-label="Thói quen"><svg data-i="check"></svg><span class="tl">Thói quen</span></button>
    <button class="ti" data-tab="more" data-stub="Thêm" aria-label="Thêm"><svg data-i="more"></svg><span class="tl">Thêm</span></button>
   </div></div></div>
@@ -1017,7 +1068,22 @@ const I={
  scan:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/>',
  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.8 3.9M16 6h2.5a2.5 2.5 0 0 1-2.8 3.9M12 13v4M8.5 20h7M10 17h4"/>',
  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
- trend:'<path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/>'
+ trend:'<path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/>',
+ headphones:'<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13.5" width="4" height="6.5" rx="1.8"/><rect x="16.5" y="13.5" width="4" height="6.5" rx="1.8"/>',
+ mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
+ pen:'<path d="M5 19l1-4 9.5-9.5a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L9 18z"/><path d="M13.5 7.5l3 3"/>',
+ reading:'<path d="M12 6.5C10 5 7.5 4.5 4.5 5v12.5c3-.5 5.5 0 7.5 1.5 2-1.5 4.5-2 7.5-1.5V5c-3-.5-5.5 0-7.5 1.5z"/><path d="M12 6.5V19"/>',
+ dumbbell:'<path d="M6.5 8v8M9.5 6v12M14.5 6v12M17.5 8v8M9.5 12h5M4 10.5v3M20 10.5v3"/>',
+ flame:'<path d="M12 3c1 3 4.5 5 4.5 9.2a4.5 4.5 0 0 1-9 0c0-1.8.8-3 1.8-4 .2 1.2.8 1.9 1.6 2C10.6 8 11 5.5 12 3z"/>',
+ drop:'<path d="M12 3.5s-5.5 6-5.5 10.2a5.5 5.5 0 0 0 11 0C17.5 9.5 12 3.5 12 3.5z"/>',
+ note:'<path d="M6 4.5h9l3 3V19.5H6z"/><path d="M9 11h6M9 14.5h4"/>',
+ timer:'<circle cx="12" cy="13.5" r="6.5"/><path d="M12 10.5v3l2 1.5M9.5 4h5"/>',
+ calendar:'<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+ languages:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.5 2.5-3.5 5.5-3.5 8.5s1 6 3.5 8.5c2.5-2.5 3.5-5.5 3.5-8.5S14.5 6 12 3.5z"/>',
+ cube:'<path d="M12 3.5l7.5 4v9l-7.5 4-7.5-4v-9z"/><path d="M12 12l7.5-4M12 12v8.5M12 12L4.5 8"/>',
+ database:'<ellipse cx="12" cy="6.5" rx="6.5" ry="2.8"/><path d="M5.5 6.5v11c0 1.5 3 2.8 6.5 2.8s6.5-1.3 6.5-2.8v-11M5.5 12c0 1.5 3 2.8 6.5 2.8s6.5-1.3 6.5-2.8"/>',
+ minus:'<path d="M7 12h10"/>',
+ person:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c.5-3.5 3.5-5.5 7-5.5s6.5 2 7 5.5"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[n]||''}</svg>`;
 const paint=s=>{s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');if(!s.getAttribute('stroke-width'))s.setAttribute('stroke-width','1.7');s.innerHTML=I[s.dataset.i]||''};
@@ -1214,10 +1280,10 @@ function drawRing(el,k){
 function drawBars(el,k){
   const o=CFG[el.dataset.ch];if(!o)return;
   if(!el.firstChild){const y=v=>v/o.max*100;
-    el.innerHTML=`<div class="vbs"><div class="vb" style="--n:${o.data.length};--h:${o.h}px" role="img" aria-label="${o.label}"><div class="plot">
+    el.innerHTML=`<div class="vbs"><div class="vb" style="--n:${o.data.length};--h:${o.h}px${o.gut?`;--gut:${o.gut}px`:''}" role="img" aria-label="${o.label}"><div class="plot">
      ${o.yt.map(t=>`<span class="yl num" style="bottom:${y(t)}%">${t}</span>`).join('')}
      <i class="vref" style="bottom:${y(o.ref)}%"></i><span class="vrl num" style="bottom:${y(o.ref)}%">${o.refLabel}</span>
-     <div class="vcols">${o.data.map(d=>`<div class="vc" style="--bh:${y(d.v)}%"><div class="vbar ${d.k||''}"></div><span class="vp num ${d.k==='acc'?'acc':''}"><b>${d.lab}</b><span class="u">${o.unit}</span></span></div>`).join('')}</div></div>
+     <div class="vcols">${o.data.map(d=>`<div class="vc" style="--bh:${y(d.v)}%"><div class="vbar ${d.k||''}"></div><span class="vp num ${d.k==='acc'?'acc':''}${d.v===0?' z':''}"><b>${d.lab}</b><span class="u">${o.unit}</span></span></div>`).join('')}</div></div>
      <div class="vx">${o.data.map(d=>`<span class="${d.k==='acc'?'on':''}">${d.x}${d.sx?`<small>${d.sx}</small>`:''}</span>`).join('')}</div></div></div>`}
   el.style.setProperty('--k',k.toFixed(4));
 }
@@ -1321,6 +1387,40 @@ const CNW=chart($('#chNW'),drawNW),CSIX=chart($('#chSix'),drawBars),CRG=chart($(
 $('[data-mr=task]').innerHTML=miniRing([[4,'var(--rg-3)']],7,ic('check'));
 $('[data-mr=cards]').innerHTML=miniRing([[10,'var(--rg-1)'],[9,'var(--rg-2)'],[5,'var(--rg-3)']],24,ic('cards'));
 
+/* hàng "vòng tiến độ nhỏ" dùng chung (Học tập: kỹ năng · Thói quen: tỷ lệ 30 ngày). rows: [tên, icon, màu nhóm, dòng phụ, tỷ lệ, nhãn trạng thái, lớp trạng thái, màu cung]; pace = nhịp (vạch) */
+function pRows(rows,pace){
+  return rows.map(([n,ico,k,am,p,st,cls,col])=>{
+    const pcn=Math.round(p*100),full=p>=1,d=full?BC:Math.max(p*BC-BSW,.1),off=full?0:-BSW/2,c=col||'var(--acc)';
+    return `<div class="brow"><span class="tile" style="background:var(--rg-${k});color:var(--ri-${k})">${ic(ico)}</span><div><div class="nm">${n}</div><div class="am num">${am}</div></div>
+     <div class="rg"><svg viewBox="0 0 32 32" role="img" aria-label="${n}: ${pcn}%"><circle class="trk" cx="16" cy="16" r="13" fill="none" stroke-width="5"/>
+      ${p>0?`<circle class="arc" cx="16" cy="16" r="13" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${d} ${BC}" stroke-dashoffset="${off}" transform="rotate(-90 16 16)"/>`:''}
+      ${pace!=null?`<line x1="16" y1="0.5" x2="16" y2="7.5" stroke="var(--label)" stroke-width="1.75" transform="rotate(${pace*360} 16 16)"/>`:''}</svg>
+      <div><span class="pc num">${pcn}%</span><span class="st ${cls}"><i></i>${st}</span></div></div></div>`}).join('')}
+const WD=['CN','T2','T3','T4','T5','T6','T7'],WDF=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+
+/* ===== HỌC TẬP: thẻ ôn theo bộ · phút học 14 ngày · kỹ năng · sổ lỗi sai · môn đang học ===== */
+(function(){
+  const dk=[['Từ vựng B1','book',11,1,'Tiếng Anh'],['Ngữ pháp B1','cards',6,2,'Tiếng Anh'],['HSK 2','languages',5,3,'Tiếng Trung'],['SQL cơ bản','database',2,4,'Data Analyst']];
+  const tot=dk.reduce((x,y)=>x+y[2],0),lead=dk[0],sh=lead[2]/tot;
+  CFG.ldeck={total:tot,groups:dk.map(([n,i,v,k])=>[n,i,v,k]),num:Math.round(sh*100),unit:'%',cap:lead[0],noinfo:true,label:'Thẻ tới hạn theo bộ: '+dk.map(d=>`${d[0]} ${d[2]} thẻ`).join(', ')};
+  $('#ldeckT').textContent=`${lead[0]} chiếm ${sh>=.5?'hơn':'gần'} nửa số thẻ cần ôn`;
+  $('#ldeckList').innerHTML=dk.map(([n,i,v,k,s])=>`<div class="gr" style="--rg-c:var(--rg-${k})"><i></i><span class="nm">${n}</span><span class="a num">${s} · ${v} thẻ</span><span class="pc num">${Math.round(v/tot*100)}%</span></div>`).join('');
+  /* 14 ngày tới hôm qua (3/11 là thứ Ba); ngày nhiều nhất là cột đặc duy nhất */
+  const mins=[45,38,52,30,64,71,40,36,48,33,22,92,58,41],dd=mins.map((v,i)=>({d:3+i,v,wd:new Date(Date.UTC(2026,10,3+i)).getUTCDay()}));
+  const mx=Math.max(...mins),avg=Math.round(mins.reduce((x,y)=>x+y,0)/mins.length),top=dd.find(x=>x.v===mx);
+  CFG.ldays={max:100,ref:avg,refLabel:`TB ${avg} phút`,unit:'',h:250,gut:136,yt:[30,60,90],label:`Phút học 14 ngày tới hôm qua: ${dd.map(x=>`${x.d}/11 ${x.v}`).join('; ')}. Nhiều nhất ${WDF[top.wd]} ${top.d}/11 ${mx} phút, trung bình ${avg} phút`,
+    data:dd.map(x=>({x:String(x.d),sx:WD[x.wd],v:x.v,lab:String(x.v),k:x.v===mx?'acc':''}))};
+  $('#ldaysT').textContent=`${WDF[top.wd]} ${top.d}/11 học lâu nhất: ${mx} phút`;
+  $('#ldaysN').textContent=`Vạch nét đứt: trung bình ${avg} phút mỗi ngày`;
+  $('#lskills').innerHTML=pRows([['Nghe','headphones',4,'95 / 120 phút',95/120,'Trong nhịp',''],['Nói','mic',3,'20 / 60 phút',20/60,'Trong nhịp',''],['Đọc','reading',2,'130 / 120 phút',130/120,'Đạt mục tiêu','g','var(--good)'],['Viết','pen',1,'0 / 45 phút',0,'Chưa bắt đầu','w']],2/7);
+  const ms=[['Gõ câu','pen',1,'She suggested me to go there.',3,1],['Thẻ từ','cards',2,'reluctant',2,0],['Dịch câu','languages',4,'Tôi đã sống ở đây từ năm 2019.',2,1],['Chép chính tả','headphones',3,'accommodation',4,0]];
+  $('#lmist').innerHTML=ms.map(([sl,ico,k,pr,w,r])=>`<div class="li"><span class="tile" style="--tc:var(--rg-${k})">${ic(ico)}</span><div class="grow"><div class="p">${pr}</div><div class="s">${sl} · sai ${w} lần</div></div><span class="pill num">Đúng ${r}/2</span></div>`).join('');
+  const sj=[['Tiếng Anh','languages',4,'Lộ trình B1 · bài 14/40',35],['Tiếng Trung','languages',3,'HSK 2 · thuộc 310/500 từ',62],['Data Analyst','database',2,'SQL cơ bản · tài liệu 7/12',58],['3D Design','cube',1,'Blender · tài liệu 3/8',38]];
+  $('#lsub').innerHTML=sj.map(([n,ico,k,s,pc])=>`<button type="button" class="li btnrow" data-stub="${n}"><span class="tile" style="--tc:var(--rg-${k})">${ic(ico)}</span><div class="grow"><div class="p">${n}</div><div class="s">${s}</div></div><div class="mr s44">${miniRing([[pc,`var(--rg-${k})`]],100,pc)}</div></button>`).join('');
+  $$('#lsub [data-stub]').forEach(b=>b.addEventListener('click',()=>say(b.dataset.stub+': chưa dựng trong demo')));
+  chart($('#chLDeck'),drawRing,{z:.9,r:.7});chart($('#chLDays'),drawBars);
+})();
+
 /* ===== Giao diện: sáng/tối ===== */
 $$('svg[data-i]').forEach(paint);
 function theme(t,anim){if(anim&&!RM){root.classList.add('theming');setTimeout(()=>root.classList.remove('theming'),520)}
@@ -1342,19 +1442,35 @@ function sbSet(o){sbOpen=o;hideTip();hideFly();umShow(false);
   const b=$('#sbBtn');b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Thu gọn thanh bên':'Mở rộng thanh bên');
   SB.to(o?1:0);try{localStorage.setItem(SBK,o?'1':'0')}catch(e){}}
 $('#sbBtn').onclick=()=>sbSet(!sbOpen);
-const tree=$('#tree'),fg=$('#fgrp'),sbnav=$('#sbnav');
-const TP=new Spring(0,SPR.ui,()=>treeRender(),.002);
-function treeRender(){const f=clamp(sbP*1.8-.8),x=clamp(TP.x,0,1.05);
-  tree.style.height=(tree.scrollHeight*x*f)+'px';tree.style.opacity=clamp(x*1.3)*f;tree.inert=f<.5||TP.x<.05}
-function treeSet(on){fg.classList.toggle('exp',on);TP.to(on?1:0)}
+const sbnav=$('#sbnav');
+/* Mỗi function có nhóm tab con (lấy từ src/lib/modules.tsx). Chỉ nhóm của function đang mở được xổ ra. */
+const SUBS={
+ taichinh:{n:'Tài chính',on:'tongquan',s:[['tongquan','Tổng quan'],['giaodich','Giao dịch'],['ngansach','Ngân sách'],['no','Nợ & thẻ'],['duan','Dự án']],go:{giaodich:'#ledgerCard',ngansach:'#budCard'}},
+ hoctap:{n:'Học tập',on:'tongquan',s:[['tongquan','Tổng quan'],['ngonngu','Ngôn ngữ'],['kho','Kho thẻ'],['lichsu','Lịch sử'],['tiendo','Tiến độ'],['taptrung','Tập trung'],['khonggian','Không gian']],go:{kho:'#ldeckCard',tiendo:'#ldaysCard'}},
+ thoiquen:{n:'Thói quen',on:'homnay',s:[['homnay','Hôm nay'],['baocao','Báo cáo'],['lich','Lịch tuần'],['nhatky','Nhật ký'],['bamgio','Bấm giờ']],go:{baocao:'#habHeat'}},
+ suckhoe:{n:'Sức khoẻ',on:'tongquan',s:[['tongquan','Tổng quan'],['cothe','Cơ thể'],['buoitap','Buổi tập']],go:{cothe:'#hTrendCard',buoitap:'#hSetsCard'}}};
+const esc=s=>s.replace(/&/g,'&amp;');
+const FN={};
+$$('.fgrp').forEach(g=>{const k=g.dataset.fn,d=SUBS[k],tr=$('.tree',g);
+  tr.innerHTML=d.s.map(([id,l])=>`<button class="sbs${id===d.on?' on':''}" data-sub="${id}">${esc(l)}</button>`).join('');
+  FN[k]={g,tree:tr,TP:new Spring(0,SPR.ui,()=>treeRender(),.002)}});
+function treeRender(){const f=clamp(sbP*1.8-.8);Object.values(FN).forEach(o=>{const x=clamp(o.TP.x,0,1.05);
+  o.tree.style.height=(o.tree.scrollHeight*x*f)+'px';o.tree.style.opacity=clamp(x*1.3)*f;o.tree.inert=f<.5||o.TP.x<.05})}
+function treeSet(k,on){const o=FN[k];if(!o)return;o.g.classList.toggle('exp',on);o.TP.to(on?1:0)}
+function treeOnly(v){Object.keys(FN).forEach(k=>treeSet(k,k===v))}
 function navOv(){sbnav.classList.toggle('ov',sbnav.scrollHeight-sbnav.scrollTop-sbnav.clientHeight>4)}
 sbnav.addEventListener('scroll',navOv,{passive:true});addEventListener('resize',navOv);
-$('#finNav .chv').addEventListener('click',e=>{e.stopPropagation();treeSet(!fg.classList.contains('exp'))});
-function subGo(s){$$('.sbs').forEach(x=>x.classList.toggle('on',x.dataset.sub===s));$$('#fly button').forEach(x=>x.classList.toggle('on',x.dataset.sub===s));show('taichinh');
-  if(s==='giaodich')setTimeout(()=>scroller.scrollTo({top:$('#ledgerCard').offsetTop-90,behavior:RM||STILL?'auto':'smooth'}),60);
-  else if(s==='ngansach')setTimeout(()=>scroller.scrollTo({top:$('#budCard').offsetTop-90,behavior:RM||STILL?'auto':'smooth'}),60);
-  else if(s==='no'||s==='duan')say('Màn này chưa dựng trong demo')}
-$$('.sbs,#fly button').forEach(b=>b.addEventListener('click',()=>{subGo(b.dataset.sub);hideFly()}));
+$$('.fgrp .nv .chv').forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();const k=c.closest('.fgrp').dataset.fn;treeSet(k,!FN[k].g.classList.contains('exp'))}));
+function subGo(fn,s){const d=SUBS[fn];d.on=s;
+  $$('.sbs',FN[fn].tree).forEach(x=>x.classList.toggle('on',x.dataset.sub===s));show(fn);
+  const tgt=d.go[s],beh=RM||STILL?'auto':'smooth';
+  if(tgt)setTimeout(()=>scroller.scrollTo({top:$(tgt).offsetTop-90,behavior:beh}),60);
+  else if(s===d.s[0][0])scroller.scrollTo({top:0,behavior:beh});
+  else say('Màn này chưa dựng trong demo')}
+sbnav.addEventListener('click',e=>{const b=e.target.closest('.sbs');if(b)subGo(b.closest('.fgrp').dataset.fn,b.dataset.sub)});
+fly.addEventListener('click',e=>{const b=e.target.closest('button[data-sub]');if(b){subGo(fly.dataset.fn,b.dataset.sub);hideFly()}});
+function flyFill(k){const d=SUBS[k];fly.dataset.fn=k;fly.setAttribute('aria-label',d.n);
+  fly.innerHTML=`<h4>${d.n}</h4>`+d.s.map(([id,l])=>`<button data-sub="${id}" role="menuitem"${id===d.on?' class="on"':''}>${esc(l)}</button>`).join('')}
 $$('[data-stub]').forEach(b=>b.addEventListener('click',()=>say(b.dataset.stub+': chưa dựng trong demo')));
 $('#pBtn').onclick=$('#pGo').onclick=()=>say(CTX[ctxCur].say);
 $('#ctxm').addEventListener('click',e=>{e.preventDefault();say(CTX[ctxCur].say)});
@@ -1378,7 +1494,7 @@ let flyT=0;
 function pos(el,ref,dy){const r=ref.getBoundingClientRect();el.style.setProperty('--tx',(r.right+12)+'px');el.style.setProperty('--ty',dy(r)+'px')}
 function showTip(b){if(sbP>.5||mob())return;tip.textContent=b.dataset.tip;pos(tip,b,r=>r.top+(r.height-34)/2);tip.classList.add('on')}
 function hideTip(){tip.classList.remove('on')}
-function showFly(b){if(sbP>.5||mob())return;clearTimeout(flyT);hideTip();pos(fly,b,r=>Math.max(8,Math.min(r.top-8,innerHeight-fly.offsetHeight-8)));fly.classList.add('on')}
+function showFly(b){if(sbP>.5||mob())return;clearTimeout(flyT);hideTip();flyFill(b.dataset.k);pos(fly,b,r=>Math.max(8,Math.min(r.top-8,innerHeight-fly.offsetHeight-8)));fly.classList.add('on')}
 function hideFly(){clearTimeout(flyT);fly.classList.remove('on')}
 function flySoon(){clearTimeout(flyT);flyT=setTimeout(()=>fly.classList.remove('on'),160)}
 $$('.sb [data-tip]').forEach(b=>{
@@ -1400,7 +1516,7 @@ function show(v){
   $$('.nv[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
   tbSelect(v);
   if(!same){$('#tTitle').textContent=el.dataset.title;$('#nTitle').textContent=el.dataset.title;scroller.scrollTop=0;
-    if(v==='taichinh')treeSet(true);else treeSet(false);
+    treeOnly(v);
     V.el=el;V.y.jump(8);V.o.jump(0);V.y.to(0,SPR.ui);V.o.to(1,{...SPR.fade,keep:true});
     requestAnimationFrame(()=>{playIn(el);charts.forEach(c=>c.render())});navUpdate()}
 }
@@ -1552,7 +1668,7 @@ function openZoom(card){
   zoom.classList.add('vis');zoom.setAttribute('aria-hidden','false');card.classList.add('lift');ZM.isOpen=true;
   ZM.p.jump(0);zrender();ZM.p.to(1,{z:.88,r:.46});
   $$('svg[data-i]',zb).forEach(paint);
-  ZM.cs.forEach(c=>c.kill());ZM.cs=[];const DR={nw:drawNW,six:drawBars,ring:drawRing,nws:drawSpark};
+  ZM.cs.forEach(c=>c.kill());ZM.cs=[];const DR={nw:drawNW,six:drawBars,ring:drawRing,nws:drawSpark,ldeck:drawRing,ldays:drawBars};
   $$('.chart[data-ch]',zb).forEach(el=>{const c=chart(el,DR[el.dataset.ch]);c.played=true;c.sp.jump(1);ZM.cs.push(c)});
   scrim.classList.add('vis')}
 function closeZoom(){
@@ -1602,13 +1718,13 @@ const CMDS=[
  {g:'Gợi ý',t:'Duyệt 3 hoá đơn chờ',i:'receipt',c:'c1',k:['D'],kw:'cho duyet nhap',run:()=>say(CTX.bill.say)},
  {g:'Gợi ý',t:'Ôn 24 thẻ',i:'cards',c:'c6t',k:['R'],kw:'the on hoc flashcard',run:()=>say(CTX.cards.say)},
  {g:'Đi tới',t:'Tổng quan',i:'home',nb:1,top:1,k:['G','T'],kw:'trang chu',run:()=>show('tongquan')},
- {g:'Đi tới',t:'Tài chính › Ngân sách',i:'wallet',nb:1,top:1,k:['G','N'],kw:'ngan sach tai chinh',run:()=>subGo('ngansach')},
- {g:'Đi tới',t:'Tài chính › Giao dịch',i:'wallet',nb:1,k:['G','D'],kw:'so giao dich tai chinh',run:()=>subGo('giaodich')},
- {g:'Đi tới',t:'Học tập',i:'book',nb:1,top:1,k:['G','H'],run:stub('Học tập')},
- {g:'Đi tới',t:'Thói quen',i:'check',nb:1,k:['G','Q'],run:stub('Thói quen')},
- {g:'Đi tới',t:'Sức khoẻ',i:'heart',nb:1,k:['G','K'],run:stub('Sức khoẻ')},
+ {g:'Đi tới',t:'Tài chính › Ngân sách',i:'wallet',nb:1,top:1,k:['G','N'],kw:'ngan sach tai chinh',run:()=>subGo('taichinh','ngansach')},
+ {g:'Đi tới',t:'Tài chính › Giao dịch',i:'wallet',nb:1,k:['G','D'],kw:'so giao dich tai chinh',run:()=>subGo('taichinh','giaodich')},
+ {g:'Đi tới',t:'Học tập',i:'book',nb:1,top:1,k:['G','H'],run:()=>show('hoctap')},
+ {g:'Đi tới',t:'Thói quen',i:'check',nb:1,k:['G','Q'],run:()=>show('thoiquen')},
+ {g:'Đi tới',t:'Sức khoẻ',i:'heart',nb:1,k:['G','K'],run:()=>show('suckhoe')},
  {g:'Đi tới',t:'Cài đặt',i:'gear',nb:1,top:1,k:['⌘',','],run:stub('Cài đặt')},
- {g:'Gần đây',t:'Highlands Coffee',sub:'−65.000 ₫ · Ăn uống · 17/11',i:'cup',nb:1,top:1,kw:'giao dich cafe',run:()=>subGo('giaodich')},
+ {g:'Gần đây',t:'Highlands Coffee',sub:'−65.000 ₫ · Ăn uống · 17/11',i:'cup',nb:1,top:1,kw:'giao dich cafe',run:()=>subGo('taichinh','giaodich')},
  {g:'Gần đây',t:'Thẻ VIB quá hạn 2 ngày',sub:'2.140.000 ₫ · hạn 15/11',i:'card',nb:1,top:1,kw:'no the tin dung',run:stub('Thẻ VIB')}];
 CMDS.forEach(c=>c.n=norm(c.t+' '+(c.kw||'')+' '+(c.sub||'')));
 const CM={open:false,sel:0,items:[],last:null,p:new Spring(0,SPR.pop,()=>cmRender(),.002)};
@@ -1694,12 +1810,13 @@ document.addEventListener('pointerdown',e=>{if(trpop.classList.contains('on')&&!
 /* ===== Khởi động theo tham số URL (dùng để chụp): still, theme, view, side, tree, ctx, pop, per, scroll, min, sheet, tip, cmd, cmdq, zoom ===== */
 if(STILL)root.classList.add('rm');
 theme(q.get('theme')==='dark'?'dark':'light',false);
-const view=q.get('view')==='taichinh'?'taichinh':'tongquan';
+const VIEWS=['tongquan','taichinh','hoctap','thoiquen','suckhoe'];
+const view=VIEWS.includes(q.get('view'))?q.get('view'):'tongquan';
 let savedSb=null;try{savedSb=localStorage.getItem(SBK)}catch(e){}
 sbOpen=q.get('side')==='closed'?false:q.get('side')==='open'?true:savedSb!=='0';
 SB.jump(sbOpen?1:0);$('#sbBtn').setAttribute('aria-expanded',sbOpen);$('#sbBtn').setAttribute('aria-label',sbOpen?'Thu gọn thanh bên':'Mở rộng thanh bên');
 show(view);
-const openTree=view==='taichinh'||q.get('tree')==='1';TP.jump(openTree?1:0);fg.classList.toggle('exp',openTree);
+Object.keys(FN).forEach(k=>{const on=k===view||(k==='taichinh'&&q.get('tree')==='1');FN[k].TP.jump(on?1:0);FN[k].g.classList.toggle('exp',on)});treeRender();
 V.y.jump(0);V.o.jump(1);vr();
 ctxPick=['bill','cards','debt','done'].includes(q.get('ctx'))?q.get('ctx'):'bill';ctxSeg(ctxPick);
 ctxSet(ctxPick,true);
