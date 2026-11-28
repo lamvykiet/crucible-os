@@ -117,12 +117,12 @@ ico{display:contents}
 
 /* ============ SIDEBAR nổi (máy tính ≥768px): tấm bo 28px, 264px ⇄ 76px bằng lò xo ============
    Icon đứng yên ở cùng một vị trí khi thu/mở; chỉ nhãn mờ đi và tấm co lại. --pc = tiến độ mở 0..1, --lo = độ rõ của nhãn. */
-:root{--sb-bg:rgba(255,255,255,.5);--sb-blur:blur(30px) saturate(1.8);--sb-mute:rgba(60,60,67,.7);--sb-hov:rgba(0,0,0,.05);--sb-tog:#fff;
+:root{--cp-m:rgba(246,246,250,.95);--sb-bg:rgba(255,255,255,.5);--sb-blur:blur(30px) saturate(1.8);--sb-mute:rgba(60,60,67,.7);--sb-hov:rgba(0,0,0,.05);--sb-tog:#fff;
   --sb-sh:inset 0 .5px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(255,255,255,.55),0 0 0 .5px rgba(0,0,0,.06),0 16px 48px rgba(0,0,0,.10);
   --gd1:#2C4E16;--gd2:#5A8A31;--gd-ink:#2C4E16;--tip-bg:rgba(28,28,30,.94);--tool-fade:rgba(255,255,255,.4);
   --amb:radial-gradient(52% 46% at 8% 14%,rgba(255,165,120,.7),transparent 72%),radial-gradient(48% 52% at 92% 10%,rgba(120,165,255,.65),transparent 72%),radial-gradient(58% 55% at 62% 100%,rgba(140,225,185,.65),transparent 72%)}
 :root[data-acc=blue]{--gd1:#0B57C9;--gd2:#2A7CF0;--gd-ink:#0B57C9}
-:root[data-theme=dark]{--sb-bg:rgba(44,44,48,.5);--sb-mute:rgba(235,235,245,.68);--sb-hov:rgba(255,255,255,.07);--sb-tog:#2C2C2E;--tip-bg:rgba(78,78,82,.97);--tool-fade:rgba(0,0,0,.4);
+:root[data-theme=dark]{--cp-m:rgba(28,28,30,.95);--done-ink:#30D158;--sb-bg:rgba(44,44,48,.5);--sb-mute:rgba(235,235,245,.68);--sb-hov:rgba(255,255,255,.07);--sb-tog:#2C2C2E;--tip-bg:rgba(78,78,82,.97);--tool-fade:rgba(0,0,0,.4);
   --sb-sh:inset 0 .5px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.4),0 16px 48px rgba(0,0,0,.5);
   --amb:radial-gradient(52% 46% at 8% 14%,rgba(255,110,70,.45),transparent 72%),radial-gradient(48% 52% at 92% 10%,rgba(80,120,255,.5),transparent 72%),radial-gradient(58% 55% at 62% 100%,rgba(60,190,150,.38),transparent 72%)}
 /* nền gradient trừu tượng 3 quầng là nền mặc định của máy tính (sáng + tối) để kính có gì mà mờ; điện thoại giữ nền đặc */
@@ -171,7 +171,7 @@ ico{display:contents}
 .pwrap[data-ctx=cards]{--g1:#4B2F96;--g2:#7A58CC;--bi:#4B2F96;--bgc:#6A47C2}
 .pwrap[data-ctx=debt]{--g1:#8F3B07;--g2:#B85A15;--bi:#8F3B07;--bgc:#B85A15}
 .pwrap[data-ctx=done]{--g1:rgba(52,199,89,.22);--g2:rgba(52,199,89,.12)}
-.pwrap[data-ctx=done] .pcard{color:var(--good-t)}
+.pwrap[data-ctx=done] .pcard{color:var(--done-ink,#1B6B2F)}
 .pwrap[data-ctx=done] .pbadge{display:none}
 .pwrap.dn .pt b{font-size:15px;line-height:19px}
 .pcard{position:relative;width:100%;border-radius:22px;overflow:hidden;color:#fff;padding:calc(4px + 12px*var(--pc));height:calc(44px + (var(--cx)*var(--cf) + 24px*(1 - var(--cf)))*var(--pc));background:linear-gradient(150deg,var(--g1),var(--g2));transition:--g1 .5s,--g2 .5s,color .4s}
@@ -328,7 +328,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .ringbox.sm .ctr .n small{font-size:.36em;margin-left:4px}
 .ringnote{text-align:center;font-size:13px;line-height:18px;color:var(--label2);margin-top:12px}
 .ringnote b{color:var(--label);font-weight:600}
-.ringact{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:auto;padding-top:20px}
+.ringact{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:auto;padding-top:20px}
 .rpill{height:44px;padding:0 24px;border-radius:999px;background:var(--label);color:var(--card);font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
 .rb{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--fill);color:var(--label)}
 .rb svg{width:20px;height:20px}
@@ -547,7 +547,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .sbtn{display:none}
 :root[data-cmdk="1"] .sq input{cursor:pointer}
 
-/* ============ XU HƯỚNG 2 — LƯỚI BENTO (chỉ Tổng quan, máy tính) ============ */
+/* ============ XU HƯỚNG 2 — LƯỚI BENTO (chỉ Tổng quan, máy tính rộng ≥ 1240px) ============ */
 .bt{display:none}
 .card.fl{transition:none!important;z-index:1;will-change:transform}
 .card.fl.nwt{z-index:0}
@@ -559,7 +559,8 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .mr .mc svg{width:20px;height:20px;color:var(--label2)}
 .z-box .bt{display:none!important}
 .z-box .cl{display:block!important}
-@media(min-width:768px){
+/* từ 1240px: hẹp hơn thì ô 3 cột quá chật, tự về bố cục thường dù công tắc vẫn bật */
+@media(min-width:1240px){
  .grid.bento{grid-template-rows:150px 150px auto;--r-card:28px;--pad:22px}
  .bento .cl{display:none}
  .bento .bt{display:block}
@@ -591,7 +592,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
  .bento .bst .n{font-size:13px;line-height:18px;color:var(--label2);margin-top:2px}
  .bento .t-bud .hd{margin-bottom:0}
  .bento .t-bud .hd p,.bento .t-bud .ringact,.bento .t-bud .xtra,.bento .t-bud .chev,.bento .t-bud .ringbox .ctr .c svg{display:none}
- .bento .t-bud .ringbox{margin:10px auto 0;flex:none}
+ .bento .t-bud .ringbox{margin:auto auto 0;flex:none}
  .bento .t-bud .ringnote{margin-top:10px}
  .bento .list.l3 .li:nth-child(n+4){display:none}
 }
@@ -649,8 +650,10 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   :root[data-cmdk="1"] .sbtn{display:grid}
   .trpop,#trBtn{display:none!important}
   .cpanel{left:0;right:0;top:54px;width:auto;max-height:none;height:calc(100vh - 54px);border-radius:28px 28px 0 0;transform-origin:50% 100%;transform:translate3d(0,calc((1 - var(--cp,0))*100%),0);opacity:1}
+  .cpanel::before{background:var(--cp-m)}
   .cft{display:none}
   .cin{height:60px;padding:0 6px 0 18px}
+  .cin input{font-size:18px}
   .cin .cx kbd{display:none}.cin .cx b{display:block}
   .cinner{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   .cr{min-height:48px}
@@ -666,7 +669,9 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 @media(prefers-reduced-transparency:reduce){
   .glass::before,.seg.gl::before,.sheet::before,.tool::before,.nbar::before{-webkit-backdrop-filter:none;backdrop-filter:none}
   .glass::before,.seg.gl::before{background:var(--g-solid)}
-  .sheet::before{background:var(--card2)}
+  .sheet::before,.cpanel::before,.trpop::before{background:var(--card2)}
+  .cpanel::before,.trpop::before,.sb::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .sb::before{background:var(--card)}
 }
 @media(prefers-contrast:more){:root{--sep:rgba(60,60,67,.4);--label2:rgba(60,60,67,.8)}:root[data-theme=dark]{--label2:rgba(235,235,245,.8)}.glass::before{box-shadow:0 0 0 1px var(--label3)}}
 :root.rm *,:root.rm *::before,:root.rm *::after{transition-duration:.01ms!important}
@@ -674,7 +679,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 </head>
 <body>
 <div id="app">
- <!-- Sidebar nổi (máy tính): tấm trắng đặc / kính, bo 28px, 264px ⇄ 76px bằng lò xo; nút tròn vắt mép phải -->
+ <!-- Sidebar kính nổi (máy tính): bo 28px, 264px ⇄ 76px bằng lò xo; nút thu/mở nằm ngoài mép phải, không chồng logo -->
  <aside class="sb" id="sb" aria-label="Điều hướng">
   <button class="sbtog" id="sbBtn" aria-label="Thu gọn thanh bên" aria-expanded="true" title="Thu/mở thanh bên"><svg data-i="chev"></svg></button>
   <div class="sbin">
@@ -1498,7 +1503,7 @@ function endFlip(){if(!FL)return;const f=FL;FL=null;BT.jump(1);
   charts.forEach(c=>c.render());playIn($('.view.on'))}
 function bentoSet(on,anim){
   if(ovg.classList.contains('bento')===on&&!FL)return;
-  const flip=anim&&!mob()&&!RM&&!STILL&&$('#v-tongquan').classList.contains('on');
+  const flip=anim&&matchMedia('(min-width:1240px)').matches&&!RM&&!STILL&&$('#v-tongquan').classList.contains('on');
   const nw=$('.t-nw',ovg),cash=$('.t-cash',ovg);
   const before=flip?tileRects():null;
   if(FL){const f=FL;FL=null;BT.jump(1);f.items.forEach(({t})=>{t.style.transform=t.style.transformOrigin=t.style.borderRadius=t.style.opacity='';t.style.removeProperty('--fo');t.classList.remove('fl','nwt');if(t.classList.contains('t-nw'))t.style.display=''})}
@@ -1581,7 +1586,7 @@ function cmdSel(i,jump){
   if(i===0)cscr.scrollTop=0;else if(y-34<top)cscr.scrollTop=Math.max(0,y-34);else if(y+h+10>bot)cscr.scrollTop=y+h+10-cscr.clientHeight}
 function cmdOpen(v){
   if(CM.open)return;if(TS.isOpen)closeTx();if(ZM.isOpen)closeZoom();trShow(false);umShow(false);hideTip();hideFly();
-  CM.open=true;CM.last=document.activeElement;cin.value=v||'';cmdList();
+  CM.open=true;CM.last=document.activeElement;cin.value=v||'';cin.placeholder=mob()?'Ghi nhanh: chi 50k cà phê…':'Gõ lệnh hoặc ghi nhanh: chi 50k cà phê…';cmdList();
   cp.classList.add('vis');cscrim.classList.add('vis');cp.setAttribute('aria-hidden','false');
   CM.p.jump(0);CM.p.to(1,{z:.85,r:.4});
   cin.focus({preventScroll:true});requestAnimationFrame(()=>cmdSel(CM.sel,true))}
@@ -1623,7 +1628,7 @@ let savedSb=null;try{savedSb=localStorage.getItem(SBK)}catch(e){}
 sbOpen=q.get('side')==='closed'?false:q.get('side')==='open'?true:savedSb!=='0';
 SB.jump(sbOpen?1:0);$('#sbBtn').setAttribute('aria-expanded',sbOpen);$('#sbBtn').setAttribute('aria-label',sbOpen?'Thu gọn thanh bên':'Mở rộng thanh bên');
 show(view);
-TP.jump(view==='taichinh'?1:0);fg.classList.toggle('exp',view==='taichinh');
+const openTree=view==='taichinh'||q.get('tree')==='1';TP.jump(openTree?1:0);fg.classList.toggle('exp',openTree);
 V.y.jump(0);V.o.jump(1);vr();
 ctxPick=['bill','cards','debt','done'].includes(q.get('ctx'))?q.get('ctx'):'bill';ctxSeg(ctxPick);
 trApply('cmdk');trApply('bento',false);trApply('ctx');ctxSet(TR.ctx?ctxPick:'bill',true);
