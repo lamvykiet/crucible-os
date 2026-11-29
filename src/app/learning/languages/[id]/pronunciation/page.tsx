@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import PronunciationPractice from "@/components/learning/PronunciationPractice";
+import PhonemeCourse from "@/components/learning/PhonemeCourse";
 import SkillShell from "@/components/learning/SkillShell";
 import { useLanguage } from "@/lib/LanguageContext";
 
@@ -13,6 +14,8 @@ export default function PronunciationPage({ params }: { params: Promise<{ id: st
 
   // Bài hướng dẫn khác nhau theo thứ tiếng, nên phải biết mã tiếng trước.
   const [langCode, setLangCode] = useState<string | null>(null);
+  // Tiếng Anh có thêm khoá 44 âm (mặc định); "chỗ khó" là phần luyện có từ trước.
+  const [tab, setTab] = useState<"course" | "spots">("course");
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/learning/languages", { signal: controller.signal })
@@ -33,7 +36,20 @@ export default function PronunciationPage({ params }: { params: Promise<{ id: st
         {t("Back to skills", "Về bảng kỹ năng")}
       </Link>
       <h1 className="c-h1">{t("Pronunciation", "Luyện phát âm")}</h1>
-      {langCode ? (
+      {langCode === "en" && (
+        <div className="c-seg">
+          <button className={`c-seg-opt ${tab === "course" ? "active" : ""}`} onClick={() => setTab("course")}>
+            {t("44-sound course", "Khoá 44 âm")}
+          </button>
+          <button className={`c-seg-opt ${tab === "spots" ? "active" : ""}`} onClick={() => setTab("spots")}>
+            {t("Tricky spots", "Chỗ khó")}
+          </button>
+        </div>
+      )}
+
+      {langCode === "en" && tab === "course" ? (
+        <PhonemeCourse languageId={id} />
+      ) : langCode ? (
         <SkillShell langCode={langCode} skill="pronunciation">
           <PronunciationPractice languageId={id} />
         </SkillShell>

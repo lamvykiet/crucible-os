@@ -7,6 +7,7 @@ import { generateWithRetry, isTransientAiError, aiErrorMessage } from "@/lib/aiR
 import { promptLanguageName } from "@/lib/translationLanguages";
 import { presetByCode } from "@/lib/languagePresets";
 import { targetsFor, targetById } from "@/lib/pronunciationTargets";
+import { PHONEMES } from "@/lib/phonemes";
 
 export const runtime = "nodejs";
 export const maxDuration = 90;
@@ -116,6 +117,15 @@ export async function GET(req: Request) {
       attempts: seen.get(target.id)?.attempts ?? 0,
       correct: seen.get(target.id)?.correct ?? 0,
     })),
+    // Khoá 44 âm — chỉ tiếng Anh. Tiến độ đọc cùng chỗ với chỗ khó (topic = id âm).
+    phonemes:
+      code === "en"
+        ? PHONEMES.map((p) => ({
+            ...p,
+            attempts: seen.get(p.id)?.attempts ?? 0,
+            correct: seen.get(p.id)?.correct ?? 0,
+          }))
+        : [],
   });
 }
 

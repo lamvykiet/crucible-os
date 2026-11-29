@@ -48,21 +48,29 @@ const MAX_SECONDS = 15;
  */
 export default function PronunciationPractice({
   languageId,
+  startWith,
+  onExit,
 }: {
   languageId?: string;
+  /**
+   * Vào thẳng bài luyện của mục này (khoá 44 âm dùng), bỏ qua lưới chọn chỗ
+   * khó. Thoát ra thì gọi `onExit` thay vì quay về lưới.
+   */
+  startWith?: Target;
+  onExit?: () => void;
 }) {
   const { t } = useLanguage();
 
   const [targets, setTargets] = useState<Target[]>([]);
   const [code, setCode] = useState("en");
-  const [chosen, setChosen] = useState<Target | null>(null);
+  const [chosen, setChosen] = useState<Target | null>(startWith ?? null);
   const [items, setItems] = useState<DrillItem[]>([]);
   const [itemId, setItemId] = useState<string | null>(null);
   const [at, setAt] = useState(0);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
 
   const [recording, setRecording] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(Boolean(startWith));
   const [error, setError] = useState<string | null>(null);
 
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -98,6 +106,35 @@ export default function PronunciationPractice({
       });
     return () => controller.abort();
   }, [listKey, languageId]);
+
+  // Vào thẳng một mục (khoá âm): soạn bài ngay khi mở. Trạng thái ban đầu đã
+  // đặt sẵn từ props, ở đây chỉ chờ máy chủ rồi điền bài vào.
+  useEffect(() => {
+    if (!startWith) return;
+    const controller = new AbortController();
+    fetch("/api/learning/pronunciation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ languageId, targetId: startWith.id }),
+      signal: controller.signal,
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (controller.signal.aborted) return;
+        if (!json?.success) throw new Error(json?.error || "Không soạn được bài");
+        setItems(json.items ?? []);
+        setItemId(json.itemId ?? null);
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") return;
+        setError(err.message);
+        setChosen(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false);
+      });
+    return () => controller.abort();
+  }, [startWith, languageId]);
 
   // Rời trang giữa lúc đang thu thì phải tắt micro, không thì đèn micro còn sáng.
   useEffect(
@@ -228,6 +265,24 @@ export default function PronunciationPractice({
     );
   }
 
+  // Vào thẳng từ khoá âm mà soạn bài hỏng: báo lỗi và cho quay về khoá âm.
+  if (!chosen && startWith) {
+    return (
+      <div className="space-y-4">
+        {error && (
+          <div className="c-alert c-alert-error">
+            <AlertCircle size={18} className="icon" />
+            <p className="flex-1">{error}</p>
+          </div>
+        )}
+        <button onClick={() => onExit?.()} className="c-btn c-btn-secondary c-btn-sm">
+          <ArrowLeft size={16} />
+          {t("Back to the sound", "Về bài âm này")}
+        </button>
+      </div>
+    );
+  }
+
   // ── Chọn chỗ khó ─────────────────────────────────────────────────────────
   if (!chosen) {
     return (
@@ -303,6 +358,7 @@ export default function PronunciationPractice({
         <button
           onClick={() => {
             stop();
+            if (onExit) return onExit();
             setChosen(null);
             setItems([]);
             setVerdict(null);

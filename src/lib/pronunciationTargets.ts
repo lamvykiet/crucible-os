@@ -15,6 +15,8 @@
  * tự rút ra được.
  */
 
+import { phonemeById, phonemeTarget } from "./phonemes";
+
 export interface PronTarget {
   id: string;
   /** Ký hiệu ngắn để hiện trên thẻ: IPA, pinyin, hay tên thanh. */
@@ -327,5 +329,17 @@ const BY_CODE: Record<string, PronTarget[]> = { en: EN, fr: FR, cmn: CMN, yue: Y
 /** Chỗ khó của một thứ tiếng. Tiếng chưa có danh sách riêng thì trả rỗng. */
 export const targetsFor = (code: string): PronTarget[] => BY_CODE[code] ?? [];
 
-export const targetById = (code: string, id: string) =>
-  targetsFor(code).find((target) => target.id === id) ?? null;
+/**
+ * Tra một mục luyện theo id: chỗ khó viết tay, hoặc (tiếng Anh) một âm trong
+ * khoá 44 âm (`phonemes.ts`, id dạng "ipa-…"). Cả lúc soạn bài lẫn lúc chấm đều
+ * đi qua đây, nên khoá âm dùng lại nguyên luồng ghi âm – chấm.
+ */
+export const targetById = (code: string, id: string) => {
+  const own = targetsFor(code).find((target) => target.id === id);
+  if (own) return own;
+  if (code === "en" && id.startsWith("ipa-")) {
+    const phoneme = phonemeById(id);
+    return phoneme ? phonemeTarget(phoneme) : null;
+  }
+  return null;
+};
