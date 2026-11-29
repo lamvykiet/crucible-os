@@ -60,6 +60,7 @@ export async function GET(req: Request) {
         description: deck.description,
         level: deck.level,
         topic: deck.topic,
+        folder: deck.folder,
         orderIndex: deck.orderIndex,
         status: deck.status,
         isPreset: deck.isPreset,
@@ -134,13 +135,41 @@ export async function POST(req: Request) {
   }
 }
 
-/** Đổi tên, tạm dừng, đổi cấp độ, hoặc đổi vị trí trong lộ trình. */
+/** Tên thư mục gọn gàng: bỏ khoảng trắng thừa; rỗng nghĩa là "chưa xếp" (null). */
+const cleanFolder = (v: unknown) => {
+  const s = String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return s || null;
+};
+
+/**
+ * Đổi tên, tạm dừng, đổi cấp độ, đổi vị trí trong lộ trình, hoặc chuyển thư mục.
+ *
+ * Gửi `renameFolder: { from, to }` (không có `id`) để đổi tên một thư mục cho
+ * MỌI bộ trong phạm vi đang xem — thư mục chỉ là nhãn trên từng bộ (`Deck.folder`).
+ */
 export async function PATCH(req: Request) {
   const { user, response } = await requireUser();
   if (!user) return response;
 
   try {
-    const { id, ...rest } = await req.json();
+    const { id, renameFolder, languageId, domain, ...rest } = await req.json();
+
+    if (renameFolder) {
+      const from = cleanFolder(renameFolder.from);
+      const to = cleanFolder(renameFolder.to);
+      if (!from) return NextResponse.json({ success: false, error: "Thiếu tên thư mục" }, { status: 400 });
+      const { count } = await prisma.deck.updateMany({
+        where: {
+          userId: user.id,
+          folder: from,
+          ...(languageId ? { languageId: String(languageId) } : {}),
+          ...(domain ? { domain: String(domain) } : {}),
+        },
+        data: { folder: to },
+      });
+      return NextResponse.json({ success: true, count });
+    }
+
     if (!id) return NextResponse.json({ success: false, error: "Thiếu id" }, { status: 400 });
 
     const owned = await prisma.deck.findFirst({ where: { id, userId: user.id } });
@@ -149,9 +178,10 @@ export async function PATCH(req: Request) {
     }
 
     const allowed = ["name", "description", "level", "topic", "status", "orderIndex", "completedAt"] as const;
-    const data = Object.fromEntries(
+    const data: Record<string, unknown> = Object.fromEntries(
       allowed.filter((k) => rest[k] !== undefined).map((k) => [k, rest[k]])
     );
+    if (rest.folder !== undefined) data.folder = cleanFolder(rest.folder);
 
     const deck = await prisma.deck.update({ where: { id }, data });
     return NextResponse.json({ success: true, deck });

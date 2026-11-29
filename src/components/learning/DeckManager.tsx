@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Plus, Loader2, AlertCircle, Trash2, Pause, Play, Lock, Check,
-  Layers, Brain, Pencil, X, Upload,
+  Layers, Brain, Pencil, X, Upload, FolderInput, FolderOpen,
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import ImportDialog from "@/components/learning/ImportDialog";
@@ -15,6 +15,7 @@ interface Deck {
   description: string | null;
   level: string | null;
   topic: string | null;
+  folder: string | null;
   orderIndex: number;
   status: string;
   isPreset: boolean;
@@ -57,6 +58,14 @@ export default function DeckManager({ languageId, domain, levels = [] }: Props) 
 
   const [editing, setEditing] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+
+  // Chuyển thư mục: bộ đang chọn thư mục, lựa chọn trong ô chọn, tên thư mục mới.
+  const [moving, setMoving] = useState<string | null>(null);
+  const [moveChoice, setMoveChoice] = useState("");
+  const [moveNew, setMoveNew] = useState("");
+  // Đổi tên thư mục: tên cũ đang sửa, và tên mới.
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [folderName, setFolderName] = useState("");
 
   // Bộ thẻ đang được nhập từ vào. `null` = hộp thoại đóng.
   const [importInto, setImportInto] = useState<string | null>(null);
@@ -154,6 +163,49 @@ export default function DeckManager({ languageId, domain, levels = [] }: Props) 
     setEditing(null);
   };
 
+  const NEW_FOLDER = "__new__";
+  const folders = [...new Set(decks.map((d) => d.folder).filter((f): f is string => Boolean(f)))].sort((a, b) =>
+    a.localeCompare(b, "vi")
+  );
+  // Thư mục xếp theo ABC, bộ chưa xếp đứng cuối. Trong mỗi nhóm giữ thứ tự lộ
+  // trình của máy chủ (khoá/mở bộ tính theo thứ tự đó).
+  const groups: { folder: string | null; decks: Deck[] }[] = [
+    ...folders.map((f) => ({ folder: f as string | null, decks: decks.filter((d) => d.folder === f) })),
+    { folder: null, decks: decks.filter((d) => !d.folder) },
+  ].filter((g) => g.decks.length > 0);
+
+  const startMove = (deck: Deck) => {
+    setMoving(deck.id);
+    setMoveChoice(deck.folder ?? "");
+    setMoveNew("");
+  };
+
+  const saveMove = async (id: string) => {
+    const target = moveChoice === NEW_FOLDER ? moveNew.trim() : moveChoice;
+    if (moveChoice === NEW_FOLDER && !target) return;
+    await patch(id, { folder: target });
+    setMoving(null);
+  };
+
+  const saveFolderName = async (from: string) => {
+    const to = folderName.trim();
+    setRenaming(null);
+    if (!to || to === from) return;
+    setError(null);
+    try {
+      const res = await fetch("/api/learning/decks", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ renameFolder: { from, to }, languageId, domain }),
+      });
+      const json = await res.json();
+      if (!json?.success) throw new Error(json?.error || "Không đổi được tên thư mục");
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -230,8 +282,49 @@ export default function DeckManager({ languageId, domain, levels = [] }: Props) 
           </p>
         </div>
       ) : (
+        <div className="space-y-6">
+        {groups.map((group) => (
+        <div key={group.folder ?? "__none__"} className="space-y-3">
+          {/* Chưa có thư mục nào thì không hiện tiêu đề nhóm — danh sách y như cũ. */}
+          {folders.length > 0 && (
+            <div className="flex items-center gap-2">
+              <FolderOpen size={16} className="text-[var(--color-text-muted)] flex-none" />
+              {group.folder && renaming === group.folder ? (
+                <div className="flex gap-2 flex-1">
+                  <input
+                    className="c-input flex-1"
+                    value={folderName}
+                    onChange={(e) => setFolderName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") saveFolderName(group.folder!);
+                      if (e.key === "Escape") setRenaming(null);
+                    }}
+                    autoFocus
+                  />
+                  <button onClick={() => saveFolderName(group.folder!)} className="c-btn c-btn-primary c-btn-sm">
+                    {t("Save", "Lưu")}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="c-stat-label">
+                    {group.folder ?? t("Not in a folder", "Chưa xếp thư mục")} · {group.decks.length}
+                  </p>
+                  {group.folder && (
+                    <button
+                      onClick={() => { setRenaming(group.folder); setFolderName(group.folder ?? ""); }}
+                      title={t("Rename folder", "Đổi tên thư mục")}
+                      className="c-btn c-btn-tertiary c-btn-icon"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         <ul className="flex flex-col gap-3">
-          {decks.map((deck) => {
+          {group.decks.map((deck) => {
             const paused = deck.status === "paused";
             return (
               <li
@@ -282,6 +375,13 @@ export default function DeckManager({ languageId, domain, levels = [] }: Props) 
                     </Link>
                   )}
                   <button
+                    onClick={() => (moving === deck.id ? setMoving(null) : startMove(deck))}
+                    title={t("Move to folder", "Chuyển thư mục")}
+                    className="c-btn c-btn-secondary c-btn-icon"
+                  >
+                    <FolderInput size={14} />
+                  </button>
+                  <button
                     onClick={() => setImportInto(deck.id)}
                     title={t("Add words in bulk", "Thêm từ hàng loạt")}
                     className="c-btn c-btn-secondary c-btn-icon"
@@ -317,10 +417,46 @@ export default function DeckManager({ languageId, domain, levels = [] }: Props) 
                     <Trash2 size={14} />
                   </button>
                 </div>
+
+                {moving === deck.id && (
+                  <div className="w-full flex flex-wrap gap-2 items-center">
+                    <select
+                      className="c-select flex-1 min-w-[180px]"
+                      value={moveChoice}
+                      onChange={(e) => setMoveChoice(e.target.value)}
+                      aria-label={t("Folder", "Thư mục")}
+                    >
+                      <option value="">{t("— Not in a folder —", "— Chưa xếp thư mục —")}</option>
+                      {folders.map((f) => (
+                        <option key={f} value={f}>{f}</option>
+                      ))}
+                      <option value={NEW_FOLDER}>{t("+ New folder…", "+ Thư mục mới…")}</option>
+                    </select>
+                    {moveChoice === NEW_FOLDER && (
+                      <input
+                        className="c-input flex-1 min-w-[160px]"
+                        value={moveNew}
+                        onChange={(e) => setMoveNew(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && saveMove(deck.id)}
+                        placeholder={t("Folder name", "Tên thư mục")}
+                        autoFocus
+                      />
+                    )}
+                    <button onClick={() => saveMove(deck.id)} disabled={busy === deck.id} className="c-btn c-btn-primary c-btn-sm">
+                      {t("Move", "Chuyển")}
+                    </button>
+                    <button onClick={() => setMoving(null)} className="c-btn c-btn-tertiary c-btn-sm">
+                      {t("Cancel", "Huỷ")}
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
+        </div>
+        ))}
+        </div>
       )}
 
       {importInto && (
