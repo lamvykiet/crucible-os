@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { syllabusFor, countByLevel, countPoints } from "@/lib/grammarSyllabus";
 import { loadBookNotes, mergeBookNotes } from "@/lib/bookGrammar";
+import { isMastered } from "@/lib/grammarMastery";
 
 export const dynamic = "force-dynamic";
 
@@ -61,9 +62,20 @@ export async function GET(req: Request) {
           viewed: l.viewedAt !== null,
           practiceCount: l.practiceCount,
           correctCount: l.correctCount,
+          mastered: isMastered(l.practiceCount, l.correctCount),
         },
       ])
     );
+
+    // "Đã nắm" theo cấp — chỉ tính điểm của khung trong code, như byLevel.
+    const masteredByLevel: Record<string, number> = Object.fromEntries(syllabus.levels.map((lv) => [lv, 0]));
+    for (const family of syllabus.families) {
+      for (const g of family.groups) {
+        for (const p of g.points) {
+          if (progress[p.id]?.mastered) masteredByLevel[p.level] = (masteredByLevel[p.level] ?? 0) + 1;
+        }
+      }
+    }
 
     return NextResponse.json({
       success: true,
@@ -76,6 +88,8 @@ export async function GET(req: Request) {
       // và điểm từ sách có thể mang cấp không nằm trong thang của khung đó.
       byLevel: countByLevel(syllabus),
       viewedCount: lessons.filter((l) => l.viewedAt !== null).length,
+      masteredCount: Object.values(progress).filter((p) => p.mastered).length,
+      masteredByLevel,
       progress,
       /** Phần bổ sung từ sách, tra theo id điểm trong khung. */
       supplements: merged.supplements,

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   BookOpen, Dumbbell, Loader2, AlertCircle, Check, X, ChevronDown, Search,
-  RefreshCw, CircleCheck, BookMarked,
+  RefreshCw, CircleCheck, BookMarked, Award,
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import type { GrammarFamily } from "@/lib/grammarSyllabus";
@@ -14,6 +14,8 @@ interface Progress {
   viewed: boolean;
   practiceCount: number;
   correctCount: number;
+  /** Đúng ≥ 80% trên ≥ 6 câu luyện — quy tắc ở `src/lib/grammarMastery.ts`. */
+  mastered?: boolean;
 }
 
 interface Lesson {
@@ -301,6 +303,7 @@ export default function GrammarBrowser({
     });
 
   const viewedCount = Object.values(progress).filter((p) => p.viewed).length;
+  const masteredCount = Object.values(progress).filter((p) => p.mastered).length;
   // Ghi chú soạn tay nằm trong code, có ngay — không phụ thuộc lượt gọi AI.
   const note = pointId ? grammarNote(langCode, pointId) : null;
 
@@ -317,7 +320,7 @@ export default function GrammarBrowser({
             {/* Không đặt tiêu đề "Ngữ pháp" ở đây: trang bao ngoài đã có h1 mang
                 tên thứ tiếng, thêm nữa là hai tiêu đề chồng lên nhau. */}
             <p className="c-stat-label">
-              {t(`${viewedCount} of ${total} opened`, `Đã mở ${viewedCount}/${total} bài`)}
+              {t(`${viewedCount} of ${total} opened · ${masteredCount} mastered`, `Đã mở ${viewedCount}/${total} bài · đã nắm ${masteredCount}`)}
             </p>
           </div>
 
@@ -426,9 +429,15 @@ export default function GrammarBrowser({
                                           aria-label={t("has book notes", "có phần từ sách")}
                                         />
                                       )}
-                                      {seen && !active && (
+                                      {progress[point.id]?.mastered && !active ? (
+                                        <Award
+                                          size={13}
+                                          className="text-[var(--color-success)] flex-none mt-0.5"
+                                          aria-label={t("mastered", "đã nắm")}
+                                        />
+                                      ) : seen && !active ? (
                                         <CircleCheck size={13} className="text-[var(--color-success)] flex-none mt-0.5" />
-                                      )}
+                                      ) : null}
                                       <LevelBadge level={point.level} levels={levels} />
                                     </button>
                                   </li>
