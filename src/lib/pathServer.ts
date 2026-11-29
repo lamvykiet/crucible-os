@@ -249,6 +249,15 @@ export async function loadPathView(userId: string, lang: LanguageLite) {
     etaDays: etaDays(remainingMin, pathPerDay),
     finalEtaDays: etaDays(finalMin, pathPerDay),
     plan: plan.map((p) => ({ ...p, lesson: p.lesson ? { ...p.lesson, ...st.get(p.lesson.key)! } : undefined })),
+    /**
+     * Phút học hôm nay — ƯỚC LƯỢNG theo số phút định mức của các việc trong kế
+     * hoạch đã xong hôm nay (ngữ pháp 6, gõ câu 10…), không phải đồng hồ bấm.
+     */
+    today: {
+      minutesDone: plan.filter((p) => p.done).reduce((n, p) => n + p.minutes, 0),
+      minutesPlanned: plan.reduce((n, p) => n + p.minutes, 0),
+      minutesGoal: perDay,
+    },
     test,
   };
 }

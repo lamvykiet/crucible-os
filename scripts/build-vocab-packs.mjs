@@ -212,6 +212,43 @@ ${LEVELS.map((lv) => `  ${lv}: ${block(levelBlocks[lv])},`).join("\n")}
 export const NGSL_WORDS = ${block(ngsl)};
 `;
 
+// ── IPA cho DẠNG ĐÃ CHIA (plural, -ed, -ing, so sánh) của các từ trong danh sách ──
+// Gõ câu cần phiên âm từng chữ như nó đứng trong câu ("summers", "stopped"), mà
+// danh sách chỉ có dạng gốc. Lấy cách đọc của chính dạng đó trong CMUdict.
+function baseForms(w) {
+  const out = [];
+  if (w.endsWith("ies")) out.push(w.slice(0, -3) + "y");
+  if (w.endsWith("es")) out.push(w.slice(0, -2));
+  if (w.endsWith("s") && !w.endsWith("ss")) out.push(w.slice(0, -1));
+  if (w.endsWith("ied")) out.push(w.slice(0, -3) + "y");
+  if (w.endsWith("ed")) out.push(w.slice(0, -2), w.slice(0, -1));
+  if (w.endsWith("ing")) out.push(w.slice(0, -3), w.slice(0, -3) + "e");
+  if (w.endsWith("iest")) out.push(w.slice(0, -4) + "y");
+  if (w.endsWith("ier")) out.push(w.slice(0, -3) + "y");
+  if (w.endsWith("er")) out.push(w.slice(0, -2), w.slice(0, -1));
+  if (w.endsWith("est")) out.push(w.slice(0, -3), w.slice(0, -2));
+  for (const f of [...out]) if (/([b-df-hj-np-tv-z])\1$/.test(f)) out.push(f.slice(0, -1));
+  return out.filter((f) => f.length >= 2);
+}
+const inflected = [];
+for (const [w, ipa] of cmu) {
+  if (!/^[a-z']+$/.test(w) || words.has(w)) continue;
+  const base = baseForms(w).find((b) => words.has(b));
+  if (!base) continue;
+  const b = words.get(base);
+  // Từ loại của dạng chia: -ing/-ed thường là động từ (hoặc tính từ), -s giữ loại gốc.
+  const pos = /(ed|ing)$/.test(w) && b.pos.has("v") ? "v" : [...b.pos].join(",");
+  inflected.push(`${w}|${ipa}|${pos}`);
+}
+inflected.sort();
+fs.writeFileSync(
+  path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src/lib/wordIpa.data.ts"),
+  `// TỰ SINH bởi scripts/build-vocab-packs.mjs — đừng sửa tay.\n` +
+    `// IPA giọng Mỹ (CMUdict, BSD) cho dạng đã chia của các từ trong danh sách CEFR-J/Octanove.\n` +
+    `// Mỗi dòng: chữ|IPA|từ loại.\n\nexport const INFLECTED_WORDS = ${block(inflected)};\n`
+);
+console.log(`Dạng đã chia có IPA: ${inflected.length}`);
+
 const target = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src/lib/vocabPacks/openLists.data.ts");
 fs.writeFileSync(target, out);
 const withIpa = [...words.values()].filter((w) => ipaOf(w.term)).length;
