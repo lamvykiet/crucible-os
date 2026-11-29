@@ -890,18 +890,18 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   --ln-ring:rgba(178,140,114,.6);--ln-ring2:rgba(31,42,38,.34);--ln-soft:rgba(53,79,70,.14);--ln-ledge:rgba(142,107,84,.42);--ln-trk:rgba(53,79,70,.15);
   --ln-pink:color-mix(in srgb,#842C35 14%,rgba(255,252,247,.74));--ln-pinet:color-mix(in srgb,#354F46 15%,rgba(255,252,247,.72));
   --ln-pron:#5F5470;--ln-pronx:#5F5470;--ln-chw:#842C35;--ln-chc:#A3655B;--ln-chg:#8E6B54;--ln-chp:#354F46;
-  --ln-wx:#842C35;--ln-cx:#7F4A42;--ln-gx:#8E6B54;--ln-px:#354F46;
+  --ln-wx:#842C35;--ln-cx:#7F4A42;--ln-gx:#6F513D;--ln-px:#354F46;
   font-family:var(--lnb);font-weight:600;color:var(--label)}
 :root[data-theme=dark] .lang{
   --lw:#E58E97;--lwt:#F4B3B9;--lwb:#A33A45;--lwb-d:#5A1A22;
   --lp:#9CC1B2;--lpb:#3E6054;--lpb-d:#1C2F28;
   --lg:#C9A184;--lgd:#D9B99D;--lgi:#E3C4A8;--lc:#D18B80;--lcd:#E3A89F;--lpaper:#2E3733;
-  --ln-chip:rgba(18,16,15,.46);--ln-row:rgba(234,220,201,.075);--ln-cur:rgba(234,220,201,.15);--ln-btn2:rgba(234,220,201,.15);
-  --ln-in:rgba(18,16,15,.42);--ln-flat:rgba(234,220,201,.10);
+  --ln-chip:rgba(18,16,15,.46);--ln-row:rgba(234,220,201,.055);--ln-cur:rgba(14,12,11,.4);--ln-btn2:rgba(234,220,201,.15);
+  --ln-in:rgba(18,16,15,.42);--ln-flat:rgba(234,220,201,.07);
   --ln-ring:rgba(234,220,201,.24);--ln-ring2:rgba(234,220,201,.42);--ln-soft:rgba(234,220,201,.14);--ln-ledge:rgba(0,0,0,.36);--ln-trk:rgba(234,220,201,.17);
   --ln-pink:color-mix(in srgb,#E58E97 16%,rgba(18,16,15,.34));--ln-pinet:color-mix(in srgb,#9CC1B2 16%,rgba(18,16,15,.34));
   --ln-pron:#6B5F80;--ln-pronx:#CFC4E0;--ln-chw:#A33A45;--ln-chc:#A3655B;--ln-chg:#8E6B54;--ln-chp:#3E6054;
-  --ln-wx:#F4B3B9;--ln-cx:#E3A89F;--ln-gx:#D9B99D;--ln-px:#A6C6B9}
+  --ln-wx:#F4B3B9;--ln-cx:#E3A89F;--ln-gx:#D9B99D;--ln-px:#A6C6B9;--ln-dk:rgba(14,12,11,.5)}
 .lang h1,.lang h2,.lang h3,.lang h4{font-family:var(--lnh);letter-spacing:-.035em;color:var(--label)}
 .lang p,.lang li,.lang button,.lang span{font-family:inherit}
 .ln{container:lnbox/inline-size}
@@ -938,9 +938,10 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .ln-stack.pine::before{background:linear-gradient(color-mix(in srgb,#354F46 15%,transparent),color-mix(in srgb,#354F46 15%,transparent)),var(--cg-bg)}
 .ln-stack.pine::after{background:color-mix(in srgb,#354F46 30%,rgba(250,244,236,.7));box-shadow:inset 0 .5px 0 rgba(255,255,255,.6),inset 0 0 0 1.5px rgba(53,79,70,.45),0 16px 36px rgba(40,28,20,.14)}
 :root[data-theme=dark] .ln-stack::after{background:color-mix(in srgb,#B28C72 20%,rgba(234,220,201,.15));box-shadow:inset 0 .5px 0 rgba(234,220,201,.3),inset 0 0 0 1.5px rgba(201,161,132,.5),0 16px 36px rgba(0,0,0,.4)}
-:root[data-theme=dark] .ln-stack::before{background:linear-gradient(rgba(18,14,13,.2),rgba(18,14,13,.2)),var(--cg-bg);
+:root[data-theme=dark] .lang .card::before{background:linear-gradient(var(--ln-dk),var(--ln-dk)),var(--cg-bg)}
+:root[data-theme=dark] .ln-stack::before{background:linear-gradient(var(--ln-dk),var(--ln-dk)),var(--cg-bg);
   box-shadow:inset 0 1px 0 rgba(234,220,201,.28),inset 0 0 0 1.5px rgba(201,161,132,.4),0 0 0 .5px rgba(0,0,0,.5),0 20px 56px rgba(0,0,0,.42)}
-:root[data-theme=dark] .ln-stack.pine::before{background:linear-gradient(color-mix(in srgb,#9CC1B2 14%,rgba(18,14,13,.18)),color-mix(in srgb,#9CC1B2 14%,rgba(18,14,13,.18))),var(--cg-bg)}
+:root[data-theme=dark] .ln-stack.pine::before{background:linear-gradient(color-mix(in srgb,#9CC1B2 10%,transparent),color-mix(in srgb,#9CC1B2 10%,transparent)),linear-gradient(var(--ln-dk),var(--ln-dk)),var(--cg-bg)}
 :root[data-theme=dark] .ln-stack.pine::after{background:color-mix(in srgb,#9CC1B2 22%,rgba(234,220,201,.12));box-shadow:inset 0 .5px 0 rgba(234,220,201,.3),inset 0 0 0 1.5px rgba(156,193,178,.45),0 16px 36px rgba(0,0,0,.4)}
 
 /* hero */
@@ -949,7 +950,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .ln-kick{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:999px;background:var(--ln-chip);box-shadow:inset 0 0 0 1.5px var(--ln-soft);font:700 13px/1.2 var(--lnh);letter-spacing:-.01em}
 .ln-dots{display:inline-flex;gap:4px}.ln-dots b{width:7px;height:7px;border-radius:50%}
 .ln-h1{font-size:clamp(32px,4.4vw,50px);line-height:1.07;font-weight:800;letter-spacing:-.04em;margin:18px 0 14px;text-wrap:balance}
-.ln-h1 em{font-style:normal;color:var(--lw)}
+.ln-h1 em{font-style:normal;color:var(--lw);white-space:nowrap}
 .ln-lead{font-size:17px;line-height:25px;font-weight:600;color:var(--label2);max-width:46ch}
 .ln-lead b{color:var(--label)}
 .ln-acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
@@ -979,7 +980,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 
 /* tiêu đề từng mục */
 .ln-sec{margin-top:68px}
-.ln-sh{display:flex;align-items:flex-end;gap:8px 24px;flex-wrap:wrap;margin-bottom:22px}
+.card.ln-sh{display:flex;align-items:center;justify-content:space-between;gap:6px 24px;flex-wrap:wrap;margin-bottom:22px;padding:18px 24px;--r-card:26px}
 .ln-sh h2{font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:800;letter-spacing:-.04em}
 .ln-sh p{max-width:52ch;font-size:16px;line-height:23px;color:var(--label);font-weight:600}
 
@@ -994,6 +995,8 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 0 0 .5px color-mix(in srgb,var(--fc) 60%,transparent),0 2px 6px rgba(40,28,20,.12)}
 @media(hover:hover) and (pointer:fine){.ln-feat:hover{transform:translateY(-3px)}}
 .ln-feat:active{transform:scale(.985);transition-duration:.1s}
+:root[data-theme=dark] .ln-feat::before{background:linear-gradient(color-mix(in srgb,var(--fc) 22%,transparent),color-mix(in srgb,var(--fc) 22%,transparent)),linear-gradient(var(--ln-dk),var(--ln-dk)),var(--cg-bg)}
+:root[data-theme=dark] .ln-feat::after{background:color-mix(in srgb,var(--fc) 40%,rgba(40,36,33,.8))}
 .ln-count{align-self:flex-start;max-width:100%;margin-bottom:10px;padding:4px 8px;border-radius:999px;background:var(--ln-chip);box-shadow:inset 0 0 0 1px var(--ln-soft);font:700 13px/16px var(--lnh);letter-spacing:0;text-transform:uppercase;white-space:nowrap}
 .ln-feat h3{font-size:17px;line-height:22px;font-weight:700;letter-spacing:-.03em}
 .ln-feat p{font-size:13px;line-height:18px;font-weight:700;color:var(--label2);margin-top:4px}
@@ -1117,6 +1120,9 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
   .ln-stack::after{transform:translate(7px,7px)}
   .ln-feats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .ln-feat{min-height:226px}
+  .ln-feats>:last-child{grid-column:1/-1;min-height:190px}
+  .ln-feats>:last-child .ln-art::before{right:-10px}
+  .ln-feats>:last-child .ln-art svg{left:auto;right:30px}
   .ln-skills{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ln-skills>:last-child{grid-column:1/-1}
   .ln-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1419,7 +1425,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
       </section>
 
       <section class="ln-sec" aria-labelledby="lnH2">
-       <div class="ln-sh"><h2 id="lnH2">Hôm nay học gì?</h2><p>Bảy chế độ học, cùng ghi vào một sổ tiến độ. Mỗi ngày một chút, đều đặn là được.</p></div>
+       <div class="card ln-sh"><h2 id="lnH2">Hôm nay học gì?</h2><p>Bảy chế độ học, cùng ghi vào một sổ tiến độ. Mỗi ngày một chút, đều đặn là được.</p></div>
        <div class="ln-feats"><button type="button" class="ln-feat f-path" data-go="lotrinh"><span class="ln-count has-path">98 bài · A2</span><span class="ln-count no-path">A1 → C1</span><h3>Lộ trình</h3><p>A1 đến C1, theo từng chương</p><span class="ln-art"><svg width="70" height="60" viewBox="0 0 70 60"><path d="M6 50 C 20 50, 18 22, 34 26 S 52 10, 62 8" fill="none" stroke="var(--lp)" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/><circle cx="6" cy="50" r="6" fill="var(--lp)"/><path d="M62 2c-5 0-8 3.6-8 8 0 6 8 13 8 13s8-7 8-13c0-4.4-3-8-8-8Z" fill="var(--lw)"/><circle cx="62" cy="10" r="3" fill="var(--lpaper)"/></svg></span></button>
         <button type="button" class="ln-feat f-type" data-go="gocau"><span class="ln-count">1.240 câu</span><h3>Gõ câu</h3><p>Gõ lại câu mẫu, sai đâu sửa đó</p><span class="ln-art"><svg width="74" height="52" viewBox="0 0 74 52"><rect x="2" y="14" width="70" height="36" rx="8" fill="var(--lpaper)" stroke="var(--lw)" stroke-width="2.5"/><g fill="var(--lw)"><rect x="10" y="22" width="10" height="8" rx="2"/><rect x="24" y="22" width="10" height="8" rx="2"/><rect x="38" y="22" width="10" height="8" rx="2"/><rect x="52" y="22" width="12" height="8" rx="2" fill="var(--lp)"/><rect x="16" y="34" width="34" height="8" rx="2" opacity=".5"/></g><rect x="10" y="2" width="38" height="8" rx="3" fill="var(--lw)" opacity=".35"/></svg></span></button>
         <button type="button" class="ln-feat f-vocab" data-stub="Từ vựng"><span class="ln-count">2.150 thẻ</span><h3>Từ vựng</h3><p>Học từ mới, ôn khi sắp quên</p><span class="ln-art"><svg width="66" height="62" viewBox="0 0 66 62"><rect x="18" y="4" width="40" height="52" rx="7" fill="var(--lg)" transform="rotate(10 38 30)"/><rect x="8" y="8" width="40" height="52" rx="7" fill="var(--lpaper)" stroke="var(--lgd)" stroke-width="2.5"/><rect x="16" y="20" width="24" height="5" rx="2" fill="var(--lgd)"/><rect x="16" y="30" width="16" height="4" rx="2" fill="var(--lg)"/><circle cx="38" cy="48" r="5" fill="var(--lw)"/></svg></span></button>
@@ -1430,7 +1436,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
       </section>
 
       <section class="ln-sec" aria-labelledby="lnH3">
-       <div class="ln-sh"><h2 id="lnH3">Kỹ năng thi IELTS</h2><p>Band ước lượng từ các bài bạn đã làm. Nói chưa có bài nào, làm một bài là có số.</p></div>
+       <div class="card ln-sh"><h2 id="lnH3">Kỹ năng thi IELTS</h2><p>Band ước lượng từ các bài bạn đã làm. Nói chưa có bài nào, làm một bài là có số.</p></div>
        <div class="ln-skills">
         <div class="card ln-skill"><div class="top"><span class="ln-tile t-pine"><svg data-i="headphones"></svg></span><span class="ln-ring" style="--p:55;--c:var(--lp)" data-v="5.5" role="img" aria-label="Nghe 5,5"></span></div><div><h4>Nghe</h4><p>5.5 ước lượng</p></div></div>
         <div class="card ln-skill"><div class="top"><span class="ln-tile t-ginger"><svg data-i="reading"></svg></span><span class="ln-ring" style="--p:60;--c:var(--lgd)" data-v="6.0" role="img" aria-label="Đọc 6,0"></span></div><div><h4>Đọc</h4><p>6.0 ước lượng</p></div></div>
