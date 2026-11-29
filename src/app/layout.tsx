@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
-import localFont from "next/font/local";
+import { Cormorant_Garamond, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import { ThemeProvider } from "@/lib/ThemeContext";
@@ -11,32 +10,25 @@ import MainLayoutWrapper from "@/components/MainLayoutWrapper";
 // mới vẽ. next/font tự host file font và nội tuyến @font-face, bỏ được một
 // round-trip sang domain khác.
 
-// Quyết định 17/11/2026 của chủ dự án (nguồn: thiet-ke/kinh/demo.html):
-// MỘT family cho toàn bộ chữ — Be Vietnam Pro, dấu tiếng Việt vẽ riêng chứ không
-// ghép. Subset `vietnamese` chỉ chứa phần dấu; chữ Latin cơ bản nằm ở `latin`,
-// nên phải khai cả hai. Không phải font biến thiên ⇒ liệt kê trọng lượng.
-// 400/500/600 là đủ: theme đã hạ mọi `font-bold`/`font-black` của JSX về 600.
-const sans = Be_Vietnam_Pro({
+// Quyết định 30/11/2026 của chủ dự án (nguồn: thiet-ke/apple-glass/demo.html):
+// - THÂN BÀI, số, nhãn, nút: font HỆ THỐNG (SF trên Apple, `system-ui` nơi khác;
+//   chuỗi đầy đủ ở `--font-sans` trong globals.css). Không nạp gì — dấu tiếng
+//   Việt do hệ điều hành vẽ.
+// - TIÊU ĐỀ trang và câu kết luận ở đầu thẻ: Cormorant Garamond 600 NGHIÊNG, từ
+//   26px trở lên (`.c-serif`, `.c-page-title`, `.c-h1`). Chỉ nạp đúng một kiểu
+//   (600 italic): không có bản đứng, nên đừng dùng `font-family: var(--font-serif)`
+//   mà không có `font-style: italic`. Subset `vietnamese` chỉ chứa phần dấu; chữ
+//   Latin cơ bản ở `latin`, nên phải khai cả hai. Số lining bật ở CSS
+//   (`font-feature-settings: "lnum"`).
+// - Khu ngôn ngữ (các màn Tiếng Anh) sẽ dùng Lexend + Nunito — ngoại lệ có chủ ý,
+//   chỉ trong khu đó. CHƯA nạp ở đây: P4 nạp riêng cho layout của khu ngôn ngữ để
+//   các trang khác không tải thừa.
+const serif = Cormorant_Garamond({
   subsets: ["vietnamese", "latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-sans-src",
+  weight: ["600"],
+  style: ["italic"],
+  variable: "--font-serif-src",
   display: "swap",
-});
-
-// CHỮ SỐ mượn Inter (có tabular-nums), bản Be Vietnam Pro trên Google Fonts thì
-// không. Demo dùng `@font-face "So"` với `unicode-range: U+0030-0039`: chỉ chữ số
-// rơi vào Inter, chữ Việt đi kèm vẫn là Be Vietnam Pro. `next/font/google` không
-// cho đặt `unicode-range`, nên file Inter (subset latin, 48 KB, OFL) nằm trong
-// repo và nạp bằng `next/font/local` + `declarations` — vẫn tự host, vẫn nội tuyến.
-// `--font-fig` = `var(--font-so), var(--font-sans)`: dùng cho `.num`, cột tiền, nhãn trục.
-const figures = localFont({
-  src: "./fonts/Inter-so.woff2",
-  weight: "100 900",
-  style: "normal",
-  declarations: [{ prop: "unicode-range", value: "U+0030-0039" }],
-  variable: "--font-so-src",
-  display: "swap",
-  adjustFontFallback: false,
 });
 
 // Chỉ còn dùng cho IPA, mã và bảng cú pháp (`font-mono` trong JSX). Không dùng
@@ -61,8 +53,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e6d6c0" },
-    { media: "(prefers-color-scheme: dark)", color: "#1e1814" },
+    { media: "(prefers-color-scheme: light)", color: "#CDB8A0" },
+    { media: "(prefers-color-scheme: dark)", color: "#151312" },
   ],
 };
 
@@ -77,7 +69,7 @@ export default function RootLayout({
     // tạo. ThemeProvider chỉ đặt data-theme khi người dùng chọn tay.
     <html
       lang="vi"
-      className={`${sans.variable} ${figures.variable} ${jetbrainsMono.variable}`}
+      className={`${serif.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body suppressHydrationWarning>

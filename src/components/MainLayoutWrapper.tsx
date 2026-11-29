@@ -11,9 +11,10 @@ import { QuickActionsProvider, useQuickActions } from "@/components/QuickActions
 import { ActionsSlotProvider, SceneSlotProvider } from "@/components/Scene";
 
 /**
- * Khung ngoài của ứng dụng — hệ Kính (quyết định 17/11/2026, nguồn:
- * `thiet-ke/kinh/demo.html`). MỘT lớp: không phông cảnh, không tấm
- * nền kem; mọi thứ nằm thẳng trên nền gradient ấm cố định (`.c-shell::before`).
+ * Khung ngoài của ứng dụng — hệ Apple Glass (quyết định 30/11/2026, nguồn:
+ * `thiet-ke/apple-glass/demo.html`; kế hoạch `docs/apple-glass-vao-code.md`). Vỏ
+ * hiện tại còn là bản Kính 17/11 (sidebar rail + dock) — P2 dựng lại theo demo.
+ * Mọi thứ nằm thẳng trên nền mesh đậm cố định (`.c-shell::before`).
  *
  *   máy tính  : `Sidebar` nổi bên trái (rail 64px, rê chuột bung đè lên) ·
  *               `TopBar` (ngữ cảnh · hỏi · sáng/tối · chuông) · dải tab con
