@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { speak, stopSpeaking, speechSupported } from "@/lib/speech";
+import ReadingLibrary from "./ReadingLibrary";
 
 interface Item {
   id: string;
@@ -67,12 +68,14 @@ export default function ReadTranslate({ languageId, langCode }: { languageId: st
     else setError(json.error);
   };
 
-  const submit = async () => {
+  /** Tạo bài từ khung phía trên, hoặc từ một link bấm trong Kho bài (`pickedUrl`). */
+  const submit = async (pickedUrl?: string) => {
     setBusy(true);
     setError(null);
     try {
-      const body =
-        create === "paste" ? { kind: "paste", text, title }
+      const body = pickedUrl
+        ? { kind: "link", url: pickedUrl }
+        : create === "paste" ? { kind: "paste", text, title }
           : create === "link" ? { kind: "link", url }
             : { kind: "ai", topic, level };
       const res = await fetch("/api/learning/read-translate", {
@@ -157,6 +160,8 @@ export default function ReadTranslate({ languageId, langCode }: { languageId: st
           <p className="flex-1">{error}</p>
         </div>
       )}
+
+      {langCode === "en" && <ReadingLibrary onPick={(link) => void submit(link)} busy={busy} />}
 
       {!items ? (
         <div className="flex items-center gap-2 c-help"><Loader2 size={16} className="animate-spin" />{t("Loading…", "Đang tải…")}</div>
