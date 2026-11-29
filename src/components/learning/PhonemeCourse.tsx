@@ -153,11 +153,11 @@ export default function PhonemeCourse({ languageId }: { languageId: string }) {
 
           <div className="rounded-xl p-5 bg-[var(--color-surface-2)] space-y-1">
             <p className="c-card-kicker">{t("How to make it", "Cách phát âm")}</p>
-            <p className="leading-relaxed">{current.how}</p>
+            <p className="leading-relaxed">{t(current.howEn, current.how)}</p>
           </div>
           <div className="rounded-xl p-5 bg-[var(--color-surface-2)] space-y-1">
             <p className="c-card-kicker">{t("Common mistake", "Lỗi người Việt hay mắc")}</p>
-            <p className="leading-relaxed">{current.pitfall}</p>
+            <p className="leading-relaxed">{t(current.pitfallEn, current.pitfall)}</p>
           </div>
 
           <div className="space-y-2">

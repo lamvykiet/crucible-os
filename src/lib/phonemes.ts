@@ -33,16 +33,74 @@ export interface Phoneme {
   how: string;
   /** Lỗi người Việt hay mắc ở âm này. */
   pitfall: string;
+  /** Bản tiếng Anh của `how` và `pitfall`, cho giao diện đặt tiếng Anh. */
+  howEn: string;
+  pitfallEn: string;
   words: string[];
   /** Cặp tối thiểu: hai từ chỉ khác nhau đúng âm này. */
   pairs: [string, string][];
 }
 
+/** Bản tiếng Anh của cách phát âm và lỗi hay mắc, theo id ngắn. */
+const EN_TEXT: Record<string, [string, string]> = {
+  "i-long": ["Spread your lips as if smiling, raise the front of your tongue high, and hold the sound long.", "Saying it short like Vietnamese \"i\", so sheep sounds like ship."],
+  "i-short": ["Relax your lips and tongue more than for iː; the tongue drops slightly and the sound is short.", "Stretching it or tensing the lips, so ship sounds like sheep."],
+  "e": ["Mouth half open, tongue in the middle and a little forward — close to Vietnamese \"e\" but shorter.", "Opening too wide so it slides into æ: bed sounds like bad."],
+  "ae": ["Drop your jaw and open wide, tongue low and pushed forward — between \"e\" and \"a\".", "Saying \"e\" (bad → bed) or the Vietnamese \"a\" (cat → cát)."],
+  "uh": ["Mouth half open, tongue relaxed in the middle, short — close to Vietnamese \"ă\".", "A long \"a\", or rounding the lips into \"o\": cup sounds like cop."],
+  "a-long": ["Open wide, tongue low and pulled back, and hold it — the \"ah\" you say for the doctor.", "Making it short, or adding an r at the end in a British accent."],
+  "o-short": ["British: lightly rounded lips, mouth open, short. American: no rounding, close to ɑ.", "Rounding and lengthening it into ɔː: hot sounds like hort."],
+  "o-long": ["Round your lips and push them forward, tongue back, hold it long — deeper than Vietnamese \"o\".", "Making it short (caught → cot) or gliding into əʊ (law → low)."],
+  "u-short": ["Lips lightly rounded and relaxed, tongue back but not tense, short.", "Lengthening it into uː, so full sounds like fool."],
+  "u-long": ["Round your lips tightly and push them out, tongue back and high, hold it long.", "Making it short with relaxed lips, so it turns into ʊ."],
+  "er-long": ["Relaxed, unrounded lips; tongue in the middle of the mouth; hold it. Americans curl the tongue (r).", "A short \"ơ\", or \"âu\": bird → bơ-đ, work → wốk."],
+  "schwa": ["The weakest vowel: mouth and tongue fully relaxed, very light and short — only in unstressed syllables.", "Pronouncing every vowel as spelled (ba-na-na), which makes speech stiff and off-rhythm."],
+  "ei": ["Start at e and glide up to ɪ — like Vietnamese \"ây\".", "Dropping the glide and saying a flat e: late sounds like let."],
+  "ai": ["Start at an open a and glide up to ɪ — like Vietnamese \"ai\".", "Usually fine; just don't swallow the final consonant (like → lai)."],
+  "oi": ["Start at a rounded ɔ and glide to ɪ — like Vietnamese \"oi\".", "Usually fine; don't drop the final consonant (noise → noi)."],
+  "ou": ["British: glide from ə to ʊ, rounding as you go. American: glide from o to ʊ.", "A flat \"ô\" with no glide: coat sounds like caught."],
+  "au": ["Start at an open a and glide to ʊ, rounding as you go — like Vietnamese \"ao\".", "Usually fine; don't drop the final sound (house → hao)."],
+  "ia": ["British: glide from ɪ to ə. American: ɪ, then curl the tongue into r.", "Two separate sounds \"i-a\", or just i."],
+  "ea": ["British: glide from e to ə, no r. American: e, then curl the tongue into r.", "A short \"e\" with no glide."],
+  "ua": ["British: glide from ʊ to ə (many now say ɔː). American: ʊ, then curl the tongue.", "A Vietnamese \"ua\" with the mouth opened too wide."],
+  "p": ["Close both lips, then release with a strong puff of air — clearly aspirated at the start of a word.", "No puff at the start, so pen sounds like ben; at the end it disappears."],
+  "b": ["Close both lips, voice on, release gently — no strong puff like p.", "Turning it into p at the end, or dropping it: job → jop."],
+  "t": ["Tongue tip on the ridge behind your top teeth, release with air. It must still be heard at the end of a word.", "Putting the tongue on the teeth like Vietnamese \"t\", and dropping final t: cat → ca."],
+  "d": ["Tongue tip on the ridge behind the top teeth, voice on — not Vietnamese \"đ\" (tongue on teeth).", "Saying Vietnamese \"đ\", or dropping final d: bad → ba."],
+  "k": ["Back of the tongue against the soft palate, then release with air; release it at the end too.", "Dropping the final sound: book → bú, back → be."],
+  "g": ["Back of the tongue against the soft palate, voice on, gentle release.", "Turning it into k at the end, or dropping it: dog → dok."],
+  "f": ["Top teeth lightly on the lower lip, blow air through — no voice.", "Fine at the start, but dropped at the end: laugh → la."],
+  "v": ["Top teeth on the lower lip like f, but with voice.", "Saying w or b, or dropping final v: five → fai."],
+  "th-voiceless": ["Put the tongue tip between your teeth (slightly out) and blow air — no voice.", "Saying Vietnamese \"th\", t, or s: think → tink / sink."],
+  "th-voiced": ["Tongue between the teeth like θ, but with voice — you feel a buzz on the tongue tip.", "Saying \"d\" or \"z\": this → dis / zis."],
+  "s": ["Tongue tip near the ridge behind the teeth, let air hiss through a narrow gap — no voice.", "Dropping final s (likes → like), or turning it into ʃ."],
+  "z": ["Same position as s but with voice — a buzzing bee sound.", "Saying s with no voice, especially at the end: rose, dogs."],
+  "sh": ["Push the lips forward and round them, tongue further back than s, blow air — no voice.", "No lip rounding, so it merges with s: she → see, ship → sip."],
+  "zh": ["Same position as ʃ but with voice — rare, usually in the middle of a word.", "Saying \"d\", \"z\" or ʃ: measure → me-dơ."],
+  "h": ["Just air from the throat, with the mouth already shaped for the next vowel.", "Too harsh, or sounding a silent h (hour, honest)."],
+  "ch": ["Start like t (tongue on the ridge), then release into ʃ with rounded lips — no voice.", "A soft Vietnamese \"ch\" without lip rounding, or mixing it with ʃ: chair → share."],
+  "j": ["Like tʃ but with voice — start like d, then release into ʒ.", "Saying Vietnamese \"gi\"/\"d\" or z: job → zốp."],
+  "m": ["Close the lips, voice on, air through the nose.", "Usually fine; at the end keep the lips closed long enough (time)."],
+  "n": ["Tongue tip on the ridge behind the top teeth, voice on, air through the nose.", "Mixing n and l at the start (in some regions): night → light."],
+  "ng": ["Back of the tongue on the soft palate, air through the nose — like Vietnamese \"ng\", no extra g.", "Adding a g (sing-g) or saying n (thing → thin)."],
+  "l": ["Tongue tip on the ridge, air flows around the sides. At the end (dark l) the back of the tongue rises.", "Dropping final l (feel → fiu, school → sku) or mixing it with n."],
+  "r": ["Curl the tongue tip back WITHOUT touching the roof of the mouth, lips slightly rounded. British English drops r after a vowel.", "Rolling it like southern Vietnamese \"r\", or saying \"z\"/\"l\": right → light."],
+  "w": ["Round and push the lips forward, then open quickly into the next vowel — like Vietnamese \"qu/u\".", "Mixing it with v: west → vest, wine → vine."],
+  "y": ["Raise the tongue near the hard palate as if starting iː, then slide straight into the next vowel.", "Losing the j sound: year sounds like ear, use like ooze."],
+  "final-stops": ["Vietnamese stops the air on a final consonant; English releases it. Let a small breath out after it.", "Holding the air like \"móc, mắt, mập\", so book, but, cup sound like bú, bơ, cơ."],
+  "final-s": ["The s/es ending has three sounds: /s/ after voiceless sounds (cats), /z/ after voiced sounds (dogs), /ɪz/ after s, z, ʃ, tʃ, dʒ (buses).", "Dropping the s entirely (he like, two book) — examiners hear it as a grammar error."],
+  "final-ed": ["The ed ending has three sounds: /t/ after voiceless sounds (worked), /d/ after voiced sounds (played), /ɪd/ after t, d (wanted).", "Dropping ed (I work yesterday) or saying every ed as \"ít\" (worked → wốc-kít)."],
+  "clusters": ["Say every consonant in a final cluster, joined together, with no vowel in between.", "Dropping sounds (first → fir, asked → ás) or adding \"ơ\" (desk → đét-xơ)."],
+};
+
 const P = (
   id: string, symbol: string, us: string | undefined, keyword: string,
   group: PhonemeGroup, level: PhonemeLevel, name: string,
   how: string, pitfall: string, words: string[], pairs: [string, string][] = []
-): Phoneme => ({ id: `ipa-${id}`, symbol, ...(us ? { us } : {}), keyword, group, level, name, how, pitfall, words, pairs });
+): Phoneme => ({
+  id: `ipa-${id}`, symbol, ...(us ? { us } : {}), keyword, group, level, name, how, pitfall,
+  howEn: EN_TEXT[id]?.[0] ?? how, pitfallEn: EN_TEXT[id]?.[1] ?? pitfall, words, pairs,
+});
 
 export const PHONEMES: Phoneme[] = [
   // ── Nguyên âm đơn ───────────────────────────────────────────────────────
