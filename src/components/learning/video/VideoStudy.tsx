@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { compareLine } from "@/lib/dictation/types";
 import { listenOnce, speechInputSupported } from "@/lib/speechInput";
 import type { Segment } from "@/lib/videoLesson";
+import VideoLibrary from "./VideoLibrary";
 import { useYouTube } from "./useYouTube";
 
 interface ListItem { id: string; youtubeId: string; title: string; total: number; done: number; complete: boolean }
@@ -56,14 +57,15 @@ export default function VideoStudy({ languageId, langCode }: { languageId: strin
     else setError(json.error);
   };
 
-  const add = async () => {
+  /** Thêm một video: link gõ vào ô, hoặc link truyền thẳng từ Thư viện. */
+  const add = async (picked?: string) => {
     setAdding(true);
     setError(null);
     try {
       const res = await fetch("/api/learning/video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ languageId, url }),
+        body: JSON.stringify({ languageId, url: picked ?? url }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error || "Không thêm được video");
@@ -128,6 +130,8 @@ export default function VideoStudy({ languageId, langCode }: { languageId: strin
       {error && (
         <div className="c-alert c-alert-error"><AlertCircle size={18} className="icon" /><p className="flex-1">{error}</p></div>
       )}
+
+      {langCode === "en" && <VideoLibrary onPick={(link) => void add(link)} busy={adding} />}
 
       {!list ? (
         <div className="flex items-center gap-2 c-help"><Loader2 size={16} className="animate-spin" />{t("Loading…", "Đang tải…")}</div>

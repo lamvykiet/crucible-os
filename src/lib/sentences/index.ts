@@ -1,4 +1,5 @@
 import { EN_SENTENCES } from "./en";
+import { EN_SENTENCES_MORE } from "./enMore";
 import type { SentenceSet } from "./types";
 
 export * from "./types";
@@ -8,7 +9,8 @@ export * from "./types";
  * dùng được hai màn này qua bộ AI tạo và câu ví dụ trên thẻ.
  */
 const PACKS: Record<string, SentenceSet[]> = {
-  en: EN_SENTENCES,
+  // Bộ A1–A2 (enMore) đứng trước để người mới thấy ngay; bộ B1+ bổ sung xen sau.
+  en: [...EN_SENTENCES_MORE.filter((x) => x.level.startsWith("A")), ...EN_SENTENCES, ...EN_SENTENCES_MORE.filter((x) => !x.level.startsWith("A"))],
 };
 
 export const staticSetsFor = (code: string): SentenceSet[] => PACKS[code] ?? [];

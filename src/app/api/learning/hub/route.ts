@@ -24,7 +24,14 @@ export async function GET(req: Request) {
     if (!lang) return NextResponse.json({ success: false, error: "Không tìm thấy thứ tiếng này" }, { status: 404 });
 
     const syllabus = syllabusFor(lang.code);
-    const [pref, aiDecks, cards, readings, videos, mistakes, dictionary] = await Promise.all([
+    // Đầu tuần (thứ Hai 00:00 giờ Việt Nam) — cho "câu đã rời sổ tuần này".
+    const vnNow = new Date(Date.now() + 7 * 3600 * 1000);
+    const sinceMonday = (vnNow.getUTCDay() + 6) % 7;
+    const weekStart = new Date(
+      Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate() - sinceMonday) - 7 * 3600 * 1000
+    );
+
+    const [pref, aiDecks, cards, readings, videos, mistakes, dictionary, mistakesClearedWeek] = await Promise.all([
       prisma.learningPath.findUnique({ where: { userId_languageId: { userId: user.id, languageId: lang.id } } }),
       prisma.sentenceDeck.count({ where: { userId: user.id, langCode: lang.code, pointId: null } }),
       prisma.dictionaryItem.count({ where: { userId: user.id, languageId: lang.id } }),
@@ -32,6 +39,9 @@ export async function GET(req: Request) {
       prisma.videoLesson.count({ where: { userId: user.id, langCode: lang.code } }),
       prisma.mistakeItem.count({ where: { userId: user.id, langCode: lang.code, resolvedAt: null } }),
       prisma.dictionaryItem.count({ where: { userId: user.id, languageId: lang.id, definition: { not: "" } } }),
+      prisma.mistakeItem.count({
+        where: { userId: user.id, langCode: lang.code, resolvedAt: { gte: weekStart } },
+      }),
     ]);
 
     const level = pref && isPathLevel(pref.level) ? pref.level : null;
@@ -51,6 +61,8 @@ export async function GET(req: Request) {
         readings,
         videos,
         mistakes,
+        /** Lỗi đã rời sổ (đúng liền 2 lần) kể từ thứ Hai tuần này, giờ Việt Nam. */
+        mistakesClearedWeek,
         dictionary,
       },
     });

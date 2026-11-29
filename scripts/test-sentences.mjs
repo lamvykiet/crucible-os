@@ -6,7 +6,7 @@ import {
   staticSetsFor, validateSentence, sameSentence, revealedCount, hintNext, typingSteps, markWords,
 } from "../src/lib/sentences/index.ts";
 
-const LIMITS = { B1: [8, 14], B2: [10, 18], C1: [12, 24] };
+const LIMITS = { A1: [3, 8], A2: [4, 12], B1: [8, 14], B2: [10, 18], C1: [12, 24] };
 
 test("mọi câu viết sẵn hợp lệ: cụm ghép ra câu, từ khoá nằm trong câu, đúng độ dài theo cấp", () => {
   const sets = staticSetsFor("en");

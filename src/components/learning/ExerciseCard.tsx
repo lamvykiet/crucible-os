@@ -28,7 +28,15 @@ export interface StudyCard {
   } | null;
 }
 
-export type ExerciseMode = "fill" | "choice" | "listen" | "tone" | "write";
+/**
+ * `scramble` (xáo chữ) và `listenChoice` (nghe chọn nghĩa) là hai trò của
+ * luyentu.com — thêm vào cùng chế độ Bài tập, vẫn quy về đúng/sai như các kiểu khác.
+ */
+export type ExerciseMode = "fill" | "choice" | "listen" | "tone" | "write" | "scramble" | "listenChoice";
+
+/** Đơn vị xáo: từng chữ cái với một từ, từng chữ (word) với một cụm. */
+export const scrambleUnits = (term: string) =>
+  term.trim().includes(" ") ? term.trim().split(/\s+/) : [...term.trim()];
 
 /**
  * Trộn mảng theo một hạt giống cố định.
@@ -81,6 +89,8 @@ export default function ExerciseCard({
   const [typed, setTyped] = useState("");
   const [checked, setChecked] = useState<boolean | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  // Xáo chữ: vị trí các ô đã bấm, theo thứ tự bấm.
+  const [order, setOrder] = useState<number[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
@@ -97,16 +107,26 @@ export default function ExerciseCard({
 
   // Câu nghe thì đọc luôn khi hiện ra — chờ bấm nút mới nghe là thừa một nhịp.
   useEffect(() => {
-    if (mode === "listen" && lang) speak(answer, lang.code);
+    if ((mode === "listen" || mode === "listenChoice") && lang) speak(answer, lang.code);
   }, [card.id, mode, lang, answer]);
 
   /** Bốn phương án: một đúng, ba nhiễu lấy từ nghĩa của các thẻ khác. */
   const options = useMemo(() => {
-    if (mode !== "choice") return [];
+    if (mode !== "choice" && mode !== "listenChoice") return [];
     const pool = distractors.filter((d) => d !== card.back);
     const picked = seededShuffle(pool, card.id).slice(0, 3);
     return seededShuffle([...picked, card.back], `${card.id}:opts`);
   }, [mode, distractors, card.back, card.id]);
+
+  /** Ô xáo chữ: cùng một thẻ luôn ra cùng một thứ tự (bốc theo id), và không bao giờ trùng thứ tự đúng. */
+  const units = useMemo(() => (mode === "scramble" ? scrambleUnits(answer) : []), [mode, answer]);
+  const tiles = useMemo(() => {
+    if (!units.length) return [];
+    const idx = seededShuffle(units.map((_, i) => i), `${card.id}:scr`);
+    const same = idx.every((v, i) => units[v] === units[i]);
+    return same ? [...idx.slice(1), idx[0]] : idx;
+  }, [units, card.id]);
+  const joiner = answer.trim().includes(" ") ? " " : "";
 
   const settle = (correct: boolean) => {
     setChecked(correct);
@@ -158,6 +178,8 @@ export default function ExerciseCard({
         {mode === "listen" && t("Listen and type", "Nghe rồi gõ lại")}
         {mode === "tone" && t("Which tone?", "Thanh điệu nào?")}
         {mode === "write" && t("Write it out", "Viết lại chữ")}
+        {mode === "scramble" && t("Unscramble the word", "Xếp lại chữ cho đúng")}
+        {mode === "listenChoice" && t("Listen and pick the meaning", "Nghe rồi chọn nghĩa")}
       </p>
     </div>
   );
@@ -168,7 +190,7 @@ export default function ExerciseCard({
 
       {/* ── Đề bài ──────────────────────────────────────────────────────── */}
       <div className="c-card c-elev-md p-8 flex flex-col items-center gap-4 min-h-[180px] justify-center text-center">
-        {mode === "listen" ? (
+        {mode === "listen" || mode === "listenChoice" ? (
           <button
             onClick={() => lang && speak(answer, lang.code)}
             className="c-btn c-btn-primary c-btn-lg"
@@ -188,14 +210,14 @@ export default function ExerciseCard({
           </>
         ) : (
           <>
-            <p className="c-h2">{mode === "fill" ? card.back : answer}</p>
+            <p className="c-h2">{mode === "fill" || mode === "scramble" ? card.back : answer}</p>
             {mode === "choice" && card.phonetic && (
               <p className="c-stat-label">{card.phonetic}</p>
             )}
           </>
         )}
 
-        {lang && mode !== "listen" && mode !== "fill" && (
+        {lang && mode !== "listen" && mode !== "listenChoice" && mode !== "fill" && mode !== "scramble" && (
           <div className="flex gap-2">
             <button
               onClick={() => speak(answer, lang.code)}
@@ -242,7 +264,56 @@ export default function ExerciseCard({
         </div>
       )}
 
-      {mode === "choice" && (
+      {mode === "scramble" && (
+        <div className="space-y-4">
+          <div className="c-card p-4 min-h-[56px] flex flex-wrap justify-center gap-1.5 text-center" aria-live="polite">
+            {order.length === 0 ? (
+              <span className="c-help">{t("Tap the tiles in order", "Bấm các ô theo đúng thứ tự")}</span>
+            ) : (
+              <span className="c-h3 font-mono tracking-wide">{order.map((i) => units[i]).join(joiner)}</span>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {tiles.map((ti) => {
+              const used = order.includes(ti);
+              return (
+                <button
+                  key={ti}
+                  onClick={() => {
+                    if (used || checked !== null || busy) return;
+                    const nextOrder = [...order, ti];
+                    setOrder(nextOrder);
+                    if (nextOrder.length === units.length) {
+                      settle(answerMatches(nextOrder.map((i) => units[i]).join(joiner), answer));
+                    }
+                  }}
+                  disabled={used || checked !== null || busy}
+                  className={`c-btn c-btn-secondary min-w-[44px] font-mono ${used ? "opacity-30" : ""}`}
+                >
+                  {units[ti]}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex justify-center gap-2">
+            <button
+              onClick={() => setOrder((o) => o.slice(0, -1))}
+              disabled={!order.length || checked !== null}
+              className="c-btn c-btn-tertiary c-btn-sm"
+            >
+              <Eraser size={14} />
+              {t("Undo", "Xoá ô cuối")}
+            </button>
+          </div>
+          {checked === false && (
+            <p className="text-center c-help">
+              {t("Answer:", "Đáp án:")} <span className="font-semibold">{answer}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {(mode === "choice" || mode === "listenChoice") && (
         <div className="grid grid-cols-1 gap-2">
           {options.map((opt, i) => {
             const isRight = opt === card.back;
