@@ -44,6 +44,11 @@ function pickExercise(card: StudyCard, distractorCount: number): ExerciseMode {
   if (lang?.hasTones && card.tone) pool.push("tone");
   if (lang && lang.script !== "latin") pool.push("write");
   if (lang) pool.push("listen");
+  // Hai trò của luyentu.com: xáo chữ (chữ Latin, từ 3–16 ký tự hoặc cụm ≤ 5 từ)
+  // và nghe chọn nghĩa (cần đủ 3 nghĩa nhiễu như trắc nghiệm).
+  const term = (card.term ?? card.front).trim();
+  if (lang?.script === "latin" && term.length >= 3 && term.length <= 16 && term.split(/\s+/).length <= 5) pool.push("scramble");
+  if (lang && distractorCount >= 3) pool.push("listenChoice");
 
   // Bốc theo id thẻ chứ không theo Math.random(): render lại cùng một thẻ mà
   // đổi luôn kiểu bài tập thì người học đang gõ dở sẽ mất trắng câu trả lời.
