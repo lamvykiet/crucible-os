@@ -1,7 +1,28 @@
 # Hướng thiết kế — rà soát 26/09/2026
 
-> **Cập nhật 17/11/2026 — hệ "Kính" (một lớp) thay v3.** Quyết định của chủ dự án,
-> nguồn sự thật DUY NHẤT: `thiet-ke/kinh/demo.html` (commit 55a9223)
+> **Cập nhật 30/11/2026 — Apple Glass thay Kính.** Quyết định của chủ dự án, nguồn
+> sự thật DUY NHẤT: `thiet-ke/apple-glass/demo.html` cùng các ảnh cạnh nó; kế
+> hoạch đưa vào code: `docs/apple-glass-vao-code.md` (P1 nền tảng đã xong: token,
+> font, lò xo). Các ghi chú bên dưới (Kính 17/11, v3 19/10, rà soát 26/09) giữ lại
+> để biết vì sao từng chọn khác; khi lệch nhau thì ghi chú này và demo đúng.
+>
+> | Hệ Kính (17/11) | Apple Glass (30/11) |
+> |---|---|
+> | Nền gradient ấm đất nung / mật ong / rêu, sáng, nhẹ | Mesh ĐẬM cố định từ 5 màu: Mulled Wine, Nordic Pine, Raw Linen, Gingerbread, Spiced Clay; bản riêng cho điện thoại và theme tối |
+> | Thẻ kính trắng ~35%, blur 22px, bo 16px | Thẻ kính tint linen 60% (tối 7,5%), blur 28px, bo 28px (24 điện thoại); ô lồng là tint phẳng; kính dày cho sheet/⌘K/popover |
+> | Một màu nhấn xanh ô-liu; nút chính là viên mực | Một màu nhấn Nordic Pine; nút chính là viên thuốc Pine; MỖI TRANG một khối màu đặc (Pine sáng / Linen tối) |
+> | Tốt = xanh lá `#1e7f4f`, xấu = đỏ `#c2412d` | Tốt = Pine, xấu = Mulled Wine (bản chữ `-t` đạt ≥ 4,5:1) |
+> | MỘT family Be Vietnam Pro, không serif, Inter cho chữ số | Serif nghiêng Cormorant Garamond 600 (≥ 26px) cho tiêu đề trang và câu kết luận thẻ; thân bài font hệ thống SF; khu ngôn ngữ riêng Lexend + Nunito |
+> | Màu nhóm biểu đồ pastel trầm (mật ong, be đá, xô thơm…) | Bộ OKLCH bước 5C, sáng/tối; Mulled Wine chỉ còn nghĩa "xấu" |
+> | Chuyển động CSS `transition` | Lò xo ngắt được giữa chừng (`src/lib/spring.ts`), tôn trọng reduced-motion và reduced-transparency |
+> | Sidebar rail + dock thao tác nhanh | Sidebar kính nổi 264/76px, ⌘K tìm và ghi nhanh, tab bar kính điện thoại, bỏ dock (P2) |
+> | Kiểu biểu đồ: vòng cung rời, cột "Heart rate", cánh hoa, vòng tiến độ | Giữ nguyên kiểu; chỉ đổi màu theo token mới |
+>
+> Dự án lên đồng thời trên lõi này theo giai đoạn P1–P6; trang chưa dựng lại bố
+> cục thì tự ăn token mới (alias trong `globals.css`).
+
+> **Cập nhật 17/11/2026 — hệ "Kính" (một lớp) thay v3.** (Đã bị Apple Glass 30/11 thay.) Quyết định của chủ dự án,
+> nguồn sự thật lúc đó: `thiet-ke/kinh/demo.html` (commit 55a9223)
 > cùng các ảnh cạnh nó. Hai ghi chú bên dưới (v3 19/10 và rà soát 26/09) giữ lại
 > để biết vì sao từng chọn khác; khi lệch nhau thì ghi chú này và demo đúng.
 >

@@ -1,9 +1,10 @@
 # Biểu đồ trong Crucible — quy tắc
 
 Rút từ *Storytelling with Data* (Cole Nussbaumer Knaflic) và bộ kiểm dataviz,
-áp vào hệ **Kính** (quyết định 17/11/2026 của chủ dự án — nguồn
-`thiet-ke/kinh/demo.html`): biểu đồ nằm trong thẻ kính trong, một màu
-nhấn xanh ô-liu `--acc`. Đọc hết trước khi vẽ hay sửa biểu đồ; mục 8 là các kiểu
+áp vào hệ **Apple Glass** (quyết định 30/11/2026 của chủ dự án — nguồn
+`thiet-ke/apple-glass/demo.html`): biểu đồ nằm trong thẻ kính, một màu nhấn
+Nordic Pine `--acc`. Kiểu biểu đồ (vòng cung rời, cột "Heart rate", cánh hoa,
+vòng tiến độ) giữ nguyên từ hệ Kính; chỉ màu đổi. Đọc hết trước khi vẽ hay sửa biểu đồ; mục 8 là các kiểu
 biểu đồ mới của demo.
 
 Bộ công cụ: `src/lib/viz.tsx` (màu, trục, lưới, cột, đường, tooltip, nhãn một
@@ -51,8 +52,8 @@ Ngày 17/11/2026 chủ dự án bỏ luật cấm biểu đồ tròn: cơ cấu 
 
 ## 4. Màu: xám là mặc định, nhấn là ngoại lệ
 
-- `VIZ.muted` (xám ấm) cho mọi dữ liệu nền. `VIZ.accent` (xanh ô-liu `--acc`
-  `#3d6b2e`; giao diện tối `#a3c47f`) cho ĐÚNG
+- `VIZ.muted` (xám ấm) cho mọi dữ liệu nền. `VIZ.accent` (Nordic Pine `--acc`
+  `#354F46`; giao diện tối `#8FB3A5`) cho ĐÚNG
   điểm câu chuyện nói tới: tháng đang xem, hôm nay, mục tăng mạnh nhất.
   Một biểu đồ thường chỉ có MỘT chỗ màu nhấn.
 - Kỳ so sánh (tháng trước, năm trước): `VIZ.ghost` hoặc vạch mốc `VIZ.ink`.
@@ -109,14 +110,29 @@ kiểu tiêu đề mục, bốn bản thanh ngang). Nay dùng chung, đừng vi�
 `text-[10px]`/`text-[11px]`. Chỗ thật sự phải giữ cỡ gốc (số trong ô tròn 16px)
 thêm class `c-micro`.
 
-## 8. Kiểu biểu đồ của hệ Kính (từ demo 17/11/2026)
+## 8. Kiểu biểu đồ (hệ Kính 17/11, màu theo Apple Glass 30/11/2026)
 
-Bốn kiểu dưới đây lấy nguyên từ `demo/clean/demo.html` (CSS ở các khối "BIỂU ĐỒ CỘT
-KIỂU VIÊN SỐ", "Vòng ngân sách", "So với ngân sách", "cánh hoa"). Token đã nằm sẵn
-trong `globals.css`: `--rg-1..6` (bảng màu mảng/nhóm — mật ong, be đá, xô thơm,
-hồng đất, đất nung, xanh tro; tối hạ sáng), `--ref`/`--ref-ink` (đường tham chiếu),
-`--vb-fill/-hatch/-acc`, `--vp-bg/-line` (viên số), `--pt-mix/-tint`, `--on-bad/--on-good`.
-Số trong biểu đồ dùng `--font-fig` (Inter, tabular-nums). Demo vẽ bằng div/SVG;
+Bốn kiểu dưới đây giữ nguyên hình từ hệ Kính; màu và vật liệu theo
+`thiet-ke/apple-glass/demo.html` (xem `bang-mau.png`). Token nằm sẵn trong
+`globals.css`:
+
+- **Màu nhóm `--rg-1..6`** (bộ OKLCH bước 5C, độ bão hoà trầm, xếp hue ấm → lạnh):
+  1 Ăn uống `#A0724E` Gingerbread đậm · 2 Nhà cửa `#406357` Nordic Pine ·
+  3 Đi lại `#9F6258` Spiced Clay · 4 Mua sắm `#53667E` lam tro · 5 Khác `#867867`
+  nâu xám · 6 Sức khoẻ `#5B7149` rêu xám. Theme tối cùng hue, sáng hơn
+  (`#C79A78 #6C9788 #C48176 #88A1BF #AB9C89 #88A274`). Sáng: mọi cung ≥ 3:1 trên
+  kính linen. `--ri-1..6` là màu icon đặt trên cung (trắng sáng, mực tối). Mulled
+  Wine KHÔNG là màu nhóm — nó chỉ có nghĩa "xấu" (`--bad`, `--ref`). Không thêm màu
+  thứ bảy; gộp vào "Khác" (5). Màu cũ (mật ong, be đá, xô thơm, hồng đất, đất nung)
+  đã bỏ.
+- **Màu phân loại** `--viz-cat-1..4` = Pine · Gingerbread · lam tro · Clay (khác hue
+  và độ sáng nên phân biệt được cả khi mù màu). Xám nền `--viz-muted`; lưới `--viz-grid`
+  = `--sep`; khúc phụ `--viz-ghost` = `--vb-fill`.
+- Khác: `--ref`/`--ref-ink` (đường tham chiếu, Wine), `--vb-fill/-hatch/-acc`,
+  `--vp-bg/-line` (viên số), `--trk` (rãnh vòng/cung), `--pt-mix/-tint`,
+  `--on-over` (chữ trên cánh vượt; `--on-bad/--on-good` là alias).
+
+Số trong biểu đồ dùng `--font-fig` (= font hệ thống, `tabular-nums`). Demo vẽ bằng div/SVG;
 sang recharts thì dùng `shape` tuỳ biến, đừng bắt recharts vẽ thứ nó không giỏi.
 
 **Cột "Heart rate" (viên số).** Cột rộng bo 14px, sát nhau (khe 6px). Cột thường

@@ -87,39 +87,52 @@ Tạo danh mục NGAY TRONG một modal đang mở (như "+ Tạo nhóm phụ m�
 mọi hook đang mở; `invalidateCategories()` chỉ có tác dụng với modal mở sau.
 
 **Trước khi đổi giao diện** → nguồn sự thật DUY NHẤT là demo
-`thiet-ke/kinh/demo.html` (commit 55a9223) cùng các ảnh cạnh nó —
-**quyết định 17/11/2026 của chủ dự án**. Mở demo, chép đúng giá trị màu, độ đục
-kính, bo góc, cỡ chữ, khoảng cách; đừng tự suy. Rồi đọc ghi chú trong
-`docs/huong-thiet-ke-2026.md`. Các hướng trước — v3 "Mật ong & Bạch đàn" (hai
-tầng phông cảnh + tấm nền kem, soft UI, Bricolage/Playfair), "Sương sớm", và
-"Function · Kính" 17% — đều ĐÃ THAY; đừng trả lại khi chưa hỏi. Đổi gì về giao
-diện: làm demo cho chủ dự án duyệt TRƯỚC.
+`thiet-ke/apple-glass/demo.html` cùng các ảnh cạnh nó — **quyết định 30/11/2026
+của chủ dự án** (kế hoạch đưa vào code: `docs/apple-glass-vao-code.md`). Mở demo,
+chép đúng giá trị màu, độ đục kính, blur, bo góc, cỡ chữ, khoảng cách, thông số
+lò xo; đừng tự suy. Rồi đọc ghi chú trong `docs/huong-thiet-ke-2026.md`. Các hướng
+trước — v3 "Mật ong & Bạch đàn", "Sương sớm", và "Function · Kính" (17/11,
+`thiet-ke/kinh/`, sẽ xoá khi P6 xong) — đều ĐÃ THAY; đừng trả lại khi chưa hỏi.
+Đổi gì về giao diện: làm demo cho chủ dự án duyệt TRƯỚC.
 
-**Design system "Kính" — MỘT lớp** (nguồn: `demo/clean/demo.html`).
-- **Nền**: gradient ấm có quầng đất nung / mật ong / rêu, CỐ ĐỊNH, KHÔNG ảnh
-  (`--sky`, vẽ ở `.c-shell::before` — `<body>` phải trong suốt). Không phông cảnh,
-  không tấm nền kem, không soft UI, không cửa sổ bao ngoài.
-- **Thẻ** là kính trong MỘT lớp: trắng ~35% (sáng) / ~7% (tối) — `--card-a` —,
-  blur 22px ở `::before`, viền sáng, một bóng rộng mềm; bo `--radius-card` 16px.
-  Trong `.c-main`, mọi `rounded-2xl border` / `.c-card` tự thành thẻ kính (xem
-  globals.css). **Khối con trong thẻ** (ô mini, viên trạng thái, chip, hàng) là
-  TINT PHẲNG `--tint`, không blur lần hai.
-- **Kính "tab"** (sidebar, dải tab con, segmented, dock, thanh trên điện thoại)
-  đục hơn: `--glass` trắng 62%. **Liquid Glass** cho điều khiển nhỏ (nút sáng/tối,
-  chuông — `.c-round`): trắng 30% + viền khúc xạ pastel ≤ 50% alpha (`--lg-*`).
-- **Lớp nổi** (modal, menu thả, lịch chọn ngày, tooltip, cột dính) dùng nền ĐẶC
-  `--glass-solid` — globals.css tự bắt chúng theo class vị trí
+**Design system "Apple Glass"** (iOS 26 / macOS Tahoe, bảng màu ấm; nguồn:
+`thiet-ke/apple-glass/demo.html`). Bảng token nằm đầu `src/app/globals.css`, tên
+CHÉP NGUYÊN từ demo (`--label`, `--acc`, `--cg-*`, `--g-*`…); tên cũ (`--ink`,
+`--muted`, `--btn`, `--glass*`, `--color-*`) là ALIAS trỏ về chúng — thêm alias mới
+ở khối "ALIAS" (khai cả cho `.c-solid`).
+- **Nền**: mesh gradient ĐẬM, CỐ ĐỊNH, dựng từ năm màu — Mulled Wine `#842C35`,
+  Nordic Pine `#354F46`, Raw Linen `#EADCC9`, Gingerbread `#B28C72`, Spiced Clay
+  `#A3655B` (`--amb`, vẽ ở `.c-shell::before` — `<body>` phải trong suốt). Có bản
+  riêng cho điện thoại (quầng xếp theo chiều dọc, `--cg-a` đặc hơn) và bản tối.
+- **Thẻ** là kính MỘT lớp: tint linen `--cg-bg` (60% sáng / 7,5% tối), blur
+  `--cg-blur` (28px) ở `::before`, viền sáng + một bóng rộng `--cg-sh`; bo
+  `--radius-card` 28px (24px điện thoại). Trong `.c-main`, mọi `rounded-2xl border`
+  / `.c-card` tự thành thẻ kính. **Khối con trong thẻ** là TINT PHẲNG `--inset`
+  (`--tint`), không kính chồng kính.
+- **Kính nổi** (sidebar, thanh công cụ, nút tròn, segmented kính): `.c-gl` /
+  `--g-bg`, blur 24px. **Kính DÀY** (sheet, bảng lệnh ⌘K, popover lớn): `.c-thick`
+  / `--sheet-bg`, blur 48px — không dùng cho tấm có cuộn. **Lớp nổi đè lên nội dung**
+  (menu thả, lịch chọn ngày, tooltip, cột dính, tấm modal cũ) dùng `--g-solid`
+  (gần đặc) — globals.css tự bắt chúng theo class vị trí
   (`fixed/absolute/md:absolute/sticky` hoặc `shadow-xl`) + nền `--color-surface*`;
-  lớp nổi viết kiểu khác thì phải tự đặt `bg-[var(--glass-solid)]`, nếu không chữ
-  hai lớp đọc chồng lên nhau.
-- **Một màu nhấn**: xanh ô-liu `--acc` (`#3d6b2e`, tối `#a3c47f`). Nút chính và
-  tab đang chọn là viên MỰC `--btn` (`#1c1b19`, tối `#edeae4`). Nhấn không tô số
-  tốt/xấu; tốt/xấu không tô nền thẻ hay nút.
-- **Icon kính nhiều lớp** `<GlassIcon icon tone size>` (`.c-gi`): khối màu sau-phải
-  + tấm kính mờ trước + icon nét; MỘT màu đất trầm theo mảng — `fin` Tài chính,
-  `spend` chi tiêu, `learn` Học tập, `habit` Thói quen, `health` Sức khoẻ.
-- **Bảng màu mảng/nhóm cho biểu đồ** `--rg-1..6` (+ `--ref`, `--vb-*`, `--pt-*`)
-  đã nằm sẵn trong globals.css cho các biểu đồ mới (xem `docs/bieu-do.md`).
+  lớp nổi viết kiểu khác thì phải tự đặt `bg-[var(--glass-solid)]`.
+- **Mỗi trang đúng MỘT khối màu đặc** `.c-solid` (hoặc `GlassCard variant="solid"`):
+  Nordic Pine chữ linen ở theme sáng, Raw Linen chữ mực ở theme tối (Pine đặc chìm
+  vào quầng pine). Bên trong nó mọi token chữ/viền/tint ĐẢO màu nên cứ dùng token
+  như thường. Thanh tiến độ, nút, số tốt/xấu trong khối vẫn đọc được.
+- **Một màu nhấn**: Nordic Pine `--acc` (tối `#8FB3A5`), nút chính `.c-btn-primary`
+  là viên thuốc Pine chữ `--on-acc`. **Tốt = Pine (`--good`), xấu = Mulled Wine
+  (`--bad`), cảnh báo = thổ hoàng `--warn`.** Gingerbread và Clay chỉ cho MẢNG màu
+  (cung biểu đồ, ô icon), không làm chữ nhỏ.
+- **Màu nhóm biểu đồ** `--rg-1..6` (+ `--ri-N` màu icon trên cung): bộ OKLCH bước 5C
+  — 1 Ăn uống Gingerbread đậm · 2 Nhà cửa Nordic Pine · 3 Đi lại Spiced Clay ·
+  4 Mua sắm lam tro · 5 Khác nâu xám · 6 Sức khoẻ rêu xám. Ô icon dòng danh sách:
+  `.c-tile` + `.c-tc1…6`. Icon kính nhiều lớp `<GlassIcon>` (`.c-gi`) lấy cùng bảng.
+- **Cỡ bo**: `--radius-card` 28/24 · `--radius-sheet` 28 · `--radius-tile` 16 ·
+  `--radius-field` 16 · `--radius-ctl` 14 · `--radius-row` 12 · nút viên thuốc.
+- **Trong suốt giảm** (`prefers-reduced-transparency`): kính thành nền đặc, bỏ blur
+  (token `--cg-bg/--g-bg/--g-solid…` được ghi đè một chỗ cuối bảng màu).
+  **Tương phản cao** (`prefers-contrast: more`): `--sep`, `--label2` đậm hơn.
 
 **Kính đặt lớp mờ ở `::before`, không trên chính phần tử** (thẻ trong `.c-main`,
 `.c-card`, `.c-glass`, `.c-side`, `.c-ftabs`, `.c-round`, `.c-dock`, `.c-mtopbar`). Giống `transform`,
@@ -138,24 +151,28 @@ bên trong rơi xuống DƯỚI sidebar `z-45` và dock `z-32`. `position: relat
 đứng sau trong DOM là đủ. Cũng đừng gắn `position: relative` lên phần tử
 `absolute/fixed/sticky` để "cho đủ bộ" — quy tắc thẻ kính đã loại chúng ra.
 
-**Một family chữ, không chữ nghiêng, không viết hoa giãn chữ.** Be Vietnam Pro
-cho TOÀN BỘ chữ (`next/font/google`, subset `vietnamese` + `latin` — thiếu
-`latin` là mất chữ Latin cơ bản; chỉ nạp 400/500/600). CHỮ SỐ mượn Inter để có
-`tabular-nums` (Be Vietnam Pro trên Google Fonts không có): file
-`src/app/fonts/Inter-so.woff2` nạp bằng `next/font/local` với
-`declarations: [{ prop: "unicode-range", value: "U+0030-0039" }]` — tương đương
-`@font-face "So"` của demo — và `--font-fig` = `var(--font-so-src), var(--font-sans)`.
-`.num`, `.tabular-nums`, `.c-stat-value`, `.c-metric-value*` và nhãn trục biểu đồ
-dùng `--font-fig`. `font-mono` (JetBrains Mono) CHỈ cho IPA/mã trong JSX cũ, không
-cho giao diện. Thang: thân 14/20, tiêu đề trang 40/48 · 500 (`-.025em`), tiêu đề
-thẻ 16/24 · 500, số thẻ 28/36 · 500; chữ phụ ≥ 13px. `.c-italic` còn để JSX cũ
-không vỡ nhưng không nghiêng; nhãn `uppercase` của JSX bị CSS trả về chữ thường.
+**Chữ: serif nghiêng cho tiêu đề, font hệ thống cho phần còn lại.** (a) Tiêu đề
+trang và câu kết luận ở đầu thẻ là Cormorant Garamond 600 NGHIÊNG, KHÔNG BAO GIỜ
+dưới 26px: `.c-page-title` / `.c-display` / `.c-h1` (trang) và `.c-serif` (câu kết
+luận thẻ; chỉnh cỡ bằng `style={{"--fs":"30px"}}`, sàn `--serif-min`). Nạp bằng
+`next/font/google` trong `layout.tsx` (chỉ 600 italic, subset `vietnamese` + `latin`
+— thiếu `latin` là mất chữ Latin cơ bản), số lining bật bằng
+`font-feature-settings: "lnum"`. Font này CHỈ có kiểu nghiêng: đừng viết
+`font-family: var(--font-serif)` mà thiếu `font-style: italic`. (b) Số, nhãn, nút,
+thân bài là font HỆ THỐNG (`--font-sans`: `-apple-system, "SF Pro Text",
+system-ui…`) — không nạp font; số đều bề rộng bằng `font-variant-numeric:
+tabular-nums` (`.num`, `.tabular-nums`, `--font-fig` = font thân). (c) **Ngoại lệ có
+chủ ý: khu ngôn ngữ (các màn Tiếng Anh) dùng Lexend (tiêu đề) + Nunito (thân)** —
+chỉ trong khu đó, P4 nạp riêng; đừng mang ra ngoài. `font-mono` (JetBrains Mono)
+CHỈ cho IPA/mã. Thang: thân 15/1,4 · tiêu đề thẻ `.c-h4` 17 · 600 · chữ phụ ≥ 13px,
+12px chỉ cho nhãn trục. `.c-italic` còn để JSX cũ không vỡ nhưng KHÔNG nghiêng; nhãn
+`uppercase` của JSX bị CSS trả về chữ thường.
 
-**Màu số liệu: tốt = xanh `--good`/`--good-t`, xấu = đỏ `--bad`/`--bad-t`, luôn
+**Màu số liệu: tốt = Pine `--good`/`--good-t`, xấu = Wine `--bad`/`--bad-t`, luôn
 kèm ▲/▼ hoặc +/−** (dấu âm là "−" U+2212). Bản `-t` ("text") đậm hơn, dùng khi
 CHỮ nằm trên kính; `--good`/`--bad` cho chấm, icon, thanh. `--color-success/
 error/warning` trong JSX đã trỏ vào bản `-t`. Thu, tiết kiệm, streak tăng →
-xanh ▲; chi, nợ, vượt ngân sách tăng → đỏ ▲; chi GIẢM → xanh ▼. Chênh lệch trong
+tốt ▲; chi, nợ, vượt ngân sách tăng → xấu ▲; chi GIẢM → tốt ▼. Chênh lệch trong
 sai số → xám "trong sai số". Viên delta: `.c-delta.good/.bad`, `.c-pill.good/.bad`.
 Không màu nào khác mang nghĩa tốt/xấu; hai màu này không tô nền thẻ hay nút.
 
@@ -187,7 +204,7 @@ lần cuối. Đừng bỏ hai thứ đó.
   ghim giữ mở và đẩy nội dung (`.c-shell:has(.c-side.pinned)`, nhớ trong
   localStorage `crucible.sidebar.pinned`). Ô tìm trang ở đầu. **Tab con là CÂY ngay
   dưới function** (đọc `tabs` của `modules.tsx`, URL = `tab.href` y như
-  `ModuleTabs`, `isTabActive` cho tab đang chọn — viên mực `--btn`): function đang
+  `ModuleTabs`, `isTabActive` cho tab đang chọn — viên Pine `--btn`): function đang
   mở tự bung, mỗi lúc chỉ bung MỘT, bấm lại function đang bung thì thu cây. Rail
   thu gọn không hiện cây. `Sidebar` đọc `useSearchParams()` nên bọc `<Suspense>` ở
   `MainLayoutWrapper`. Số hoá đơn chờ duyệt (`/api/drive/pending-count`) là badge
@@ -229,11 +246,21 @@ bằng `?tab=` trên URL, không bằng state: trang đọc `useSearchParams()`,
 client), và `MainLayoutWrapper` cũng bọc `ModuleTabs` trong Suspense.
 
 **Bán kính `--radius-sm/md/lg/xl/2xl` TRÙNG TÊN với thang của Tailwind v4** ⇒
-đổi chúng là đổi luôn mọi `rounded-*` trong JSX. Bo của hệ Kính đặt TÊN RIÊNG:
-`--radius-card` 16px, `--radius-tile` 12px (khối con), `--radius-sheet` 20px
-(panel), `--radius-btn`/`--radius-field` 12px, `--radius-ctl` 10px,
-`--radius-row` 8px. Đã có tiền lệ: đặt `--radius-md: 16px` cho ô nhập làm mọi ô
-`rounded-md` 31px của bản đồ nhiệt biến thành hình tròn.
+đổi chúng là đổi luôn mọi `rounded-*` trong JSX. Bo của hệ Apple Glass đặt TÊN
+RIÊNG: `--radius-card` 28px (24px điện thoại), `--radius-sheet` 28px,
+`--radius-tile` 16px (khối con), `--radius-field` 16px, `--radius-ctl` 14px,
+`--radius-row` 12px, `--radius-btn` viên thuốc. Đã có tiền lệ: đặt
+`--radius-md: 16px` cho ô nhập làm mọi ô `rounded-md` 31px của bản đồ nhiệt biến
+thành hình tròn.
+
+**Chuyển động có tương tác dùng LÒ XO** (`src/lib/spring.ts`, chép từ demo): một
+vòng rAF, lò xo ngắt được giữa chừng (giữ x, v), cấu hình theo tên `SPR.ui/move/
+open/sheet/pop/tog/press/fade/chart`, `project()` quán tính, `rubber()` kéo quá
+biên, hook `useSpring`/`useSpringValue`. Reduced-motion: `to()` nhảy thẳng tới đích
+— chỉ lò xo ĐỘ MỜ gọi `{ keep: true }`. Thứ không cần ngắt giữa chừng thì CSS với
+`var(--sp-ui)`/`var(--sp-pop)` (đường `linear()` sinh sẵn trong globals.css). Luật
+animation `backwards` + khối chứa `fixed` ở trên vẫn giữ: lò xo ghi `transform` lên
+phần tử nào thì phần tử đó không được chứa modal `fixed`.
 
 **Nhịp trang do `.c-main` quy định**, không phải từng trang tự đặt: khung
 1240px, 32px giữa các khối lớn (`space-y-8`), 20px (`space-y-6`), 16px giữa thẻ,
@@ -246,8 +273,8 @@ with Data*). Tóm tắt: tiêu đề là câu kết luận tính từ dữ liệ
 `src/lib/viz.tsx` + `src/components/charts/ChartCard.tsx`; mẫu chuẩn là
 `MonthBreakdown.tsx`. globals.css KHÔNG còn ép màu dữ liệu — các class
 `.c-chart-multi` / `.c-series-*` đã gỡ; mỗi `<Bar>/<Line>/<Area>` phải tự đặt
-`fill`/`stroke` bằng token `--viz-*`. Bảng `--viz-cat-1..4` đã qua kiểm mù màu,
-đừng tự thêm màu thứ năm — gộp vào "Khác".
+`fill`/`stroke` bằng token `--viz-*`. `--viz-cat-1..4` lấy từ bảng nhóm (Pine, Gingerbread, lam tro, Clay — khác hue và
+độ sáng); màu nhóm là `--rg-1..6`. Đừng tự thêm màu thứ bảy — gộp vào "Khác".
 
 **Trục thời gian theo tháng** → `<XAxis dataKey="name" {...monthAxis(series.map((d) => d.name))} />`
 (`src/components/finance/MonthAxisTick.tsx`). Nhãn `YYYY-MM` viết đủ thì không
