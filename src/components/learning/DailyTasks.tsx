@@ -14,6 +14,8 @@ interface Task {
   reward: number;
   visible: boolean;
   color: string | null;
+  /** Màn cần mở cho việc học tiếng (máy chủ biết thứ tiếng đang học). */
+  href?: string | null;
 }
 
 /**
@@ -39,6 +41,9 @@ const KIND_LABEL: Record<string, { en: string; vi: string }> = {
   listen: { en: "Listening practice", vi: "Luyện nghe" },
   pronounce: { en: "Pronunciation practice", vi: "Luyện phát âm" },
   read: { en: "Reading practice", vi: "Luyện đọc" },
+  typing: { en: "Type or translate 8 sentences", vi: "Gõ hoặc dịch 8 câu" },
+  grammar: { en: "One grammar lesson", vi: "Một bài ngữ pháp" },
+  skill: { en: "One listening or reading task", vi: "Một bài nghe hoặc đọc" },
 };
 
 /**
@@ -140,9 +145,9 @@ export default function DailyTasks() {
                 {complete && <Check size={13} />}
               </span>
 
-              {KIND_HREF[task.kind] && !complete ? (
+              {(task.href ?? KIND_HREF[task.kind]) && !complete ? (
                 <Link
-                  href={KIND_HREF[task.kind]}
+                  href={task.href ?? KIND_HREF[task.kind]}
                   className="flex-1 text-sm inline-flex items-center gap-1 hover:text-[var(--color-accent)] transition-colors group"
                 >
                   {label}
