@@ -104,7 +104,7 @@ export default function DashboardTab({
         <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-5 shadow-sm">
           <div className="flex justify-between items-start mb-2">
             <div>
-              <p className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">{t("Total Documents", "Tổng Tài Liệu")}</p>
+              <p className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">{t("Total Documents", "Tổng tài liệu")}</p>
               <h3 className="c-h2 text-[var(--color-text)]">
                 {loadingSummary ? <Loader2 size={24} className="animate-spin" /> : summary.totalDocuments}
               </h3>
@@ -119,7 +119,7 @@ export default function DashboardTab({
         <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-5 shadow-sm">
           <div className="flex justify-between items-start mb-2">
             <div>
-              <p className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">{t("Stale Documents", "Tài Liệu Cũ")}</p>
+              <p className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">{t("Stale Documents", "Tài liệu cũ")}</p>
               <h3 className="c-h2 text-[var(--color-text)]">
                 {loadingSummary ? <Loader2 size={24} className="animate-spin" /> : summary.staleDocuments}
               </h3>
@@ -139,7 +139,7 @@ export default function DashboardTab({
         >
           <div className="flex justify-between items-start mb-2">
             <div>
-              <p className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">{t("Ideas", "Ý Tưởng")}</p>
+              <p className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">{t("Ideas", "Ý tưởng")}</p>
               <h3 className="c-h2 text-[var(--color-text)]">
                 {loadingSummary ? <Loader2 size={24} className="animate-spin" /> : summary.totalIdeas}
               </h3>
@@ -178,7 +178,7 @@ export default function DashboardTab({
               <Video size={20} />
             </div>
             <div>
-              <h3 className="c-h4 text-[var(--color-text)]">{t("Video Library", "Thư viện Video")}</h3>
+              <h3 className="c-h4 text-[var(--color-text)]">{t("Video Library", "Thư viện video")}</h3>
               <p className="text-[10px] text-[var(--color-text-muted)]">{t("Saved from your iOS Shortcut", "Lưu từ shortcut iOS của bạn")}</p>
             </div>
           </div>
@@ -195,7 +195,7 @@ export default function DashboardTab({
               onClick={() => onNavigate("videos")}
               className="c-btn c-btn-secondary w-full mt-4 flex items-center justify-center gap-2"
             >
-              <Video size={16} /> {t("Open Video Library", "Mở thư viện Video")}
+              <Video size={16} /> {t("Open Video Library", "Mở thư viện video")}
             </button>
           )}
         </div>
@@ -208,7 +208,7 @@ export default function DashboardTab({
                 <Lightbulb size={20} />
               </div>
               <div>
-                <h3 className="c-h4 text-[var(--color-text)]">{t("Idea Tracker", "Quản Lý Ý Tưởng")}</h3>
+                <h3 className="c-h4 text-[var(--color-text)]">{t("Idea Tracker", "Quản lý ý tưởng")}</h3>
                 <p className="text-[10px] text-[var(--color-text-muted)]">{t("Generate blueprints with Gemini", "Tạo bản thiết kế bằng Gemini")}</p>
               </div>
             </div>
@@ -223,7 +223,7 @@ export default function DashboardTab({
           
           <div className="space-y-4 flex-1 flex flex-col">
             <div className="flex-1 flex flex-col">
-              <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">{t("User Idea / Feature Request", "Ý Tưởng / Yêu Cầu Tính Năng")}</label>
+              <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">{t("User Idea / Feature Request", "Ý tưởng / yêu cầu tính năng")}</label>
               <textarea 
                 value={ideaRequest}
                 onChange={(e) => setIdeaRequest(e.target.value)}
@@ -234,7 +234,7 @@ export default function DashboardTab({
             
             <div>
               <div className="flex justify-between items-end mb-2">
-                <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t("System Prompt Directive", "Mệnh Lệnh Hệ Thống")}</label>
+                <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">{t("System Prompt Directive", "Lệnh hệ thống")}</label>
                 <div className="flex gap-2">
                   <button onClick={() => setPromptDirective("Generate a structured development plan with technical specifications.")} className="text-[9px] bg-[var(--color-surface)] border border-[var(--color-border)] px-2 py-1 rounded-md font-bold hover:bg-[var(--color-surface-2)]">Dev Plan</button>
                   <button onClick={() => setPromptDirective("Generate a detailed content outline with key talking points.")} className="text-[9px] bg-[var(--color-surface)] border border-[var(--color-border)] px-2 py-1 rounded-md font-bold hover:bg-[var(--color-surface-2)]">Content Outline</button>
@@ -255,7 +255,7 @@ export default function DashboardTab({
               className="w-full bg-[var(--color-primary)] hover:opacity-90 disabled:opacity-50 text-[var(--color-on-primary)] rounded-xl py-3 text-sm font-bold flex items-center justify-center gap-2 transition-colors mt-2 shadow-sm"
             >
               {isGenerating ? <span className="animate-spin text-xl leading-none">⍥</span> : <BrainCircuit size={16} />} 
-              {isGenerating ? t("Generating...", "Đang tạo...") : t("Generate Blueprint", "Tạo Bản Thiết Kế")}
+              {isGenerating ? t("Generating...", "Đang tạo...") : t("Generate Blueprint", "Tạo bản thiết kế")}
             </button>
           </div>
         </div>
@@ -278,7 +278,7 @@ export default function DashboardTab({
         <div className="flex justify-between items-center mb-4 mt-8">
           <h3 className="c-h3 flex items-center gap-2 text-[var(--color-text)]">
             <Folder size={20} className="text-[var(--color-primary)]" />
-            {t("Recent Media & Documents", "Tài Liệu & Truyền Thông Mới Nhất")}
+            {t("Recent Media & Documents", "Tài liệu & truyền thông mới nhất")}
           </h3>
           <span className="bg-[var(--color-surface-2)] text-[var(--color-text-muted)] text-[11px] font-bold px-3 py-1.5 rounded-full border border-[var(--color-border)]">
             {t(`Showing ${summary.recent.length}`, `Đang hiển thị ${summary.recent.length} mục`)}
@@ -295,7 +295,7 @@ export default function DashboardTab({
                 <tr>
                   <th className="px-6 py-4">{t("Document", "Tài liệu")}</th>
                   <th className="px-6 py-4">{t("Last modified", "Sửa lần cuối")}</th>
-                  <th className="px-6 py-4 text-right">{t("Actions", "Hành Động")}</th>
+                  <th className="px-6 py-4 text-right">{t("Actions", "Hành động")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border)] bg-[var(--color-surface)]">

@@ -290,7 +290,7 @@ export default function VideoDownloaderTab() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
           <h2 className="c-h2 text-[var(--color-text)]">
-            {t("Video Library", "Thư viện Video")}
+            {t("Video Library", "Thư viện video")}
           </h2>
           <p className="text-[var(--color-text-muted)] text-sm mt-1">
             {t("Paste a link, pick a topic — your Shortcut brings the file in.",

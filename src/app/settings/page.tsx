@@ -14,18 +14,17 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("general");
 
   const tabs = [
-    { id: "general", label: t("General", "Tổng Quan") },
-    { id: "finance", label: t("Finance OS", "Tài Chính") },
-    { id: "ocr", label: t("OCR Rules", "Quy Tắc OCR") },
-    { id: "knowledge", label: t("Knowledge Hub", "Kiến Thức") },
-    { id: "learning", label: t("Learning Hub", "Học Tập") },
+    { id: "general", label: t("General", "Tổng quan") },
+    { id: "finance", label: t("Finance OS", "Tài chính") },
+    { id: "ocr", label: t("OCR Rules", "Quy tắc OCR") },
+    { id: "knowledge", label: t("Knowledge Hub", "Kiến thức") },
+    { id: "learning", label: t("Learning Hub", "Học tập") },
   ];
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20">
       <PageIntro
         title={t("Settings", "Cài đặt hệ thống")}
-        kicker={tabs.find((x) => x.id === activeTab)?.label}
         lede={t("Language, theme, categories, OCR rules and per-module options.", "Ngôn ngữ, giao diện, danh mục, quy tắc OCR và tuỳ chọn từng phân hệ.")}
       />
 

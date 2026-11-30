@@ -55,5 +55,5 @@ export default function KnowledgeScene() {
     else lede = t(`${en(data.totalDocuments, "document")} and ${en(data.totalIdeas, "idea")}, all fresh.`, `${data.totalDocuments} tài liệu và ${data.totalIdeas} ý tưởng, đều còn mới.`);
   }
 
-  return <PageIntro title={t("Knowledge", "Kiến thức")} kicker={t("Library on Drive", "Thư viện trên Drive")} lede={lede} />;
+  return <PageIntro title={t("Knowledge", "Kiến thức")} lede={lede} />;
 }
