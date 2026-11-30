@@ -2291,3 +2291,24 @@ a.ln-card,a.ln-feat,a.ln-card:hover,a.ln-feat:hover{color:var(--label)}
   .ln-skill .top{display:contents}
   .ln-skill .top .ln-tile{order:1}.ln-skill>div:not(.top){order:2}.ln-skill .top .ln-ring{order:3}
 }
+/* Lộ trình: chip cấp bấm được, vùng sửa, mục lục cuộn, hàng bài có nút */
+button.ln-lv{cursor:pointer;border:0;transition:transform .35s var(--sp-ui,ease)}
+button.ln-lv:active{transform:scale(.96);transition-duration:.08s}
+.ln-lv.done svg{width:14px;height:14px;stroke-width:3}
+.ln-edit{display:grid;gap:14px;margin-top:16px;padding:16px;border-radius:16px;background:var(--ln-flat);box-shadow:inset 0 0 0 1.5px var(--ln-soft)}
+.ln-edit b{display:block;font:700 14px/20px var(--lnh);letter-spacing:-.02em;margin-bottom:6px}
+.ln-edit .opts{display:flex;flex-wrap:wrap;gap:6px}
+.ln-toclist{display:grid;gap:2px;max-height:min(60vh,560px);overflow-y:auto;padding:2px}
+.ln-toc button{border:0;background:transparent;color:inherit;cursor:pointer}
+.ln-toc button:not(.on):hover{background:var(--ln-row)}
+.ln-lessons{list-style:none;padding:0;margin:16px 0 0}
+.ln-lesson .ttl{display:block}
+.ln-lesson .ln-btn{position:relative;z-index:1}
+.ln-toc .n{color:var(--label)}
+@container lnbox (max-width:520px){
+  .ln-lesson{flex-wrap:nowrap;gap:10px;padding:10px 12px}
+  .ln-lesson>div{min-width:0;flex:1}
+  .ln-lesson .ln-btn{padding:0 14px;flex:none}
+  .ln-stat b{font-size:20px;line-height:26px}
+  .ln-test{align-items:flex-start}
+}

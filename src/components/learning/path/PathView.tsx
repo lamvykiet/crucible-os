@@ -3,25 +3,34 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle, ArrowRight, Check, CircleDot, GraduationCap, Loader2, Map as MapIcon, Play, Target,
-  CalendarCheck, TrendingUp, Pencil,
+  AlertCircle, ArrowRight, BookOpen, Check, GraduationCap, Keyboard, Languages, Loader2, Pencil, Play,
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
-import { PATH_LEVELS, etaLabel, type LessonKind, type ExtraKind } from "@/lib/learningPath";
+import {
+  PATH_LEVELS, etaLabel, LESSON_MINUTES, TEST_MINUTES, TEST_PASS_SECTION, TEST_PASS_TOTAL, TEST_SECTION_SIZE,
+  type LessonKind,
+} from "@/lib/learningPath";
 import type { PathView as View } from "@/lib/pathServer";
-import { KIND_LABEL, EXTRA_NOTE, lessonHref, extraHref } from "./links";
+import { KIND_LABEL, lessonHref } from "./links";
+import PathSetup, { PATH_BANDS, PATH_MINUTES } from "./PathSetup";
 
 type Ready = Extract<View, { available: true }>;
 
-const BANDS = ["4.0", "4.5", "5.0", "5.5", "6.0", "6.5", "7.0", "7.5", "8.0"];
-const MINUTES = [30, 45, 60, 90];
+const KIND_TILE: Record<LessonKind, { icon: typeof BookOpen; tile: string }> = {
+  grammar: { icon: BookOpen, tile: "t-clay" },
+  typing: { icon: Keyboard, tile: "t-wine" },
+  translate: { icon: Languages, tile: "t-pine" },
+};
 
 /**
- * Lộ trình học — bố cục theo aioenglish.com/lo-trinh, phong cách Kính của dự án.
+ * Lộ trình học — theo bước 7 của demo Apple Glass (kiểu aioenglish.com/lo-trinh, dựng
+ * bằng kính): hero chồng lệch tint Pine (cấp, % chặng đường, số bài/số từ/phút mỗi
+ * ngày), mục lục chương cạnh danh sách bài của chương đang chọn, thẻ kiểm tra lên cấp.
+ * Kế hoạch hôm nay nằm ở hero Trang Tiếng Anh, không lặp ở đây.
  *
- * Bốn khối: đầu trang có "Học tiếp"; thẻ tiến độ (cấp, % chặng đường, mốc kiểm
- * tra, số bài/số từ, số phút mỗi ngày, kiểm tra lên cấp); kế hoạch hôm nay; mục
- * lục chương cạnh danh sách bài của chương đang chọn.
+ * Số liệu: `GET /api/learning/path` (chapters, stats, percent, etaDays, test, pref).
+ * `pref = null` ⇒ chưa thiết lập: hero mời chọn cấp, KHÔNG hiện 0%. Ghi cấp / band /
+ * phút mỗi ngày bằng `PUT /api/learning/path` như cũ.
  */
 export default function PathView({ languageId }: { languageId: string }) {
   const { t } = useLanguage();
@@ -84,10 +93,41 @@ export default function PathView({ languageId }: { languageId: string }) {
     );
   }
   if (!view.available) {
-    return <p className="c-help">{t("This language has no grammar syllabus yet, so there is no path.", "Thứ tiếng này chưa có khung ngữ pháp nên chưa có lộ trình.")}</p>;
+    return <p className="ln-empty">{t("This language has no grammar syllabus yet, so there is no path.", "Thứ tiếng này chưa có khung ngữ pháp nên chưa có lộ trình.")}</p>;
   }
 
-  if (!view.pref) return <Setup onSave={save} saving={saving} />;
+  /* ── Chưa thiết lập: mời chọn cấp (không hiện 0%) ───────────────────── */
+  if (!view.pref) {
+    return (
+      <div className="ln">
+        <section className="ln-card ln-hero ln-stack" aria-labelledby="lnNone">
+          <div className="ln-herogrid">
+            <div>
+              <span className="ln-kick">
+                <span className="ln-dots" aria-hidden><b /><b /><b /><b /></span>
+                {t("Path not set up", "Chưa thiết lập lộ trình")}
+              </span>
+              <h1 className="ln-h1" id="lnNone">
+                {t("Pick a level for your own ", "Chọn cấp độ để có ")}<em>{t("path", "lộ trình")}</em>{t(".", " riêng.")}
+              </h1>
+              <p className="ln-lead">
+                {t(
+                  "The path runs from A1 to C1, chapter by chapter. Pick your level and Crucible works out the next lesson and your daily plan.",
+                  "Lộ trình đi từ A1 đến C1, chia theo chương ngữ pháp. Chọn cấp hiện tại, Crucible tính bài tiếp theo và kế hoạch mỗi ngày."
+                )}
+              </p>
+              <div className="ln-levels" style={{ marginTop: 22 }} aria-label={t("Levels", "Các cấp độ")}>
+                {PATH_LEVELS.map((lv) => <span key={lv} className="ln-lv">{lv}</span>)}
+              </div>
+            </div>
+            <div>
+              <PathSetup languageId={languageId} onSaved={() => void load()} />
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   const v: Ready = view;
   const pref = view.pref;
@@ -95,335 +135,224 @@ export default function PathView({ languageId }: { languageId: string }) {
   const current = chapter ?? v.next?.chapterIndex ?? 1;
   const ch = v.chapters.find((c) => c.index === current) ?? v.chapters[0];
   const chaptersDone = v.chapters.filter((c) => c.done === c.total).length;
-  const planDone = v.plan.filter((p) => p.done).length;
-  const firstUndone = v.plan.find((p) => !p.done)?.key;
   const levelEta = etaLabel(v.etaDays);
   const finalEta = etaLabel(v.finalEtaDays);
   const levelIdx = PATH_LEVELS.indexOf(v.level);
+  const base = `/learning/languages/${languageId}`;
+
+  const test = v.test;
+  const testNote = test.cooldownUntil
+    ? t(`Retake after ${new Date(test.cooldownUntil).toLocaleString()}.`, `Thi lại sau ${new Date(test.cooldownUntil).toLocaleString("vi-VN")}.`)
+    : test.lastScore !== null
+      ? t(`Last try: ${test.lastScore}/${TEST_SECTION_SIZE * 3}.`, `Lần gần nhất: ${test.lastScore}/${TEST_SECTION_SIZE * 3}.`)
+      : v.percent < 80
+        ? t(`Best taken after 80% of ${v.level} (now ${v.percent}%).`, `Nên làm khi xong 80% cấp ${v.level} (hiện ${v.percent}%).`)
+        : t("You are ready to try.", "Bạn đã sẵn sàng thử.");
 
   return (
-    <div className="space-y-6">
+    <div className="ln">
       {error && (
-        <div className="c-alert c-alert-error">
+        <div className="c-alert c-alert-error" style={{ marginBottom: 12 }}>
           <AlertCircle size={18} className="icon" />
           <p className="flex-1">{error}</p>
         </div>
       )}
 
-      {/* ── Đầu trang ─────────────────────────────────────────────────── */}
-      <div className="c-card c-elev-md p-6 flex flex-wrap items-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-[var(--color-accent-tint)] text-[var(--color-accent)] grid place-content-center flex-none">
-          <MapIcon size={22} />
-        </div>
-        <div className="flex-1 min-w-[200px] space-y-2">
-          <h1 className="c-h1">{t("Learning path", "Lộ trình học")}</h1>
-          <div className="flex flex-wrap gap-1.5">
-            <span className="c-chip c-chip-outline inline-flex items-center gap-1"><CircleDot size={12} />{t("At your level", "Theo đúng trình độ")}</span>
-            <span className="c-chip c-chip-outline inline-flex items-center gap-1"><CalendarCheck size={12} />{t("A plan every day", "Kế hoạch mỗi ngày")}</span>
-            <span className="c-chip c-chip-outline inline-flex items-center gap-1"><TrendingUp size={12} />{t("Level-up test", "Kiểm tra lên cấp")}</span>
+      {/* ── Hero: cấp, % chặng đường, ba số ───────────────────────────── */}
+      <section className="ln-card ln-hero ln-stack pine" style={{ padding: 32 }} aria-label={t(`Progress in ${v.level}`, `Tiến độ cấp ${v.level}`)}>
+        <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
+          <div className="ln-levels" aria-label={t("Levels", "Các cấp độ")}>
+            {PATH_LEVELS.map((lv, i) =>
+              i === levelIdx ? (
+                <span key={lv} className="ln-lv on" aria-current="true">{lv} · {t("Current", "Đang học")}</span>
+              ) : (
+                <button
+                  key={lv}
+                  type="button"
+                  disabled={saving}
+                  className={`ln-lv ${i < levelIdx ? "done" : ""}`}
+                  onClick={() => {
+                    if (window.confirm(t(`Switch the path to ${lv}?`, `Chuyển lộ trình sang cấp ${lv}?`))) void save({ level: lv });
+                  }}
+                >
+                  {i < levelIdx && <Check aria-hidden />}
+                  {lv}
+                </button>
+              )
+            )}
           </div>
-        </div>
-        <Link href={nextHref} className="c-btn c-btn-primary c-btn-lg">
-          {v.next ? t("Continue", "Học tiếp") : t("Take the test", "Làm bài kiểm tra")}
-          <ArrowRight size={18} />
-        </Link>
-      </div>
-
-      {/* ── Tiến độ ───────────────────────────────────────────────────── */}
-      <div className="c-card p-6 space-y-5">
-        <div className="flex flex-wrap items-center gap-2">
-          {PATH_LEVELS.map((lv, i) => (
-            <span
-              key={lv}
-              className={`c-chip inline-flex items-center gap-1 ${i === levelIdx ? "c-chip-solid" : "c-chip-outline"}`}
-            >
-              {lv}
-              {i < levelIdx && <Check size={12} />}
-              {i === levelIdx && ` · ${t("current", "Đang học")}`}
-            </span>
-          ))}
-          <select
-            value={v.level}
-            disabled={saving}
-            onChange={(e) => {
-              if (window.confirm(t(`Switch the path to ${e.target.value}?`, `Chuyển lộ trình sang cấp ${e.target.value}?`))) {
-                void save({ level: e.target.value });
-              }
-            }}
-            className="c-input w-auto ml-auto"
-            aria-label={t("Change level", "Đổi cấp")}
-          >
-            {PATH_LEVELS.map((lv) => (
-              <option key={lv} value={lv}>{t(`Level ${lv}`, `Cấp ${lv}`)}</option>
-            ))}
-          </select>
+          <Link href={nextHref} className="ln-btn pine sm">
+            {v.next ? t("Continue", "Học tiếp") : t("Take the test", "Làm bài kiểm tra")}
+            <ArrowRight aria-hidden />
+          </Link>
         </div>
 
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <span className="c-display tabular-nums">{v.percent}%</span>
-          <span className="c-help">
-            {t(`of the way through ${v.level} (≈ IELTS ${v.levelBand})`, `chặng đường hết ${v.level} (≈ IELTS ${v.levelBand})`)}
-          </span>
-        </div>
-
-        <div className="relative pt-5">
-          <div className="c-progress">
-            <span style={{ width: `${v.percent}%` }} />
-          </div>
-          {/* Mốc gợi ý làm bài kiểm tra lên cấp. */}
-          <div className="absolute top-0 bottom-0 flex flex-col items-center" style={{ left: "80%" }}>
-            <span className="c-stat-label whitespace-nowrap -translate-x-1/2">{t("Level-up test", "Kiểm tra lên cấp")}</span>
-            <span className="w-px flex-1 bg-[var(--color-text-faint)] -translate-x-1/2" />
+        <div className="ln-prog">
+          <div className="ln-big">{v.percent}%</div>
+          <div>
+            <p className="l">{t(`of the way through ${v.level} (≈ IELTS ${v.levelBand})`, `chặng đường hết cấp ${v.level} (≈ IELTS ${v.levelBand})`)}</p>
+            <div className="ln-bar pine" role="progressbar" aria-valuenow={v.percent} aria-valuemin={0} aria-valuemax={100} aria-label={t(`Progress in ${v.level}`, `Tiến độ cấp ${v.level}`)}>
+              <i style={{ width: `${v.percent}%` }} />
+            </div>
+            <p className="tn">{t(`Take the level-up test once you pass 80% of ${v.level}.`, `Làm bài kiểm tra lên cấp khi xong 80% cấp ${v.level}.`)}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-[var(--color-surface-2)] p-4">
-            <p className="c-stat-label">{t("Lessons done", "Bài đã học")}</p>
-            <p className="c-h3 tabular-nums">
-              {v.stats.lessonsDone}<span className="text-[var(--color-text-faint)]"> / {v.stats.lessonsTotal}</span>
-            </p>
+        <div className="ln-stats">
+          <div className="ln-stat">
+            <span>{t("Lessons done", "Bài đã học")}</span>
+            <b>{v.stats.lessonsDone} / {v.stats.lessonsTotal}</b>
           </div>
-          <div className="rounded-2xl bg-[var(--color-surface-2)] p-4">
-            <p className="c-stat-label">{t("Words learned", "Từ đã học")}</p>
+          <div className="ln-stat">
+            <span>{t("Words learned", "Từ đã học")}</span>
             {v.stats.wordsTotal ? (
-              <p className="c-h3 tabular-nums">
-                {v.stats.wordsLearned}<span className="text-[var(--color-text-faint)]"> / {v.stats.wordsTotal}</span>
-              </p>
+              <b>{v.stats.wordsLearned} / {v.stats.wordsTotal}</b>
             ) : (
-              <Link href={`/learning/languages/${languageId}/vocabulary`} className="c-help underline">
+              <Link href={`${base}/vocabulary`} className="ln-stretch" style={{ display: "block", fontWeight: 800, textDecoration: "underline", marginTop: 4 }}>
                 {t(`Start the ${v.level} vocabulary course`, `Mở giáo trình từ vựng ${v.level}`)}
               </Link>
             )}
           </div>
-        </div>
-
-        <div className="rounded-2xl bg-[var(--color-surface-2)] p-4 space-y-3">
-          <div className="flex items-start gap-3">
-            <Target size={18} className="flex-none mt-0.5 text-[var(--color-accent)]" />
-            <div className="flex-1 min-w-0">
-              <p className="font-medium">{t(`${pref.minutesPerDay} minutes a day`, `${pref.minutesPerDay} phút mỗi ngày`)}</p>
-              <p className="c-help">
-                {t(
-                  `Finishing ${v.level}: ${levelEta.en}. Goal IELTS ${pref.targetBand} (${v.targetLevel}): ${finalEta.en}.`,
-                  `Hết ${v.level}: ${levelEta.vi}. Đích IELTS ${pref.targetBand} (${v.targetLevel}): ${finalEta.vi}.`
-                )}
-              </p>
-            </div>
-            <button onClick={() => setEditing((e) => !e)} className="c-btn c-btn-secondary c-btn-sm flex-none">
-              <Pencil size={14} />
+          <div className="ln-stat" style={{ position: "relative" }}>
+            <span>{t("Every day", "Mỗi ngày")}</span>
+            <b>{t(`${pref.minutesPerDay} min`, `${pref.minutesPerDay} phút`)}</b>
+            <span>
+              {t(`${levelEta.en} to finish ${v.level}`, `${levelEta.vi} tới hết ${v.level}`)}
+              {v.targetLevel !== v.level && <> · {t(`IELTS ${pref.targetBand}: ${finalEta.en}`, `đích IELTS ${pref.targetBand}: ${finalEta.vi}`)}</>}
+            </span>
+            <button
+              type="button"
+              className="ln-opt"
+              style={{ position: "absolute", top: 12, right: 12, height: 30 }}
+              aria-expanded={editing}
+              onClick={() => setEditing((e) => !e)}
+            >
+              <Pencil style={{ width: 14, height: 14, marginRight: 6 }} aria-hidden />
               {t("Edit", "Sửa")}
             </button>
           </div>
-          {editing && (
-            <div className="flex flex-wrap gap-4 pt-1">
-              <div className="space-y-1.5">
-                <p className="c-stat-label">{t("Minutes a day", "Phút mỗi ngày")}</p>
-                <div className="c-seg w-fit">
-                  {MINUTES.map((m) => (
-                    <button key={m} disabled={saving} onClick={() => void save({ minutesPerDay: m })} className={`c-seg-opt ${pref.minutesPerDay === m ? "active" : ""}`}>
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <p className="c-stat-label">{t("Target band", "Band mục tiêu")}</p>
-                <select value={pref.targetBand} disabled={saving} onChange={(e) => void save({ targetBand: e.target.value })} className="c-input w-auto">
-                  {BANDS.map((b) => <option key={b} value={b}>IELTS {b}</option>)}
-                </select>
+        </div>
+
+        {editing && (
+          <div className="ln-edit">
+            <div>
+              <b>{t("Minutes a day", "Phút mỗi ngày")}</b>
+              <div className="opts">
+                {PATH_MINUTES.map((m) => (
+                  <button key={m} type="button" disabled={saving} aria-pressed={pref.minutesPerDay === m} onClick={() => void save({ minutesPerDay: m })} className={`ln-opt ${pref.minutesPerDay === m ? "on" : ""}`}>
+                    {m}
+                  </button>
+                ))}
               </div>
             </div>
-          )}
-          <p className="c-help text-[12px]">
-            {t(
-              "Estimate from the lessons left, assuming ~60% of your daily time goes to the path.",
-              "Ước lượng từ số bài còn lại, giả định ~60% thời gian mỗi ngày dành cho lộ trình."
-            )}
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-[var(--color-surface-2)] p-4 flex items-center gap-3 flex-wrap">
-          <GraduationCap size={18} className="flex-none text-[var(--color-accent)]" />
-          <div className="flex-1 min-w-[180px]">
-            <p className="font-medium">{t("Level-up test", "Bài kiểm tra lên cấp")}</p>
-            <p className="c-help">
-              {v.test.cooldownUntil
-                ? t(`Retake after ${new Date(v.test.cooldownUntil).toLocaleString()}`, `Thi lại sau ${new Date(v.test.cooldownUntil).toLocaleString("vi-VN")}`)
-                : v.test.lastScore !== null
-                  ? t(`Last try: ${v.test.lastScore}/36`, `Lần gần nhất: ${v.test.lastScore}/36`)
-                  : v.percent < 80
-                    ? t(`Best taken after 80% of the path (now ${v.percent}%)`, `Nên làm khi xong 80% lộ trình (hiện ${v.percent}%)`)
-                    : t("You are ready to try.", "Bạn đã sẵn sàng thử.")}
+            <div>
+              <b>{t("IELTS target", "Mục tiêu IELTS")}</b>
+              <div className="opts">
+                {PATH_BANDS.map((b) => (
+                  <button key={b} type="button" disabled={saving} aria-pressed={pref.targetBand === b} onClick={() => void save({ targetBand: b })} className={`ln-opt ${pref.targetBand === b ? "on" : ""}`}>
+                    {b}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="ln-empty">
+              {t(
+                "Estimate from the lessons left, assuming about 60% of your daily time goes to the path.",
+                "Ước lượng từ số bài còn lại, giả định khoảng 60% thời gian mỗi ngày dành cho lộ trình."
+              )}
             </p>
           </div>
-          <Link href={`/learning/languages/${languageId}/path/test`} className="c-btn c-btn-secondary">
-            {v.test.openTestId ? t("Resume", "Làm tiếp") : t("Take it", "Làm bài")}
-            <ArrowRight size={16} />
-          </Link>
-        </div>
-      </div>
-
-      {/* ── Kế hoạch hôm nay ─────────────────────────────────────────── */}
-      <div className="c-card p-6 space-y-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="c-h3">{t("Today's plan", "Kế hoạch hôm nay")}</h3>
-          <span className="c-stat-label tabular-nums">
-            {planDone}/{v.plan.length} · {t(`${v.plan.reduce((s, p) => s + p.minutes, 0)} min`, `${v.plan.reduce((s, p) => s + p.minutes, 0)} phút`)}
-          </span>
-        </div>
-        <ul className="space-y-1.5">
-          {v.plan.map((p) => {
-            const href = p.lesson ? lessonHref(languageId, p.lesson.kind, p.lesson.pointId) : extraHref(languageId, p.kind as ExtraKind);
-            const label = KIND_LABEL[p.kind as LessonKind | ExtraKind];
-            const sub = p.lesson ? p.lesson.pointTitle : t(...EXTRA_NOTE[p.kind as ExtraKind]);
-            const isNext = p.key === firstUndone;
-            return (
-              <li key={p.key}>
-                <Link
-                  href={href}
-                  className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition-colors text-[var(--color-text)] hover:no-underline ${
-                    isNext ? "bg-[var(--glass-on)] shadow-[0_0_0_1px_var(--glass-hair)]" : "hover:bg-[var(--color-surface-2)]"
-                  }`}
-                >
-                  <span className={`w-7 h-7 rounded-full grid place-content-center flex-none ${
-                    p.done ? "bg-[var(--color-success-tint)] text-[var(--color-success)]" : isNext ? "bg-[var(--color-primary)] text-[var(--color-on-primary)]" : "bg-[var(--color-surface-2)] text-[var(--color-text-faint)]"
-                  }`}>
-                    {p.done ? <Check size={14} /> : <Play size={12} />}
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span className="c-stat-label block">{t(label[0], label[1])}</span>
-                    <span className={`block truncate ${p.done ? "text-[var(--color-text-muted)]" : "font-medium"}`}>{sub}</span>
-                  </span>
-                  {isNext && <span className="c-chip c-chip-outline flex-none">{t("Next", "Tiếp theo")}</span>}
-                  <span className="c-stat-label tabular-nums flex-none">~{p.minutes}′</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+        )}
+      </section>
 
       {/* ── Mục lục + chương ─────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,360px)_1fr] gap-6 items-start">
-        {/* Thẻ làm khung, chỉ danh sách bên trong cuộn (xem AGENTS.md). */}
-        <div className="c-card p-5 flex flex-col gap-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-6rem)]">
-          <div className="flex items-baseline justify-between gap-3 flex-none">
-            <h3 className="c-h3">{t(`${v.level} contents`, `Mục lục ${v.level}`)}</h3>
-            <span className="c-stat-label tabular-nums">{t(`${chaptersDone}/${v.chapters.length} done`, `Xong ${chaptersDone}/${v.chapters.length} chương`)}</span>
-          </div>
-          <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto -mx-2 px-2 space-y-1.5 max-h-[50vh] overflow-y-auto lg:max-h-none">
+      <div className="ln-pgrid">
+        <div className="ln-card ln-toc">
+          <p className="tcap">{t(`${v.level} contents · ${chaptersDone}/${v.chapters.length} chapters done`, `Mục lục ${v.level} · xong ${chaptersDone}/${v.chapters.length} chương`)}</p>
+          <div className="ln-toclist">
             {v.chapters.map((c) => {
               const active = c.index === ch.index;
               const full = c.done === c.total;
               return (
-                <button
-                  key={c.id}
-                  onClick={() => setChapter(c.index)}
-                  className={`w-full text-left rounded-2xl px-4 py-3 transition-colors text-[var(--color-text)] ${
-                    active ? "bg-[var(--glass-on)] shadow-[0_0_0_1px_var(--glass-hair)]" : "hover:bg-[var(--color-surface-2)]"
-                  }`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="c-stat-label">{t(`Chapter ${c.index}`, `Chương ${c.index}`)}</span>
-                    <span className={`c-stat-label tabular-nums ${full ? "text-[var(--color-success)]" : ""}`}>{c.done}/{c.total}</span>
-                  </span>
-                  <span className="block font-medium leading-snug">{c.title}</span>
+                <button key={c.id} type="button" className={active ? "on" : full ? "ok" : ""} aria-current={active ? "true" : undefined} onClick={() => setChapter(c.index)}>
+                  <span className="n">{c.index}</span>
+                  {c.title}
+                  <span className="f">{c.done}/{c.total}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="c-card p-6 space-y-4">
-          <div>
-            <p className="c-stat-label">{t(`Chapter ${ch.index} of ${v.chapters.length}`, `Chương ${ch.index}/${v.chapters.length}`)}</p>
-            <h3 className="c-h2">{ch.title}</h3>
-            <p className="c-help tabular-nums">{t(`${ch.done}/${ch.total} lessons done`, `${ch.done}/${ch.total} bài đã học`)}</p>
+        <div className="ln-card">
+          <div className="ln-chhd">
+            <div>
+              <p>{t(`Chapter ${ch.index} / ${v.chapters.length}`, `Chương ${ch.index} / ${v.chapters.length}`)}</p>
+              <h3>{ch.title}</h3>
+            </div>
+            <span className="ln-tag">{t(`${ch.done}/${ch.total} lessons done`, `${ch.done}/${ch.total} bài đã học`)}</span>
           </div>
-          <ul className="space-y-1.5">
+          <ul className="ln-lessons">
             {ch.lessons.map((l) => {
               const isNext = v.next?.key === l.key;
               const label = KIND_LABEL[l.kind];
+              const { icon: Icon, tile } = KIND_TILE[l.kind];
+              const href = lessonHref(languageId, l.kind, l.pointId);
               return (
-                <li key={l.key}>
-                  <Link
-                    href={lessonHref(languageId, l.kind, l.pointId)}
-                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 transition-colors text-[var(--color-text)] hover:no-underline ${
-                      isNext ? "bg-[var(--glass-on)] shadow-[0_0_0_1px_var(--glass-hair)]" : "hover:bg-[var(--color-surface-2)]"
-                    }`}
-                  >
-                    <span className={`w-7 h-7 rounded-full grid place-content-center flex-none ${
-                      l.done ? "bg-[var(--color-success-tint)] text-[var(--color-success)]" : isNext ? "bg-[var(--color-primary)] text-[var(--color-on-primary)]" : "bg-[var(--color-surface-2)] text-[var(--color-text-faint)]"
-                    }`}>
-                      {l.done ? <Check size={14} /> : <Play size={12} />}
+                <li key={l.key} className={`ln-lesson ${isNext ? "cur" : ""}`}>
+                  {l.done ? (
+                    <span className="ln-chk ok" aria-hidden><Check /></span>
+                  ) : isNext ? (
+                    <span className="ln-chk go" aria-hidden><Play /></span>
+                  ) : (
+                    <span className="ln-chk no" aria-hidden />
+                  )}
+                  <span className={`ln-tile sm ${tile}`} aria-hidden><Icon /></span>
+                  <div>
+                    <p className="k">{t(label[0], label[1])}{isNext ? ` · ${t("up next", "tiếp theo")}` : ""}</p>
+                    <Link href={href} className="ln-stretch ttl">{l.pointTitle}</Link>
+                  </div>
+                  {isNext ? (
+                    <Link href={href} className="ln-btn wine sm" style={{ marginLeft: "auto" }}>{t("Start", "Học")}</Link>
+                  ) : (
+                    <span className="min">
+                      {!l.done && l.total > 0 && l.cleared > 0
+                        ? `${l.cleared}/${l.total}`
+                        : t(`${LESSON_MINUTES[l.kind]} min`, `${LESSON_MINUTES[l.kind]} phút`)}
                     </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="c-stat-label block">{t(label[0], label[1])}</span>
-                      <span className={`block ${l.done ? "text-[var(--color-text-muted)]" : "font-medium"}`}>{l.pointTitle}</span>
-                    </span>
-                    {isNext ? (
-                      <span className="c-chip c-chip-outline flex-none">{t("Next", "Tiếp theo")}</span>
-                    ) : !l.done && l.total > 0 && l.cleared > 0 ? (
-                      <span className="c-stat-label tabular-nums flex-none">{l.cleared}/{l.total}</span>
-                    ) : null}
-                  </Link>
+                  )}
                 </li>
               );
             })}
           </ul>
         </div>
       </div>
-    </div>
-  );
-}
 
-/** Lần đầu mở: hỏi ba thứ, không bắt làm bài xếp lớp. */
-function Setup({ onSave, saving }: { onSave: (p: { level: string; targetBand: string; minutesPerDay: number }) => void; saving: boolean }) {
-  const { t } = useLanguage();
-  const [level, setLevel] = useState("B1");
-  const [band, setBand] = useState("6.5");
-  const [minutes, setMinutes] = useState(45);
-  return (
-    <div className="c-card c-elev-md p-6 space-y-5 max-w-2xl">
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-[var(--color-accent-tint)] text-[var(--color-accent)] grid place-content-center">
-          <MapIcon size={22} />
+      {/* ── Kiểm tra lên cấp ─────────────────────────────────────────── */}
+      <section className="ln-sec">
+        <div className="ln-card ln-stack ln-test">
+          <span className="ln-ico" style={{ width: 56, height: 56, borderRadius: 16, color: "var(--lw)" }}>
+            <GraduationCap style={{ width: 28, height: 28 }} aria-hidden />
+          </span>
+          <div className="tx">
+            <h3>
+              {v.nextLevel
+                ? t(`Level-up test ${v.level} → ${v.nextLevel}`, `Bài kiểm tra lên cấp ${v.level} → ${v.nextLevel}`)
+                : t("Level-up test", "Bài kiểm tra lên cấp")}
+            </h3>
+            <p>
+              {t(
+                `${TEST_SECTION_SIZE * 3} questions · ${TEST_MINUTES} minutes · pass with ${TEST_PASS_TOTAL}/${TEST_SECTION_SIZE * 3} and at least ${TEST_PASS_SECTION}/${TEST_SECTION_SIZE} in each part.`,
+                `${TEST_SECTION_SIZE * 3} câu · ${TEST_MINUTES} phút · đạt khi ${TEST_PASS_TOTAL}/${TEST_SECTION_SIZE * 3} và mỗi phần ít nhất ${TEST_PASS_SECTION}/${TEST_SECTION_SIZE}.`
+              )}{" "}
+              {testNote}
+            </p>
+          </div>
+          <Link href={`${base}/path/test`} className="ln-btn ghost">
+            {test.openTestId ? t("Resume", "Làm tiếp") : t("Take it", "Làm bài")}
+          </Link>
         </div>
-        <div>
-          <h2 className="c-h2">{t("Set up your path", "Thiết lập lộ trình")}</h2>
-          <p className="c-help">{t("Three questions. You can change any of them later.", "Ba câu hỏi. Đổi lại lúc nào cũng được.")}</p>
-        </div>
-      </div>
-      <div className="space-y-2">
-        <p className="c-stat-label">{t("Your level now", "Trình độ hiện tại")}</p>
-        <div className="c-seg w-fit flex-wrap">
-          {PATH_LEVELS.map((lv) => (
-            <button key={lv} onClick={() => setLevel(lv)} className={`c-seg-opt ${level === lv ? "active" : ""}`}>{lv}</button>
-          ))}
-        </div>
-        <p className="c-help">{t("A2 ≈ IELTS 3.0–3.5 · B1 ≈ 4.0–5.0 · B2 ≈ 5.5–6.5 · C1 ≈ 7.0+", "A2 ≈ IELTS 3.0–3.5 · B1 ≈ 4.0–5.0 · B2 ≈ 5.5–6.5 · C1 ≈ 7.0+")}</p>
-      </div>
-      <div className="space-y-2">
-        <p className="c-stat-label">{t("Target band", "Band mục tiêu")}</p>
-        <select value={band} onChange={(e) => setBand(e.target.value)} className="c-input w-auto">
-          {BANDS.map((b) => <option key={b} value={b}>IELTS {b}</option>)}
-        </select>
-      </div>
-      <div className="space-y-2">
-        <p className="c-stat-label">{t("Minutes a day", "Mỗi ngày học bao lâu")}</p>
-        <div className="c-seg w-fit">
-          {MINUTES.map((m) => (
-            <button key={m} onClick={() => setMinutes(m)} className={`c-seg-opt ${minutes === m ? "active" : ""}`}>
-              {m === 60 ? t("1 hour", "1 giờ") : m === 90 ? t("1.5 hours", "1,5 giờ") : t(`${m} min`, `${m} phút`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <button disabled={saving} onClick={() => onSave({ level, targetBand: band, minutesPerDay: minutes })} className="c-btn c-btn-primary c-btn-lg">
-        {saving ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}
-        {t("Start the path", "Bắt đầu lộ trình")}
-      </button>
+      </section>
     </div>
   );
 }

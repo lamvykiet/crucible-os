@@ -19,7 +19,7 @@ export default function LevelTestPage({
       id={id}
       title={["Level-up test", "Kiểm tra lên cấp"]}
       backHref={`/learning/languages/${id}/path`}
-      backLabel={["Back to the path", "Về lộ trình"]}
+      parent={["Path", "Lộ trình"]}
     >
       {(lang) => <LevelTest languageId={lang.id} level={level} />}
     </LanguagePage>

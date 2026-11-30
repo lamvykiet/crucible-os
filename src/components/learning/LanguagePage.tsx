@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { LangCrumb } from "@/components/learning/english/LangCrumb";
 
 export interface LanguageInfo {
   id: string;
@@ -20,15 +20,20 @@ export default function LanguagePage({
   id,
   title,
   backHref,
-  backLabel,
+  parent,
+  here,
   wide = false,
   children,
 }: {
   id: string;
   /** Null = trang tự đặt tiêu đề trong phần thân (Lộ trình đặt trong thẻ đầu trang). */
   title: [string, string] | null;
+  /** Trang cha (không phải trang ngôn ngữ) — Lộ trình cho bài/bài kiểm tra trong lộ trình. */
   backHref?: string;
-  backLabel?: [string, string];
+  /** Tên trang cha trên viên đường dẫn: "Tiếng Anh › Lộ trình › Gõ câu". */
+  parent?: [string, string];
+  /** Tên trang hiện tại trên viên đường dẫn khi `title` null. */
+  here?: [string, string];
   wide?: boolean;
   children: (lang: LanguageInfo) => ReactNode;
 }) {
@@ -51,14 +56,22 @@ export default function LanguagePage({
     return () => controller.abort();
   }, [id]);
 
-  const back = backLabel ?? ["Back to language", "Về trang ngôn ngữ"];
-
+  const cur = title ?? here;
   return (
     <div className={`${wide ? "max-w-7xl" : "max-w-5xl"} mx-auto pb-24 space-y-6`}>
-      <Link href={backHref ?? `/learning/languages/${id}`} className="c-btn c-btn-tertiary c-btn-sm -ml-3">
-        <ArrowLeft size={16} />
-        {t(back[0], back[1])}
-      </Link>
+      <div className="ln-top">
+        {lang ? (
+          <LangCrumb
+            items={[
+              { label: lang.name, href: `/learning/languages/${id}` },
+              ...(parent && backHref ? [{ label: t(parent[0], parent[1]), href: backHref }] : []),
+              ...(cur ? [{ label: t(cur[0], cur[1]) }] : []),
+            ]}
+          />
+        ) : (
+          <span className="ln-crumb" aria-hidden>…</span>
+        )}
+      </div>
       {title && <h1 className="c-h1">{t(title[0], title[1])}</h1>}
       {!loaded ? (
         <div className="flex items-center gap-2 c-help">

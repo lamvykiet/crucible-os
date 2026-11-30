@@ -23,7 +23,7 @@ function Inner({ id }: { id: string }) {
       id={id}
       title={kind === "translate" ? ["Translation", "Dịch câu"] : ["Sentence typing", "Gõ câu"]}
       backHref={`/learning/languages/${id}/path`}
-      backLabel={["Back to the path", "Về lộ trình"]}
+      parent={["Path", "Lộ trình"]}
     >
       {(lang) => <PathLesson key={`${point}:${kind}`} languageId={lang.id} langCode={lang.code} pointId={point} kind={kind} />}
     </LanguagePage>
