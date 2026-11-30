@@ -68,7 +68,7 @@ số thì hiện trạng thái trống.
 | GĐ | Việc | Trạng thái |
 |---|---|---|
 | P1 | Nền tảng: token màu/kính/nền mesh sáng-tối trong `globals.css` (tên demo + alias cho tên cũ), font (Cormorant 600 nghiêng + hệ thống; Lexend/Nunito chỉ khu ngôn ngữ, nạp ở P4), `.c-solid`, `.c-serif`, `.c-gl`, `.c-thick`, `.c-tile`, bộ máy lò xo `src/lib/spring.ts`, màu biểu đồ, cập nhật `AGENTS.md` + `docs/huong-thiet-ke-2026.md` + `docs/bieu-do.md` | **xong** (30/11) |
-| P2 | Vỏ: Sidebar, TopBar, ⌘K, tab bar + nút + điện thoại, thẻ ngữ cảnh (số thật), menu avatar; bỏ QuickDock khỏi khung | chờ |
+| P2 | Vỏ: Sidebar, TopBar, ⌘K, tab bar + nút + điện thoại, thẻ ngữ cảnh (số thật), menu avatar; bỏ QuickDock khỏi khung | **xong** (30/11) |
 | P3 | Tổng quan (bento) + Tài chính | chờ |
 | P4 | Học tập + khu ngôn ngữ (phối hợp luồng hoc-tieng: tính năng/API là của họ) | chờ |
 | P5 | Thói quen (gộp) + Sức khoẻ | chờ |

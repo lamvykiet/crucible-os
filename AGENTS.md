@@ -48,7 +48,7 @@ là thứ duy nhất cả năm phiên cùng đọc. Trước khi sửa bất c�
 | Video | `api/video/{fetch,queue,resolve}` (trình duyệt), `api/video/{upload,pending}` (Shortcut iOS) và `api/video/share/*` + trang `src/app/video-share/` (Shortcut ở nút Chia sẻ); logic chung ở `src/lib/{videoQueue,videoShare}.ts` |
 | Thói quen | `src/app/habits/`, `src/components/habits/`, `api/habits/`, `src/lib/habits.ts` |
 | Sức khoẻ | `src/app/health/`, `src/components/health/`, `api/health/`, `src/lib/{health,healthServer,healthImport,exercises}.ts` |
-| Vỏ giao diện | `MainLayoutWrapper`, `Sidebar`, `TopBar`, `MobileTopBar`, `ModuleTabs`, `QuickActions` + `QuickDock`, `Scene` (`SceneHero`, `PageActions`), `GlassIcon`, `src/app/globals.css` |
+| Vỏ giao diện | `MainLayoutWrapper`, `Sidebar`, `TopBar`, `MobileTopBar`, `ModuleTabs`, `QuickActions` + `QuickMenu`, `TabBar`, `CommandPalette`, `ContextCard`, `SidebarState`, `ShellUi`, `Scene` (`SceneHero`, `PageActions`), `GlassIcon`, `src/app/globals.css` |
 
 ## Đổi cái này thì kéo theo cái kia
 
@@ -135,7 +135,7 @@ CHÉP NGUYÊN từ demo (`--label`, `--acc`, `--cg-*`, `--g-*`…); tên cũ (`-
   **Tương phản cao** (`prefers-contrast: more`): `--sep`, `--label2` đậm hơn.
 
 **Kính đặt lớp mờ ở `::before`, không trên chính phần tử** (thẻ trong `.c-main`,
-`.c-card`, `.c-glass`, `.c-side`, `.c-ftabs`, `.c-round`, `.c-dock`, `.c-mtopbar`). Giống `transform`,
+`.c-card`, `.c-glass`, `.c-sb`, `.c-ftabs`, `.c-gl`, `.c-thick`, `.c-top`, `.c-mtop`). Giống `transform`,
 `backdrop-filter` biến phần tử thành KHỐI CHỨA của `position: fixed` — modal
 render bên trong sẽ co vào nó. Đừng gắn `backdrop-filter` thẳng lên thẻ hay tấm
 modal.
@@ -147,7 +147,7 @@ cột mục lục Ngữ pháp). Cần cuộn thì thẻ làm khung `flex flex-co
 cuộn bọc trong một `div` con `flex-1 min-h-0 overflow-y-auto`.
 
 **`.c-main` KHÔNG được có `z-index`.** Tạo stacking context là mọi modal `z-50`
-bên trong rơi xuống DƯỚI sidebar `z-45` và dock `z-32`. `position: relative` +
+bên trong rơi xuống DƯỚI sidebar `z-45` và tab bar `z-45`. `position: relative` +
 đứng sau trong DOM là đủ. Cũng đừng gắn `position: relative` lên phần tử
 `absolute/fixed/sticky` để "cho đủ bộ" — quy tắc thẻ kính đã loại chúng ra.
 
@@ -198,45 +198,66 @@ lần cuối. Đừng bỏ hai thứ đó.
 **Sáng là mặc định, không theo hệ điều hành.** Bảng sáng nằm thẳng trên
 `:root`; bảng tối chỉ áp khi người dùng bấm nút (`[data-theme="dark"]`).
 
-**Vỏ giao diện** (`MainLayoutWrapper` — quyết định 17/11/2026):
-- **`Sidebar` nổi** (từ 768px): rail 64px bo tròn, cách mép 24px, chỉ cao bằng nội
-  dung. Rê chuột nhanh → tooltip; DỪNG ~300ms → bung 248px ĐÈ lên nội dung; nút
-  ghim giữ mở và đẩy nội dung (`.c-shell:has(.c-side.pinned)`, nhớ trong
-  localStorage `crucible.sidebar.pinned`). Ô tìm trang ở đầu. **Tab con là CÂY ngay
-  dưới function** (đọc `tabs` của `modules.tsx`, URL = `tab.href` y như
-  `ModuleTabs`, `isTabActive` cho tab đang chọn — viên Pine `--btn`): function đang
-  mở tự bung, mỗi lúc chỉ bung MỘT, bấm lại function đang bung thì thu cây. Rail
-  thu gọn không hiện cây. `Sidebar` đọc `useSearchParams()` nên bọc `<Suspense>` ở
-  `MainLayoutWrapper`. Số hoá đơn chờ duyệt (`/api/drive/pending-count`) là badge
-  trên hàng Tài chính, bấm badge mở `ReviewQueueModal`; không còn dòng cây "Chờ
-  duyệt". Bung bằng `width` và `overflow: hidden` Ở TỪNG HÀNG chứ không ở
-  `<aside>`, để bóng của `::before` không bị cắt.
-- **`TopBar`** (máy tính): ngữ cảnh trái, ô "Hỏi Crucible…" giữa (chỉ là ô nhập —
-  dự án chưa có trợ lý chung), nút sáng/tối + chuông phải. **`MobileTopBar`**
-  (điện thoại): logo ▾ chọn function (+ đổi ngôn ngữ), chuông, sáng/tối, Cài đặt —
-  đường DUY NHẤT tới `/settings` trên điện thoại, đừng gỡ.
-- **`ModuleTabs`** = dải tab con ở ĐẦU nội dung + khe `.c-facts` bên phải cho nút
-  hành động của trang (`<PageActions>`, `Scene.tsx`). **Trên máy tính dải tab đang
-  ẨN** (cờ `SHOW_TOP_TABS = false` trong `ModuleTabs.tsx`, chủ dự án 17/11/2026 —
-  tab con đã ở cây sidebar; đặt `true` để hiện lại); khe `.c-facts` vẫn hiện, căn
-  phải, và cả dải ẩn nếu trang không có nút. **Điện thoại (< 768px) vẫn giữ dải
-  tab cuộn ngang** (kính, chỉ tab chọn hiện chữ) vì không có sidebar — bỏ nó là
-  hết đường chuyển tab con. Đừng viết lại dải tab trong từng trang. Dock đáy đã có
-  "Quét hoá đơn"/"Thêm chi/thu", nên Tổng quan, Chi tiêu, Thu nhập của Tài chính
-  KHÔNG đặt lại các nút đó ở `PageActions`; trang không có dock thì giữ nút riêng.
-- **`QuickDock`** (thay quyết định "không dock đáy" 23/10/2026): dock kính giữa
-  đáy, nút "+" mở menu ghi nhanh (popover có keycap trên máy tính, sheet từ đáy
-  trên điện thoại). Điện thoại: dock thu gọn, TỰ ẨN khi lướt xuống. Hành động nối
-  vào modal THẬT qua `QuickActionsProvider` (`TransactionModal` Expense/Income,
-  `ScanInvoiceModal`, `ReviewQueueModal`) render bằng portal vào `<body>` — dock và
-  menu có `transform` nên modal nằm trong chúng sẽ co lại. Ghi xong thì
-  `<main key={version}>` dựng lại trang để tải số mới. Keycap ⌘N/⌘I/⌘U/⌘H/⌘M chỉ là
-  NHÃN (đụng phím trình duyệt); gõ chữ cái khi menu đang mở thì chạy hàng đó. Khác
-  `MobileNav` cũ, dock KHÔNG phải "thanh năm mục điều hướng": đổi function ở
-  logo ▾ (điện thoại) / sidebar (máy tính).
-- Nhịp dọc: `.c-top` (đệm 40) → `.c-fbar` → `.c-scene` (phần tóm tắt, ẩn khi
-  rỗng) → `.c-main`; cột trái chừa 120px (rail 24 + 64 + 32), ghim mở 304px.
-  `.c-shell::before` là nền cố định — `<body>` PHẢI trong suốt.
+**Vỏ giao diện** (`MainLayoutWrapper` — Apple Glass P2, 30/11/2026; nguồn demo `.sb`,
+`.tool`, `.tbar`, `.cpanel`):
+- **`Sidebar` kính nổi** (từ 768px, `.c-sb`): cách mép 12px, cao `100vh − 24px`, bo 28,
+  264px mở ⇄ 76px thu. Nút chevron tròn NGOÀI mép phải thu/mở bằng MỘT lò xo
+  (`SidebarState.tsx`: ghi `--pc` tiến độ + `--lo` độ rõ nhãn lên `.c-shell`, không
+  setState mỗi khung; `padding-left` của khung nội dung = `108px + 188px·--pc` nên trang
+  dịch lề theo). Nhớ trong localStorage `crucible.sidebar.open`; lần đầu: mở nếu ≥ 1100px.
+  Đã bỏ rê-để-bung và ghim. Trên xuống: logo · ô Tìm kiếm (⌘K) · nhóm "Không gian" = các
+  function từ `modules.tsx` · thẻ ngữ cảnh · hàng người dùng (menu: Cài đặt, ngôn ngữ,
+  Đăng xuất qua `supabase.auth.signOut`). **Tab con là CÂY** dưới function (URL =
+  `tab.href`, `isTabActive`; function đang mở tự bung, ⌄ ở mép phải hàng thu/bung — mỗi
+  lúc một cây; lò xo riêng từng nhóm ghi `--tx`, chiều cao `--n·32px·--tx·--tf`). Khi thu:
+  icon đứng yên, tooltip viên tối `--tip-bg`, rê function có tab con → menu nổi liệt kê tab
+  con (tooltip/menu nổi là `position: fixed`, toạ độ từ `getBoundingClientRect`). `Sidebar`
+  đọc `useSearchParams()` nên bọc `<Suspense>`. Hàng thấp (≤ 860px): hàng 40px, ẩn dòng
+  mô tả của thẻ ngữ cảnh; Tổng quan vừa 1280×800, Tài chính (9 tab) tràn nhẹ → cuộn có mờ mép.
+- **Thẻ ngữ cảnh** (`ContextCard.tsx`, đáy sidebar; banner `ContextBanner` đầu Tổng quan trên
+  điện thoại) — SỐ THẬT từ `useWorkQueue` (`src/lib/useWorkQueue.ts`): hoá đơn chờ duyệt
+  (`/api/drive/pending-count`, giữ ở `QuickActionsProvider.pending`) > thẻ ôn đến hạn
+  (`/api/learning/flashcards?limit=1` → `dueCount`) > nợ còn ≤ 3 ngày hoặc quá hạn ≤ 30 ngày
+  (`/api/finance/debts` → `debtsList`, kỳ kế tiếp `nextPeriod` hoặc `dueDate`) > "đã xong
+  việc". Mỗi nguồn có cờ `ready`: đang tải/lỗi thì KHÔNG hiện thẻ và không bao giờ nói "xong"
+  khi còn nguồn chưa biết. Cache cấp module, tải lại khi `QuickActions.version` đổi. Thu gọn =
+  nút tròn + chấm số. Chuông (`BellMenu`) liệt kê cùng các việc đó.
+- **`TopBar`** (máy tính): tiêu đề serif nghiêng (`.c-page-title`, tên function đang mở) bên
+  trái; ba nút kính tròn bên phải (tìm = mở ⌘K, sáng/tối, chuông); viên ngày bên dưới. Dính
+  đỉnh, nền là dải mờ dần (`--tool-fade`). Ô "Hỏi Crucible…" cũ đã bỏ (nó chỉ là ô nhập,
+  chưa nối trợ lý nào). **`MobileTopBar`** (điện thoại): nút kính (♡ → /health — lối vào
+  Sức khoẻ, tab bar chỉ có năm mục · tìm · sáng/tối · chuông), tiêu đề LỚN serif thu thành
+  tiêu đề nhỏ khi cuộn (`--lt`/`--nc` ghi từ scroll, không setState), viên ngày, banner ngữ
+  cảnh ở Tổng quan.
+- **Bảng lệnh ⌘K** (`CommandPalette.tsx`, mở qua `useShellUi().openPalette`): kính DÀY, lò xo
+  `pop`, viên chọn trượt (↑/↓/Enter/Esc, Ctrl+N/P). Nhóm Gợi ý (hành động thật: ghi chi/thu →
+  `TransactionModal`, quét → `ScanInvoiceModal`, duyệt N hoá đơn, ôn thẻ), Đi tới (function + tab
+  con từ `modules.tsx`), lọc không dấu. **Ghi nhanh bằng câu** (`src/lib/quickLog.ts`, thuần
+  hàm, không AI): "chi 50k cà phê", "thu 18tr lương", "chi 1,2tr điện hôm qua" → xem trước số
+  tiền · nhóm · ngày · tài khoản; Enter tạo BẢN NHÁP chờ duyệt qua `POST
+  /api/finance/transaction/draft` với `textOnly: true` (như bản nháp của bot: `driveFileIds`
+  rỗng), KHÔNG ghi `Transaction`; dòng thứ hai mở `TransactionModal` điền sẵn (`open(kind,
+  prefill)`). Nhóm chỉ gán khi khớp nhóm CÓ THẬT trong danh mục; tài khoản CHỈ gán khi câu GỌI
+  TÊN nó. Luồng quét vẫn bắt buộc có ảnh — chỉ `textOnly` mới được bỏ.
+- **Điện thoại**: `TabBar.tsx` kính nổi, ĐÚNG năm mục (Tổng quan · Tài chính · Học tập · Thói
+  quen · Thêm — mục thứ sáu làm nhãn bị bóp, vùng chạm < 44px). Mục thường chỉ icon; mục chọn
+  là viên icon + nhãn 13px, trượt/giãn bằng lò xo `tab` (ngắt được); lướt xuống thu thành một
+  nút tròn (`--tm`), lướt lên nở lại, chạm bar đang thu thì nở chứ không chuyển trang. "Thêm"
+  mở tờ kính: Sức khoẻ, Knowledge, **Cài đặt** (đường vào /settings trên điện thoại), ngôn ngữ,
+  Đăng xuất. Nút "+" tròn kính tách riêng bên phải mở `QuickMenu`. `ModuleTabs` trên điện
+  thoại là dải viên kính cuộn ngang dưới tiêu đề (đừng bỏ: tab bar không có tab con).
+- **Nút "+"** (`QuickFab` ở máy tính góc dưới phải, nút `.c-tplus` ở điện thoại) mở `QuickMenu`
+  (popover / sheet): thêm chi, thêm thu, quét, ghi thói quen, ghi số đo; keycap chỉ là NHÃN,
+  gõ chữ cái khi menu đang mở thì chạy hàng đó. Hành động nối vào modal THẬT qua
+  `QuickActionsProvider` (portal vào `<body>` — menu/bar có `transform` nên modal nằm trong
+  chúng sẽ co lại). **`QuickDock` đã gỡ khỏi khung** (file giữ lại, không render, CSS
+  `.c-dock` đã xoá). Ghi xong thì `<main key={version}>` dựng lại trang để tải số mới; thêm
+  bản nháp ở ⌘K chỉ đếm lại số chờ (`refreshPending`), không dựng lại trang.
+- Nhịp dọc: `.c-top` (sticky, 72px) → `.c-datebar` → `.c-fbar` → `.c-scene` → `.c-main`. Đệm
+  khung `--shell-pad-l/x` = 24px (84px phải ở 768–1479px để chừa nút "+" nổi). `.c-shell::before`
+  là nền cố định — `<body>` PHẢI trong suốt. Toast (`ShellUi`) là kính dày trồi từ đáy.
+- Tên lớp của vỏ KHÔNG được trùng lớp cũ: `.c-who`, `.c-tabs`, `.c-pop` đã là lớp khác trong
+  globals.css (đã từng va: hàng người dùng vỡ dòng). Kiểm trước khi đặt lớp mới.
 
 **Danh sách function và tab con chỉ nằm ở `src/lib/modules.tsx`** — menu logo và
 Sidebar (function + cây tab con), dải tab `ModuleTabs` (điện thoại), `MobileTopBar` và tên function trong
@@ -288,7 +309,7 @@ tháng về số, nên đừng truyền `tick` khác đè lên.
 Tailwind cho heading. Mặc định thẻ nằm trong `@layer base`, thang chữ nằm trong
 `@layer components`. Viết mặc định thẻ **ngoài** mọi `@layer` sẽ nuốt sạch utility
 — đã từng làm 83 heading và 58 thẻ `<p>` mất tác dụng, không linter nào báo.
-Ngoại lệ có chủ ý: `.c-side`, `.c-mtopbar`, `.c-dock` và khối nhịp trang (`.c-main`)
+Ngoại lệ có chủ ý: khối vỏ (`.c-sb`, `.c-top`, `.c-mtop`, `.c-tbar`) và khối nhịp trang (`.c-main`)
 cố tình nằm ngoài mọi layer để thắng utility viết thẳng trong JSX —
 `hidden md:flex`, `space-y-8`, `p-5`, `gap-6`. Có media query ở cuối
 `globals.css` lo phần ẩn/hiện theo bề ngang; bỏ nó đi là thanh trên của điện
