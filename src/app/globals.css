@@ -6,7 +6,7 @@
  * Quyết định 30/11/2026 của chủ dự án. Nguồn sự thật DUY NHẤT:
  * `thiet-ke/apple-glass/demo.html` và các ảnh cạnh nó — mọi giá trị màu, độ đục
  * kính, blur, bo góc, cỡ chữ, khoảng cách dưới đây chép từ đó. Thay hệ "Kính"
- * (17/11, `thiet-ke/kinh/`, sẽ xoá khi P6 xong); bản cũ vẫn nằm trong git.
+ * (17/11, thư mục `thiet-ke/kinh/` đã xoá ở P6); bản cũ vẫn nằm trong git.
  * Kế hoạch đưa vào code: `docs/apple-glass-vao-code.md`.
  *
  * Sáu ý chính, đừng phá:
@@ -1752,7 +1752,7 @@ html { background: var(--bg); }
 }
 
 /* ===========================================================================
- * Biểu đồ và thẻ của hệ Kính (đợt B, demo `demo/clean/demo.html`).
+ * Biểu đồ và thẻ (họ Kính, giữ trong Apple Glass; nguồn `thiet-ke/apple-glass/demo.html`).
  * Component: PillBars · SegRing · PetalChart · ProgressRing · GlassCard
  * (src/components/charts/). Chỉ dùng token đã khai ở trên; không hex.
  * Viết NGOÀI @layer để thắng utility — chỉ chứa class `c-*` riêng, không đụng thẻ.

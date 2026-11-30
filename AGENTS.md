@@ -92,7 +92,7 @@ của chủ dự án** (kế hoạch đưa vào code: `docs/apple-glass-vao-code
 chép đúng giá trị màu, độ đục kính, blur, bo góc, cỡ chữ, khoảng cách, thông số
 lò xo; đừng tự suy. Rồi đọc ghi chú trong `docs/huong-thiet-ke-2026.md`. Các hướng
 trước — v3 "Mật ong & Bạch đàn", "Sương sớm", và "Function · Kính" (17/11,
-`thiet-ke/kinh/`, sẽ xoá khi P6 xong) — đều ĐÃ THAY; đừng trả lại khi chưa hỏi.
+thư mục đã xoá, xem lại bằng git) — đều ĐÃ THAY; đừng trả lại khi chưa hỏi.
 Đổi gì về giao diện: làm demo cho chủ dự án duyệt TRƯỚC.
 
 **Design system "Apple Glass"** (iOS 26 / macOS Tahoe, bảng màu ấm; nguồn:

@@ -346,7 +346,7 @@ a.card:active{transform:scale(.985);transition-duration:.1s}
 .bar{height:8px;border-radius:4px;background:var(--fill);position:relative;overflow:hidden}
 .bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--acc)}
 .bar>u{position:absolute;top:-2px;bottom:-2px;width:2px;border-radius:1px;background:var(--label);opacity:.55;text-decoration:none}
-/* ===== Biểu đồ kiểu Kính (chép từ thiet-ke/kinh/demo.html): vòng cung rời, cột "Heart rate", cánh hoa, vòng tiến độ nhóm.
+/* ===== Biểu đồ kiểu Kính (chép từ bản Kính 17/11, nay đã xoá khỏi cây — xem git): vòng cung rời, cột "Heart rate", cánh hoa, vòng tiến độ nhóm.
    Màu nhóm giữ bảng pastel trầm --rg-*; thẻ trắng đặc; màu nhấn dùng --acc. ===== */
 /* màu nhóm (--rg-N) + màu icon đặt trên nó (--ri-N). Phối theo OKLCH, độ bão hoà trầm (C 0,03–0,085), xếp theo hue ấm → lạnh:
    1 Ăn uống = Gingerbread đậm (h58) · 3 Đi lại = Spiced Clay (h30) · 5 Khác = nâu xám (h72) · 6 Sức khoẻ = rêu xám (h132, bỏ vàng) ·
@@ -1847,7 +1847,7 @@ function miniRing(parts,tot,center){
   parts.forEach(([v,col])=>{const L=v/tot*C,d=Math.max(L-W-(parts.length>1?G:0),.1);
     arcs+=`<circle cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="${d.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-(cum+(W+(parts.length>1?G:0))/2)).toFixed(2)}" transform="rotate(-90 32 32)"/>`;cum+=L});
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="trk" cx="32" cy="32" r="${R}" fill="none" stroke-width="${W}"/>${arcs}</svg><div class="mc">${center}</div>`}
-/* Biểu đồ kiểu Kính (chép từ thiet-ke/kinh/demo.html). Mỗi vùng .chart[data-ch] lấy cấu hình từ CFG[data-ch];
+/* Biểu đồ kiểu Kính (chép từ bản Kính 17/11, nay đã xoá khỏi cây — xem git). Mỗi vùng .chart[data-ch] lấy cấu hình từ CFG[data-ch];
    hoạt ảnh vẽ vào một lần bằng lò xo (k: 0→1), bỏ qua khi reduced-motion. ===== */
 const CFG={};
 let RID=0;

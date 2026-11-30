@@ -20,7 +20,7 @@ import { INCOME_CATEGORIES } from "@/lib/financeCategories";
 import NetWorthCard from "@/components/finance/NetWorthCard";
 
 /**
- * Phần đầu của Tài chính › Tổng quan theo demo `demo/clean/demo.html`:
+ * Phần đầu của Tài chính › Tổng quan theo demo `thiet-ke/apple-glass/demo.html` (view `taichinh`):
  * đầu trang (ngày + câu kết luận) · Chi tiêu tháng · cột 6 tháng · Chi theo nhóm
  * (Tuần/Tháng/Năm) · So với ngân sách (cánh hoa) · hoá đơn chờ duyệt · sổ giao
  * dịch gần đây.

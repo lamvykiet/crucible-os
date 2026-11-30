@@ -22,7 +22,7 @@
 > cục thì tự ăn token mới (alias trong `globals.css`).
 
 > **Cập nhật 17/11/2026 — hệ "Kính" (một lớp) thay v3.** (Đã bị Apple Glass 30/11 thay.) Quyết định của chủ dự án,
-> nguồn sự thật lúc đó: `thiet-ke/kinh/demo.html` (commit 55a9223)
+> nguồn sự thật lúc đó: `thiet-ke/kinh/demo.html` (commit 55a9223; thư mục đã xoá ở P6 — xem lại bằng git)
 > cùng các ảnh cạnh nó. Hai ghi chú bên dưới (v3 19/10 và rà soát 26/09) giữ lại
 > để biết vì sao từng chọn khác; khi lệch nhau thì ghi chú này và demo đúng.
 >
