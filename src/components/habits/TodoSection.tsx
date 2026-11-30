@@ -100,7 +100,7 @@ export default function TodoSection({ date }: { date: string }) {
                   onClick={() => patch(item.id, { done: !item.done })}
                   disabled={busy === item.id}
                   aria-label={item.done ? t("Mark as not done", "Bỏ đánh dấu xong") : t("Mark as done", "Đánh dấu xong")}
-                  className={`w-9 h-9 flex-none rounded-lg grid place-content-center border ${
+                  className={`w-11 h-11 flex-none rounded-lg grid place-content-center border ${
                     item.done
                       ? "bg-[var(--color-success)] border-transparent text-[var(--color-on-primary)]"
                       : "border-[var(--color-border-strong)] text-transparent"
@@ -123,7 +123,7 @@ export default function TodoSection({ date }: { date: string }) {
                 <button
                   onClick={() => patch(item.id, { flagged: !item.flagged })}
                   aria-label={t("Flag", "Đánh dấu quan trọng")}
-                  className={`w-9 h-9 grid place-content-center rounded-lg ${
+                  className={`w-11 h-11 grid place-content-center rounded-lg ${
                     item.flagged ? "text-[var(--color-error)]" : "text-[var(--color-text-faint)]"
                   }`}
                 >
@@ -132,7 +132,7 @@ export default function TodoSection({ date }: { date: string }) {
                 <button
                   onClick={() => remove(item.id)}
                   aria-label={t("Delete", "Xoá")}
-                  className="w-9 h-9 grid place-content-center rounded-lg text-[var(--color-text-faint)] hover:text-[var(--color-error)]"
+                  className="w-11 h-11 grid place-content-center rounded-lg text-[var(--color-text-faint)] hover:text-[var(--color-error)]"
                 >
                   <Trash2 size={15} />
                 </button>

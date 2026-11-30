@@ -45,8 +45,10 @@ export default function TopBar() {
   const { openPalette } = useShellUi();
   const title = usePageTitle();
   const today = useTodayLabel();
-  // Tài chính có viên kỳ của riêng nó ("Tháng 11/2026 · tính tới 30/11") — không chồng thêm viên ngày.
-  const showDate = !usePathname().startsWith("/finance");
+  // Tài chính có viên kỳ của riêng nó ("Tháng 11/2026 · tính tới 30/11"); Thói quen và Sức khoẻ
+  // (trang chính) có hàng đầu trang riêng — viên ngày nằm cạnh nút/công tắc của chúng.
+  const pathname = usePathname();
+  const showDate = !(pathname.startsWith("/finance") || pathname === "/habits" || pathname === "/health");
 
   return (
     <>

@@ -26,7 +26,9 @@ function yearDays(iso: string, today: string): string[] {
 }
 
 /**
- * Báo cáo tuần / tháng / năm.
+ * Báo cáo tuần / tháng / năm — và `range=last&n=30`: n ngày liền kề kết thúc ở
+ * hôm nay (n từ 7 đến 400). Trang Thói quen dùng nó cho tỷ lệ 30 ngày gần nhất
+ * và bản đồ nhiệt; công thức vẫn là `completionRate` ở `src/lib/habits.ts`.
  *
  * Mẫu số là "số ngày có lịch", không phải "số ngày trong dải" — thói quen ba
  * buổi một tuần mà tuần nào cũng đủ thì phải là 100%, không phải 43%.
@@ -41,12 +43,19 @@ export async function GET(req: Request) {
     const anchor = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("date") ?? "")
       ? url.searchParams.get("date")!
       : today;
-    const range = ["week", "month", "year"].includes(url.searchParams.get("range") ?? "")
+    const range = ["week", "month", "year", "last"].includes(url.searchParams.get("range") ?? "")
       ? url.searchParams.get("range")!
       : "week";
+    const lastN = Math.min(400, Math.max(7, Math.round(Number(url.searchParams.get("n"))) || 30));
 
     const days =
-      range === "week" ? weekDays(anchor) : range === "month" ? monthDays(anchor) : yearDays(anchor, today);
+      range === "week"
+        ? weekDays(anchor)
+        : range === "month"
+          ? monthDays(anchor)
+          : range === "last"
+            ? Array.from({ length: lastN }, (_, i) => addDays(today, i - lastN + 1))
+            : yearDays(anchor, today);
     const visible = days.filter((d) => d <= today);
 
     const habits = await prisma.habit.findMany({
