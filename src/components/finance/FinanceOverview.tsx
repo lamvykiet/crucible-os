@@ -2,16 +2,14 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Receipt, Target, Wallet, BarChart3, LayoutGrid } from "lucide-react";
+import { ChevronRight, LayoutGrid, Receipt, Wallet } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { useAccounts } from "@/lib/useAccounts";
 import { formatVND } from "@/lib/formatMoney";
 import { groupIcon, rankGroups, OTHER_KEY } from "@/lib/groupViz";
 import { dec, dm, wordMoney } from "@/lib/vizMoney";
-import { moneyBig } from "@/components/SceneSummary";
-import GlassIcon from "@/components/GlassIcon";
-import PageIntro from "@/components/PageIntro";
+import type { CSSProperties } from "react";
 import { CardHead, GlassCard, Segmented } from "@/components/charts/GlassCard";
 import PillBars, { type PillBar } from "@/components/charts/PillBars";
 import SegRing from "@/components/charts/SegRing";
@@ -52,6 +50,7 @@ interface Bucket {
   from: string;
   to: string;
   expense: number;
+  income: number;
   byCategory: { group: string; amount: number }[];
 }
 interface Compare {
@@ -79,6 +78,7 @@ interface Tx {
 }
 
 type Period = "week" | "month" | "year";
+type HeroP = "m" | "q" | "y";
 
 const BUDGET_PALETTE = [1, 2, 3, 4, 6, 5];
 const MAX_PETALS = 8;
@@ -115,7 +115,6 @@ export default function FinanceOverview({
   const dim = data.daysInMonth || 30;
   const partial = isCurrentMonth && el < dim;
   const pace = partial ? el / dim : null;
-  const range = `1/${mNo} – ${partial ? `${el}/${mNo}` : `${dim}/${mNo}`}`;
 
   // ---- Nguồn phụ: so sánh cùng kỳ, danh sách nháp, sổ gần đây -----------------
   const [cmp, setCmp] = useState<Record<string, Compare | "err">>({});
@@ -123,6 +122,7 @@ export default function FinanceOverview({
   const [txs, setTxs] = useState<Tx[]>([]);
   const [period, setPeriod] = useState<Period>("month");
   const [bmode, setBmode] = useState<"cost" | "revenue">("cost");
+  const [heroP, setHeroP] = useState<HeroP>("m");
 
   const anchor = focusDate ?? `${month}-${String(dim).padStart(2, "0")}`;
   // Kết quả lưu theo khoá (kỳ · ngày soi · lần tải) — đổi tháng hay ghi sổ xong
@@ -133,7 +133,7 @@ export default function FinanceOverview({
   // khi người dùng chọn công tắc.
   useEffect(() => {
     const c = new AbortController();
-    const kinds: Period[] = period === "month" ? ["month"] : ["month", period];
+    const kinds: Period[] = Array.from(new Set<Period>(["month", period, ...(heroP === "y" ? (["year"] as Period[]) : [])]));
     for (const kind of kinds) {
       const k = `${kind}|${anchor}|${refreshKey}`;
       fetch(`/api/finance/compare?period=${kind}&date=${anchor}`, { signal: c.signal })
@@ -142,7 +142,7 @@ export default function FinanceOverview({
         .catch(() => { if (!c.signal.aborted) setCmp((prev) => ({ ...prev, [k]: "err" })); });
     }
     return () => c.abort();
-  }, [period, anchor, refreshKey]);
+  }, [period, heroP, anchor, refreshKey]);
   const cmpOf = (kind: Period) => {
     const v = cmp[keyOf(kind)];
     return v && v !== "err" ? v : null;
@@ -180,41 +180,6 @@ export default function FinanceOverview({
   const budgetSpent = budgetRows.reduce((s, b) => s + b.actual, 0);
   const budgetTotal = budgetRows.reduce((s, b) => s + b.budget, 0);
   const usedPct = hasBudget ? Math.round((budgetSpent / budgetTotal) * 100) : null;
-
-  // ---- Đầu trang -------------------------------------------------------------
-  const catTotal = data.categoryBreakdown.reduce((s, c) => s + c.amount, 0);
-  const topCat = [...data.categoryBreakdown].sort((a, b) => b.amount - a.amount)[0];
-  const topShare = topCat && catTotal > 0 ? Math.round((topCat.amount / catTotal) * 100) : 0;
-
-  const cmpText =
-    pct === null
-      ? null
-      : Math.abs(pct) < 3
-        ? t("about the same as the same period last month", "ngang cùng kỳ tháng trước")
-        : t(
-            `${pct > 0 ? "more" : "less"} than the same period last month by about ${Math.abs(pct)}%`,
-            `${pct > 0 ? "nhiều" : "ít"} hơn cùng kỳ tháng trước khoảng ${Math.abs(pct)}%`
-          );
-  const lede = few ? (
-    t(
-      `Only ${en(data.transactionCount, "entry", "entries")} recorded in month ${mNo} — not enough to compare or forecast yet.`,
-      `Mới ghi ${data.transactionCount} khoản trong tháng ${mNo} — chưa đủ để so sánh hay dự báo.`
-    )
-  ) : (
-    <>
-      {t("Spent ", "Chi ")}
-      <b>{wordMoney(data.monthlyExpense, vi)}</b>{" "}
-      {isCurrentMonth ? t(`in the first ${en(el, "day")}`, `trong ${el} ngày đầu tháng`) : t(`in month ${mNo}`, `trong tháng ${mNo}`)}
-      {cmpText ? `, ${cmpText}` : ""}.
-      {topCat && topShare >= 20 && data.categoryBreakdown.length > 1 && (
-        <> {t(`${catLabel(topCat.group)} is ${topShare}% of it.`, `${catLabel(topCat.group)} chiếm ${topShare}%.`)}</>
-      )}
-    </>
-  );
-  const kicker = t(
-    `Month ${mNo}/${yearStr}${partial ? ` · up to ${el}/${mNo}` : ""}`,
-    `Tháng ${mNo}/${yearStr}${partial ? ` · tính tới ${el}/${mNo}` : ""}`
-  );
 
   // ---- Cột 6 tháng -----------------------------------------------------------
   const six = data.ytdSeries.slice(-6);
@@ -279,17 +244,14 @@ export default function FinanceOverview({
       : period === "year"
         ? t(`${yearStr}`, `năm ${yearStr}`)
         : t(`month ${mNo}`, `tháng ${mNo}`);
-  const periodSub =
-    period === "month"
-      ? range
-      : cmpOf(period)
-        ? `${dm(cmpOf(period)!.current.from)} – ${dm(anchor)}`
-        : "";
-  const ringBig = moneyBig(ringTotal, vi);
-  const ringUnit = ringBig ? (ringBig.unit === "tr" || ringBig.unit === "m" ? `${ringBig.unit} ₫` : ringBig.unit) : undefined;
   const top1 = ranked.find((g) => g.key !== OTHER_KEY) ?? ranked[0];
   const groupTitle =
-    ringTotal > 0 && top1
+    period === "month" && few && ringTotal > 0
+      ? t(
+          `Only ${en(data.transactionCount, "entry", "entries")} so far, too few to compare groups`,
+          `Mới ghi ${data.transactionCount} khoản, chưa đủ để so các nhóm`
+        )
+      : ringTotal > 0 && top1
       ? t(
           `${catLabel(top1.name)} is ${Math.round((top1.value / ringTotal) * 100)}% of spending ${periodWord}`,
           `${catLabel(top1.name)} chiếm ${Math.round((top1.value / ringTotal) * 100)}% chi ${periodWord}`
@@ -356,7 +318,12 @@ export default function FinanceOverview({
         )
       : quick.length > 0
         ? t(`${quick.length} group${quick.length > 1 ? "s are" : " is"} ahead of budget pace`, `${quick.length} nhóm đang quá nhịp ngân sách`)
-        : t(`All ${petals.length} budgeted groups are within limits`, `Cả ${petals.length} nhóm có ngân sách đều trong hạn mức`);
+        : few
+          ? t(
+              `Only ${en(data.transactionCount, "entry", "entries")} so far, too few to judge the budget`,
+              `Mới ghi ${data.transactionCount} khoản, chưa đủ để so với ngân sách`
+            )
+          : t(`All ${petals.length} budgeted groups are within limits`, `Cả ${petals.length} nhóm có ngân sách đều trong hạn mức`);
   const budgetSub = rev
     ? pHas
       ? t(
@@ -388,7 +355,6 @@ export default function FinanceOverview({
   const pendingTop = [...drafts].reverse().slice(0, 3);
   const acctName = (id: string | null) => (id ? accounts.find((a) => a.id === id)?.name ?? "—" : "—");
 
-  const sub = (tx: Tx) => [catLabel(tx.category), tx.subGroup ? label(tx.subGroup) : ""].filter(Boolean).join(" · ");
   const amt = (tx: Tx) => {
     if (tx.type === "Income") return { text: `+${formatVND(tx.amount)}`, cls: "pos" };
     if (tx.type === "Expense") return { text: `−${formatVND(tx.amount)}`, cls: "" };
@@ -396,89 +362,204 @@ export default function FinanceOverview({
     return { text: formatVND(tx.amount), cls: "" };
   };
 
-  const usedBarPct = usedPct === null ? 0 : Math.min(100, usedPct);
   const remaining = hasBudget ? budgetTotal - budgetSpent : null;
+  const loc = vi ? "vi-VN" : "en-US";
+  const numV = (n: number) => n.toLocaleString(loc);
+
+  // ---- Khối đặc Chi tiêu: Tháng / Quý / Năm ----------------------------------
+  const yNo = Number(yearStr);
+  const shiftM = (y: number, m: number, d: number): [number, number] => {
+    const tt = y * 12 + (m - 1) + d;
+    return [Math.floor(tt / 12), (tt % 12) + 1];
+  };
+  const keyYM = (ym: [number, number]) => `${ym[0]}-${String(ym[1]).padStart(2, "0")}`;
+  const rowSum = (ms: [number, number][], f: "expense" | "income") =>
+    ms.reduce((acc, ym) => acc + (data.ytdSeries.find((r) => r.name === keyYM(ym))?.[f] ?? 0), 0);
+  const qNo = Math.floor((mNo - 1) / 3) + 1;
+  const qStart = (qNo - 1) * 3 + 1;
+  const qMonths = Array.from({ length: mNo - qStart + 1 }, (_, i) => shiftM(yNo, qStart, i));
+  const qDone = partial ? qMonths.length - 1 : qMonths.length; // tháng trọn của quý
+  const qPrevMonths = Array.from({ length: 3 }, (_, i) => shiftM(yNo, qStart, i - 3));
+  const qExp = rowSum(qMonths, "expense");
+  const qInc = rowSum(qMonths, "income");
+  const qCurC = rowSum(qMonths.slice(0, qDone), "expense");
+  const qPrevC = rowSum(qPrevMonths.slice(0, qDone), "expense");
+  const qPct = qDone >= 1 && qPrevC > 0 ? Math.round(((qCurC - qPrevC) / qPrevC) * 100) : null;
+  const cmpYear = cmpOf("year");
+  const yearLoading = cmp[keyOf("year")] === undefined;
+  const yExp = cmpYear?.current.expense ?? null;
+  const yPrev = cmpYear?.previous.expense ?? null;
+  const yPct = yExp !== null && yPrev !== null && yPrev > 0 ? Math.round(((yExp - yPrev) / yPrev) * 100) : null;
+  const yMonthsElapsed = mNo - 1 + (partial ? el / dim : 1);
+
+  const wordOf = (p: number | null, prevName: string) =>
+    p === null
+      ? null
+      : Math.abs(p) < 3
+        ? t(`About level with ${prevName}`, `Chi ngang ${prevName}`)
+        : p > 0
+          ? t(`Spending more than ${prevName}`, `Chi hơn ${prevName}`)
+          : t(`Spending less than ${prevName}`, `Chi ít hơn ${prevName}`);
+  const deltaEl = (p: number | null, vs: string, prevAmt: number | null) =>
+    p === null || prevAmt === null ? null : Math.abs(p) < 3 ? (
+      <>{t("About the same as", "Ngang với")} {vs} ({formatVND(prevAmt)})</>
+    ) : (
+      <>
+        <b className={p > 0 ? "bad" : "good"}>{p > 0 ? "▲ +" : "▼ −"}{Math.abs(p)}%</b> {t("vs", "so với")} {vs} ({formatVND(prevAmt)})
+      </>
+    );
+  const dash = "–";
+
+  const paceWord =
+    usedPct === null
+      ? null
+      : pace !== null
+        ? usedPct - Math.round(pace * 100) > 5
+          ? t("a little ahead of pace", "hơi quá nhịp")
+          : usedPct - Math.round(pace * 100) < -5
+            ? t("under pace", "dưới nhịp")
+            : t("on pace", "đúng nhịp")
+        : usedPct > 100
+          ? t("over budget", "vượt ngân sách")
+          : t("within budget", "trong ngân sách");
+
+  const hero = (() => {
+    if (heroP === "q") {
+      const ledeQ = qPct === null
+        ? t("Early in the quarter, too soon to compare", "Mới đầu quý, chưa đủ để so với quý trước")
+        : wordOf(qPct, t("last quarter", "quý trước"));
+      return {
+        title: t(`Spending, Q${qNo}`, `Chi tiêu Quý ${qNo}`),
+        lede: ledeQ,
+        big: qExp as number | null,
+        delta: deltaEl(qPct, t(`the same months of Q${qNo === 1 ? 4 : qNo - 1}`, `${qDone} tháng đầu quý ${qNo === 1 ? 4 : qNo - 1}`), qPct === null ? null : qPrevC),
+        deltaNote: qPct === null ? null : t(`Compares finished months only (${qDone}).`, `Chỉ so các tháng đã trọn (${qDone}).`),
+        income: qInc as number | null,
+        l2: t("Average per month", "Trung bình mỗi tháng"),
+        v2: qDone >= 1 ? `${numV(Math.round(qCurC / qDone))} ₫` : null,
+        v2empty: t("Not enough full months", "Chưa đủ tháng trọn"),
+        bar: false,
+        sub: t(`Q${qNo}/${yearStr}${partial ? ` · up to ${el}/${mNo}` : ""}`, `Quý ${qNo}/${yearStr}${partial ? ` · tính tới ${el}/${mNo}` : ""}`),
+      };
+    }
+    if (heroP === "y") {
+      const ledeY = yearLoading ? t("Working it out…", "Đang tính…") : yExp === null ? t("Could not load this year", "Chưa đọc được cả năm") : wordOf(yPct, t("last year", "cùng kỳ năm ngoái")) ?? t("Spending this year", "Chi tiêu từ đầu năm");
+      return {
+        title: t(`Spending, ${yearStr}`, `Chi tiêu năm ${yearStr}`),
+        lede: ledeY,
+        big: yExp,
+        delta: deltaEl(yPct, t(`the same period of ${yNo - 1}`, `cùng kỳ ${yNo - 1}`), yPrev),
+        deltaNote: null,
+        income: cmpYear?.current.income ?? null,
+        l2: t("Average per month", "Trung bình mỗi tháng"),
+        v2: yExp !== null ? `${numV(Math.round(yExp / yMonthsElapsed))} ₫` : null,
+        v2empty: dash,
+        bar: false,
+        sub: t(`${yearStr}${partial ? ` · up to ${el}/${mNo}` : ""}`, `Năm ${yearStr}${partial ? ` · tính tới ${el}/${mNo}` : ""}`),
+      };
+    }
+    const ledeM = few
+      ? t(
+          `Only ${en(data.transactionCount, "entry", "entries")} so far, too few to compare`,
+          `Mới ghi ${data.transactionCount} khoản, chưa đủ để so sánh`
+        )
+      : [wordOf(pct, t(`month ${prevNo}`, `tháng ${prevNo}`)), paceWord].filter(Boolean).join(", ") ||
+        t(`Spending so far in month ${mNo}`, `Chi tiêu tới nay trong tháng ${mNo}`);
+    return {
+      title: t(`Spending, month ${mNo}`, `Chi tiêu tháng ${mNo}`),
+      lede: ledeM,
+      big: data.monthlyExpense as number | null,
+      delta:
+        few ? null : pct === null || prevSame === null ? null : deltaEl(pct, t(`the same period in month ${prevNo}`, `cùng kỳ tháng ${prevNo}`), prevSame),
+      deltaNote: few ? t("Too few entries to compare with last month", "Chưa đủ giao dịch để so với tháng trước") : pct === null ? t("No same-period figure for last month", "Tháng trước chưa có số cùng kỳ để so") : null,
+      income: data.monthlyIncome as number | null,
+      l2: t("Left in budget", "Còn lại ngân sách"),
+      v2: remaining === null ? null : `${remaining < 0 ? "−" : ""}${numV(Math.abs(remaining))} ₫`,
+      v2empty: t("Not set", "Chưa đặt"),
+      bar: true,
+      sub: t(
+        `Month ${mNo}/${yearStr}${partial ? ` · up to ${el}/${mNo}` : ""}`,
+        `Tháng ${mNo}/${yearStr}${partial ? ` · tính tới ${el}/${mNo}` : ""}`
+      ),
+    };
+  })();
+  const bigStr = hero.big === null ? "" : numV(hero.big);
+  const tileOf = (group: string) => `c-tc${monthRank.find((g) => g.name === group)?.color ?? 5}`;
+  const wide = drafts.length === 0;
+  const draftSum = drafts.reduce((acc, d) => acc + (d.totalAmount ?? 0), 0);
+  const draftBlank = drafts.filter((d) => !d.totalAmount).length;
+  const heroBtn = (children: ReactNode, cls: string) => (
+    <button type="button" className={cls} onClick={onNavigate ? () => onNavigate("expense") : undefined}>{children}</button>
+  );
 
   return (
     <>
-      <PageIntro title={t("Finance", "Tài chính")} kicker={kicker} lede={lede} aside={monthPicker} />
-
-      <div className="c-g12">
-        {/* Chi tiêu tháng */}
-        <GlassCard className="c-s5" onOpen={onNavigate ? () => onNavigate("expense") : undefined}>
-          <CardHead
-            icon={Wallet}
-            tone="spend"
-            title={t(`Spending, month ${mNo}`, `Chi tiêu tháng ${mNo}`)}
-            subtitle={range}
-            onOpen={onNavigate ? () => onNavigate("expense") : undefined}
+      {/* Hàng kỳ xem: viên kỳ · chọn tháng · công tắc Tháng/Quý/Năm (tiêu đề trang do thanh công cụ của vỏ vẽ) */}
+      <div className="fin-pghd">
+        <p className="fin-sub">{hero.sub}</p>
+        <div className="fin-pctl">
+          {monthPicker}
+          <Segmented<HeroP>
+            value={heroP}
+            onChange={setHeroP}
+            label={t("Period", "Kỳ xem")}
+            options={[
+              { value: "m", label: t("Month", "Tháng") },
+              { value: "q", label: t("Quarter", "Quý") },
+              { value: "y", label: t("Year", "Năm") },
+            ]}
           />
-          <div className="c-big2">{data.monthlyExpense.toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></div>
-          <div className="c-chg" style={{ marginTop: 12 }}>
-            {pct === null || prevSame === null ? (
-              few
-                ? t("Too few entries to compare with last month", "Chưa đủ giao dịch để so với tháng trước")
-                : t("No same-period figure for last month", "Tháng trước chưa có số cùng kỳ để so")
-            ) : Math.abs(pct) < 3 ? (
-              <>{t("About the same as", "Ngang với")} {t(`the same period in month ${prevNo}`, `cùng kỳ tháng ${prevNo}`)} ({formatVND(prevSame)})</>
-            ) : (
-              <>
-                <b className={pct > 0 ? "bad" : "good"}>{pct > 0 ? "▲ +" : "▼ −"}{Math.abs(pct)}%</b>{" "}
-                {t(`vs the same period in month ${prevNo}`, `so với cùng kỳ tháng ${prevNo}`)} ({formatVND(prevSame)})
-              </>
-            )}
+        </div>
+      </div>
+
+      <div className="fin">
+        {/* Chi tiêu: khối đặc duy nhất của trang */}
+        <GlassCard variant="solid" className="fin-hero" onOpen={onNavigate ? () => onNavigate("expense") : undefined}>
+          <div className="ov-top">
+            <div>
+              <div className="ov-l">{hero.title}</div>
+              <h3 className="ov-h c-serif" style={{ "--fs": "30px" } as CSSProperties}>{heroBtn(hero.lede, "ov-tb")}</h3>
+            </div>
+            <ChevronRight className="ov-chev" aria-hidden />
           </div>
-          <div className="c-mini">
+          <div className={`ov-bnum fb ${bigStr.length > 11 ? "xl" : ""}`}>
+            {hero.big === null ? <span className="ov-load">{t("Loading…", "Đang tải…")}</span> : <>{bigStr}<small>₫</small></>}
+          </div>
+          <div className="ov-n">{hero.delta ?? hero.deltaNote}</div>
+          {hero.delta && hero.deltaNote && <div className="ov-n" style={{ marginTop: 2 }}>{hero.deltaNote}</div>}
+          <div className="fin-hsplit">
             <div>
               <div className="l">{t("Income", "Thu nhập")}</div>
-              <div className="v num">{data.monthlyIncome > 0 ? <>{data.monthlyIncome.toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></> : <span style={{ color: "var(--muted)", fontSize: 16, fontWeight: 400 }}>{t("Not recorded", "Chưa ghi")}</span>}</div>
+              <div className="v">{hero.income !== null && hero.income > 0 ? `${numV(hero.income)} ₫` : <span className="none">{t("Not recorded", "Chưa ghi")}</span>}</div>
             </div>
             <div>
-              <div className="l">{t("Left in budget", "Còn lại ngân sách")}</div>
-              <div className="v num">
-                {remaining === null ? (
-                  <span style={{ color: "var(--muted)", fontSize: 16, fontWeight: 400 }}>{t("Not set", "Chưa đặt")}</span>
-                ) : (
-                  <>{remaining < 0 ? "−" : ""}{Math.abs(remaining).toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></>
-                )}
-              </div>
+              <div className="l">{hero.l2}</div>
+              <div className="v">{hero.v2 ?? <span className="none">{hero.v2empty}</span>}</div>
             </div>
           </div>
-          {hasBudget && usedPct !== null ? (
-            <>
-              <div className="c-pace" role="img" aria-label={t(`${usedPct}% of the ${short(budgetTotal)} budget used`, `Đã dùng ${usedPct}% ngân sách ${short(budgetTotal)}`)}>
-                <div className={`c-pace-fill ${usedPct > 100 ? "over" : ""}`} style={{ width: `${usedBarPct}%` }} />
-                {pace !== null && <div className="c-pace-tick" style={{ left: `${pace * 100}%` }} />}
+          {hero.bar && (
+            hasBudget && usedPct !== null ? (
+              <div className="fin-pace">
+                <div className="bar" role="img" aria-label={t(`${usedPct}% of the ${short(budgetTotal)} budget used`, `Đã dùng ${usedPct}% ngân sách ${short(budgetTotal)}`)}>
+                  <i className={usedPct > 100 ? "over" : ""} style={{ width: `${Math.min(100, usedPct)}%` }} />
+                  {pace !== null && <u style={{ left: `${pace * 100}%` }} />}
+                </div>
+                <div className="cp">
+                  <span>{t("Spent ", "Đã chi ")}<b>{usedPct}%</b> {t("of", "của")} {short(budgetTotal)}</span>
+                  {pace !== null && <span>{t(`Tick: day ${el}/${dim}`, `Vạch: ngày ${el}/${dim}`)}</span>}
+                </div>
               </div>
-              <div className="c-pace-cap">
-                <span>{t("Used ", "Đã dùng ")}<b>{usedPct}%</b> {t("of", "của")} {short(budgetTotal)}</span>
-                {pace !== null && <span>{t(`Today: day ${el}/${dim}`, `Hôm nay: ngày ${el}/${dim}`)}</span>}
-              </div>
-            </>
-          ) : (
-            <p className="c-pace-cap" style={{ marginTop: 24 }}>
-              {t("No budget set for this month, so there is no pace bar.", "Tháng này chưa đặt ngân sách nên chưa có vạch nhịp.")}
-            </p>
+            ) : (
+              <p className="ov-n" style={{ marginTop: "auto", paddingTop: 20 }}>
+                {t("No budget set for this month, so there is no pace bar.", "Tháng này chưa đặt ngân sách nên chưa có vạch nhịp.")}
+              </p>
+            )
           )}
         </GlassCard>
 
         {/* Cột 6 tháng */}
-        <GlassCard className="c-s7" onOpen={onNavigate ? () => onNavigate("expense") : undefined}>
-          <CardHead
-            icon={BarChart3}
-            tone="spend"
-            title={sixTitle}
-            subtitle={sixSub}
-            sum={
-              bars.avg !== null ? (
-                <>
-                  {tr(bars.avg)}
-                  <small>{t(`m ₫ (avg of ${bars.complete.length})`, `tr ₫ (TB ${bars.complete.length} tháng)`)}</small>
-                </>
-              ) : undefined
-            }
-            wrap
-          />
+        <GlassCard className="fin-six" onOpen={onNavigate ? () => onNavigate("expense") : undefined}>
+          <CardHead serif title={sixTitle} onOpen={onNavigate ? () => onNavigate("expense") : undefined} />
           <PillBars
             data={pillData}
             max={bars.nice * 1e6}
@@ -488,15 +569,14 @@ export default function FinanceOverview({
             yTicks={[bars.nice / 4, bars.nice / 2, bars.nice].map((v) => ({ value: v * 1e6, label: String(Math.round(v)) }))}
             ariaLabel={t("Spending per month, millions of dong: ", "Chi tiêu từng tháng, đơn vị triệu đồng: ") + pillData.map((d) => `${d.x} ${d.lab}`).join(", ")}
           />
+          <p className="fin-note">{bars.avg !== null ? t(`Dashed line: average ${tr(bars.avg)} million a month`, `Vạch nét đứt: trung bình ${tr(bars.avg)} triệu mỗi tháng`) : sixSub}</p>
         </GlassCard>
 
         {/* Chi theo nhóm */}
-        <GlassCard className="c-s12">
+        <GlassCard className={`fin-donut ${wide ? "wide" : ""}`}>
           <CardHead
-            icon={LayoutGrid}
-            tone="spend"
+            serif
             title={groupTitle}
-            subtitle={periodSub ? `${periodSub}${ringTotal > 0 ? ` · ${t("total", "tổng")} ${wordMoney(ringTotal, vi)}` : ""}` : undefined}
             wrap
             actions={
               <Segmented<Period>
@@ -516,9 +596,8 @@ export default function FinanceOverview({
               {loadingPeriod ? t("Loading…", "Đang tải…") : t("Could not load this period.", "Chưa đọc được kỳ này.")}
             </p>
           ) : ringTotal <= 0 ? (
-            <div className="c-empty-box" style={{ padding: "16px 0" }}>
-              <div className="eh">{t("No spending in this period yet", "Kỳ này chưa có khoản chi nào")}</div>
-              <div className="ed">{t("Add an expense or scan a receipt and the groups appear here.", "Ghi một khoản chi hoặc quét hoá đơn, các nhóm sẽ hiện ở đây.")}</div>
+            <div className="c-empty-box" style={{ padding: "8px 0" }}>
+              <div className="ed">{t("No spending in this period yet. Add an expense or scan a receipt and the groups appear here.", "Kỳ này chưa có khoản chi nào. Ghi một khoản chi hoặc quét hoá đơn, các nhóm sẽ hiện ở đây.")}</div>
             </div>
           ) : (
             <div className="c-split">
@@ -526,19 +605,19 @@ export default function FinanceOverview({
                 small
                 groups={ranked.map((g) => ({ key: g.key, name: g.name, value: g.value, color: g.color, icon: g.key === OTHER_KEY ? LayoutGrid : groupIcon(g.name) }))}
                 total={ringTotal}
-                centerNum={ringBig?.value ?? "0"}
-                centerUnit={ringUnit}
-                caption={t(`total spent, ${periodWord}`, `tổng chi ${periodWord}`)}
+                centerNum={String(Math.round(((top1?.value ?? 0) / ringTotal) * 100))}
+                centerUnit="%"
+                caption={top1 ? catLabel(top1.name) : ""}
                 ariaLabel={
                   t(`Spent ${wordMoney(ringTotal, vi)} ${periodWord}: `, `Tổng chi ${periodWord} ${wordMoney(ringTotal, vi)}: `) +
                   ranked.map((g) => `${catLabel(g.name)} ${Math.round((g.value / ringTotal) * 100)}%`).join(", ")
                 }
               />
-              <div className="c-glist">
+              <div className="ov-glist">
                 {ranked.map((g) => (
                   <div key={g.key} className="gr" style={{ ["--rg-c" as string]: `var(--rg-${g.color})` }}>
                     <i />
-                    <span>{catLabel(g.name)}</span>
+                    <span className="nm">{catLabel(g.name)}</span>
                     <span className="a">{formatVND(g.value)}</span>
                     <span className="pc">{Math.round((g.value / ringTotal) * 100)}%</span>
                   </div>
@@ -548,13 +627,49 @@ export default function FinanceOverview({
           )}
         </GlassCard>
 
+        {/* Hoá đơn chờ duyệt */}
+        {drafts.length > 0 && (
+          <GlassCard className="fin-pend">
+            <CardHead
+              serif
+              title={t(`${en(drafts.length, "receipt")} waiting, not in the ledger yet`, `${drafts.length} hoá đơn chờ duyệt, chưa vào sổ`)}
+            />
+            <div className="ov-list">
+              {pendingTop.map((d) => {
+                const Icon = d.categoryGroup ? groupIcon(d.categoryGroup) : Receipt;
+                return (
+                  <button key={d.id} type="button" className="ov-li" onClick={onReview}>
+                    <span className={`c-tile lg ${d.categoryGroup ? tileOf(d.categoryGroup) : "c-tc5"}`}><Icon aria-hidden /></span>
+                    <div className="g">
+                      <div className="p">{d.supplier || t("Unknown merchant", "Chưa rõ nơi chi")}</div>
+                      <div className="s">
+                        {dm(d.date ?? d.createdAt)}
+                        {d.categoryGroup ? ` · ${t("suggested", "gợi ý")} ${catLabel(d.categoryGroup)}` : ""}
+                      </div>
+                    </div>
+                    <div className="r">{d.totalAmount ? formatVND(d.totalAmount) : t("No amount", "Chưa có số tiền")}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="fin-psum">
+              <span>
+                {t("Not counted in this month's spending", "Chưa tính vào chi tháng này")}
+                {draftBlank > 0 && ` · ${t(`${draftBlank} without an amount`, `${draftBlank} chưa đọc được số tiền`)}`}
+              </span>
+              <b>{formatVND(draftSum)}</b>
+            </div>
+            <button type="button" className="c-btn c-btn-primary fin-wide" onClick={onReview}>
+              {t(`Review all ${drafts.length} receipts`, `Duyệt cả ${drafts.length} hoá đơn`)}
+            </button>
+          </GlassCard>
+        )}
+
         {/* So với ngân sách */}
-        <GlassCard className="c-s12">
+        <GlassCard className="fin-bud">
           <CardHead
-            icon={Target}
-            tone={rev ? "fin" : "spend"}
+            serif
             title={budgetTitle}
-            subtitle={budgetSub}
             wrap
             actions={
               <Segmented<"cost" | "revenue">
@@ -568,6 +683,7 @@ export default function FinanceOverview({
               />
             }
           />
+          <p className="fin-subline">{budgetSub}</p>
           {pHas ? (
             <div className="c-psplit">
               <PetalChart
@@ -587,7 +703,7 @@ export default function FinanceOverview({
                   const Icon = p.key === OTHER_KEY ? LayoutGrid : groupIcon(p.name);
                   return (
                     <div key={p.key} className="c-bud-row">
-                      <GlassIcon icon={Icon} tone={rev ? "fin" : "spend"} />
+                      <span className="c-tile lg ov-btile" style={{ background: `var(--rg-${p.color})`, color: `var(--ri-${p.color})` }}><Icon aria-hidden /></span>
                       <div>
                         <div className="c-bud-nm">{catLabel(p.name)}</div>
                         <div className="c-bud-am">{tr(p.spent)} / {tr(p.budget)} {t("m ₫", "tr ₫")}</div>
@@ -608,8 +724,8 @@ export default function FinanceOverview({
                   );
                 })}
                 <p className="c-pace-cap" style={{ marginTop: 4 }}>
-                  {pace !== null && t(`The black tick on each ring is the day pace (${el}/${dim}). `, `Vạch đen trên vòng là nhịp ngày ${el}/${dim}. `)}
-                  {t("Petal area of the solid layer follows the %, the pale layer is 100%.", "Cánh hoa: diện tích lớp đậm tỷ lệ với %, lớp mờ là 100%.")}
+                  {pace !== null && t(`The tick on each ring is the day pace (${el}/${dim}). `, `Vạch trên vòng là nhịp ngày ${el}/${dim}. `)}
+                  {t("The pale petal is 100% of the budget.", "Cánh mờ là 100% ngân sách.")}
                   {rev && t(" Green means above target.", " Màu xanh là vượt mục tiêu.")}
                 </p>
               </div>
@@ -628,17 +744,14 @@ export default function FinanceOverview({
                 <div />
               )}
               <div className="c-empty-box">
-                <div className="eh">
-                  {rev ? t(`No income target for month ${mNo} yet`, `Tháng ${mNo} chưa có mục tiêu thu`) : t(`No budget for month ${mNo} yet`, `Tháng ${mNo} chưa có ngân sách`)}
-                </div>
                 <div className="ed">
                   {rev
                     ? t(
-                        "Set a monthly income target per group in the Budget tab (switch it to Revenue). Each petal then fills as money comes in, and turns green once you pass the target.",
-                        "Đặt mục tiêu thu theo từng nhóm ở tab Ngân sách (chuyển sang Doanh thu). Khi tiền về, mỗi cánh hoa đậm dần và chuyển xanh khi vượt mục tiêu. Các cánh ở đây chỉ là khung, chưa mang số nào."
+                        "Set a monthly income target per group in the Budget tab (switch it to Revenue). Each petal then fills as money comes in.",
+                        "Đặt mục tiêu thu theo từng nhóm ở tab Ngân sách (chuyển sang Doanh thu). Khi tiền về, mỗi cánh hoa đậm dần. Các cánh ở đây chỉ là khung, chưa mang số nào."
                       )
                     : t(
-                        "Once a month has a budget per group, each petal fills in as you spend. The petals shown here are only this month's spending groups, without numbers.",
+                        "Once a month has a budget per group, each petal fills in as you spend. The petals here are only this month's spending groups, without numbers.",
                         "Khi tháng có ngân sách theo từng nhóm, mỗi cánh hoa sẽ đậm dần theo phần đã chi. Các cánh ở đây chỉ là những nhóm bạn đã chi trong tháng, chưa mang số nào."
                       )}
                 </div>
@@ -650,60 +763,14 @@ export default function FinanceOverview({
           )}
         </GlassCard>
 
-        {/* Tài sản ròng 12 tháng (đọc api/finance/networth) */}
-        <NetWorthCard className="c-s12" refreshKey={refreshKey} />
-
-        {/* Hoá đơn chờ duyệt */}
-        {drafts.length > 0 && (
-          <GlassCard className="c-s12">
-            <div className="c-pend">
-              <div className="c-rstack" aria-hidden>
-                {pendingTop.map((d, i) => (
-                  <div key={d.id} className={`c-rcp r${i + 1}`}>
-                    <b className="num">{dm(d.date ?? d.createdAt)}</b>
-                    <span>{d.supplier || t("Unknown", "Chưa rõ")}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="c-hd-grow">
-                <div style={{ font: "500 20px/28px var(--font-sans)", letterSpacing: "-.02em" }}>
-                  {t(`${en(drafts.length, "receipt")} waiting for review`, `${drafts.length} hoá đơn đang chờ duyệt`)}
-                </div>
-                <div className="c-hd-s" style={{ fontFamily: "var(--font-sans)" }}>
-                  {t("Scanned and saved as drafts, not in the ledger yet", "Đã quét và lưu nháp, chưa vào sổ")}
-                </div>
-              </div>
-              <button type="button" className="c-btn c-btn-primary" onClick={onReview}>
-                {t(`Review ${en(drafts.length, "receipt")}`, `Duyệt ${drafts.length} hoá đơn`)}
-              </button>
-            </div>
-            <div>
-              {drafts.slice(0, 4).map((d) => (
-                <button key={d.id} type="button" className="c-li" onClick={onReview}>
-                  <GlassIcon icon={d.categoryGroup ? groupIcon(d.categoryGroup) : Receipt} tone="spend" />
-                  <div className="c-li-grow">
-                    <div className="c-li-p">{d.supplier || t("Unknown merchant", "Chưa rõ nơi chi")}</div>
-                    <div className="c-li-s">
-                      {dm(d.date ?? d.createdAt)}
-                      {d.categoryGroup ? ` · ${t("suggested group", "gợi ý nhóm")} ${catLabel(d.categoryGroup)}` : ""}
-                    </div>
-                  </div>
-                  <div className="c-li-r">{d.totalAmount ? formatVND(d.totalAmount) : t("No amount read", "Chưa đọc được số tiền")}</div>
-                </button>
-              ))}
-            </div>
-          </GlassCard>
-        )}
-
         {/* Sổ giao dịch gần đây */}
-        <GlassCard className="c-s12">
+        <GlassCard className="fin-ledger">
           <CardHead
-            title={t("Recent transactions", "Giao dịch gần đây")}
-            subtitle={t(`Latest entries in month ${mNo}`, `Khoản mới nhất của tháng ${mNo}`)}
+            title={t("Recent transactions", "Sổ giao dịch")}
             actions={
               onNavigate && (
                 <button type="button" className="c-btn c-btn-secondary c-btn-sm" onClick={() => onNavigate("history")}>
-                  {t("Whole ledger", "Toàn bộ sổ")}
+                  {t("See all", "Xem tất cả")}
                 </button>
               )
             }
@@ -730,11 +797,14 @@ export default function FinanceOverview({
                       <tr key={tx.id}>
                         <td>
                           <div className="c-who">
-                            <GlassIcon icon={Icon} tone={tx.type === "Income" ? "fin" : "spend"} />
+                            <span className={`c-tile lg ${tx.type === "Income" ? "c-tile-solid" : tileOf(tx.category)}`}><Icon aria-hidden /></span>
                             <span className="p">{tx.supplier === "Unknown" ? t("Unknown", "Chưa rõ") : tx.supplier}</span>
                           </div>
                         </td>
-                        <td className="c-hide-m"><div className="s" style={{ color: "var(--ink)" }}>{sub(tx)}</div></td>
+                        <td className="c-hide-m">
+                          <div>{catLabel(tx.category)}</div>
+                          {tx.subGroup && <div className="s">{label(tx.subGroup)}</div>}
+                        </td>
                         <td className="c-hide-m">{acctName(tx.accountId)}</td>
                         <td className="num">{dm(tx.date)}</td>
                         <td className={`r ${a.cls === "pos" ? "text-[var(--good-t)]" : ""}`}>{a.text}</td>
@@ -746,6 +816,9 @@ export default function FinanceOverview({
             </div>
           )}
         </GlassCard>
+
+        {/* Tài sản ròng 12 tháng (đọc api/finance/networth; nút "Dựng lại từ dữ liệu" nằm ở đây) */}
+        <NetWorthCard className="fin-nw" refreshKey={refreshKey} />
       </div>
     </>
   );

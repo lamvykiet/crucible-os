@@ -75,7 +75,7 @@ export default function MobileTopBar() {
       </header>
       <div ref={bigRef} className="c-mlarge" data-lang={pathname.startsWith("/learning/languages/") ? "" : undefined}>
         <h2 className="c-page-title">{title}</h2>
-        {today && <span className="c-datepill">{today}</span>}
+        {today && !pathname.startsWith("/finance") && <span className="c-datepill">{today}</span>}
       </div>
       {pathname === "/" && <ContextBanner />}
     </>

@@ -45,6 +45,8 @@ export default function TopBar() {
   const { openPalette } = useShellUi();
   const title = usePageTitle();
   const today = useTodayLabel();
+  // Tài chính có viên kỳ của riêng nó ("Tháng 11/2026 · tính tới 30/11") — không chồng thêm viên ngày.
+  const showDate = !usePathname().startsWith("/finance");
 
   return (
     <>
@@ -67,7 +69,7 @@ export default function TopBar() {
           <BellMenu />
         </div>
       </div>
-      <div className="c-datebar">{today && <span className="c-datepill">{today}</span>}</div>
+      <div className="c-datebar">{today && showDate && <span className="c-datepill">{today}</span>}</div>
     </>
   );
 }

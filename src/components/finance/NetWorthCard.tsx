@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Scale } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { dec, shortMoney, wordMoney } from "@/lib/vizMoney";
 import { CardHead, GlassCard } from "@/components/charts/GlassCard";
@@ -94,7 +93,7 @@ export default function NetWorthCard({ className = "", refreshKey = 0 }: { class
 
   return (
     <GlassCard className={className}>
-      <CardHead icon={Scale} tone="fin" title={title} subtitle={subtitle} wrap actions={last ? rebuildBtn(false) : undefined} />
+      <CardHead serif title={title} subtitle={subtitle} wrap actions={last ? rebuildBtn(false) : undefined} />
 
       {failed && (
         <p className="c-pace-cap" style={{ margin: "16px 0", color: "var(--bad-t)" }}>
