@@ -6,7 +6,8 @@ import dynamic from "next/dynamic";
 import { Banknote, HandCoins, Scale, ScanLine, SquareCheck, Timer, type LucideIcon } from "lucide-react";
 
 /**
- * Hành động nhanh — MỘT nguồn cho dock, menu "+", nút trên dải tab và chuông.
+ * Hành động nhanh — MỘT nguồn cho menu "+" (nút nổi / tab bar), bảng lệnh ⌘K, thẻ
+ * ngữ cảnh và chuông.
  *
  * Provider này giữ ba hộp thoại THẬT của Finance và mở chúng từ bất kỳ trang
  * nào: nhập khoản chi/thu (`TransactionModal`), quét hoá đơn (`ScanInvoiceModal`)
@@ -35,10 +36,10 @@ export const QUICK_ACTIONS: {
   icon: LucideIcon;
   vi: string;
   en: string;
-  /** Phím tắt chỉ để hiện nhãn; chữ cái hoạt động khi menu đang mở (xem QuickDock). */
+  /** Phím tắt chỉ để hiện nhãn; chữ cái hoạt động khi menu đang mở (xem QuickMenu). */
   letter: string;
   href?: string;
-  /** Có hàng trong menu "+" không (Bấm giờ chỉ có nút riêng trên dock). */
+  /** Có hàng trong menu "+" không (Bấm giờ chỉ có trong bảng lệnh). */
   menu: boolean;
 }[] = [
   { key: "expense", icon: Banknote, vi: "Thêm khoản chi", en: "Add expense", letter: "N", menu: true },
@@ -50,9 +51,15 @@ export const QUICK_ACTIONS: {
 ];
 
 interface QuickCtx {
-  /** Mở hộp thoại; hành động điều hướng do chỗ gọi tự `router.push`. */
-  open: (what: Exclude<Overlay, null>) => void;
+  /**
+   * Mở hộp thoại; hành động điều hướng do chỗ gọi tự `router.push`. `prefill` chỉ
+   * có nghĩa với expense/income: điền sẵn form (bảng lệnh ⌘K dùng khi người dùng
+   * muốn chỉnh câu ghi nhanh trong form đầy đủ). Không có `id` nên vẫn là TẠO MỚI.
+   */
+  open: (what: Exclude<Overlay, null>, prefill?: Record<string, unknown>) => void;
+  /** Số hoá đơn chờ duyệt. Chỉ đáng tin khi `pendingReady` (chưa tải / lỗi thì 0). */
   pending: number;
+  pendingReady: boolean;
   version: number;
 }
 
@@ -70,6 +77,8 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState(0);
+  const [pendingReady, setPendingReady] = useState(false);
+  const [prefill, setPrefill] = useState<Record<string, unknown> | undefined>(undefined);
   // Portal cần `document`: false ở lần render của server và lần hydrate đầu.
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
@@ -78,17 +87,31 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
     fetch("/api/drive/pending-count", { signal: controller.signal })
       .then((r) => r.json())
       .then((j) => {
-        if (j?.success) setPending(j.count ?? 0);
+        if (j?.success) {
+          setPending(j.count ?? 0);
+          setPendingReady(true);
+        } else {
+          setPendingReady(false);
+        }
       })
       .catch(() => {
-        // Số chờ duyệt không quan trọng tới mức báo lỗi — hỏng thì không hiện số.
+        // Số chờ duyệt không quan trọng tới mức báo lỗi — hỏng thì không hiện số
+        // (và `pendingReady` false để thẻ ngữ cảnh không khẳng định "đã xong việc").
+        setPendingReady(false);
       });
     return () => controller.abort();
   }, [version]);
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
-  const close = useCallback(() => setOverlay(null), []);
-  const value = useMemo<QuickCtx>(() => ({ open: setOverlay, pending, version }), [pending, version]);
+  const close = useCallback(() => {
+    setOverlay(null);
+    setPrefill(undefined);
+  }, []);
+  const open = useCallback((what: Exclude<Overlay, null>, data?: Record<string, unknown>) => {
+    setPrefill(data);
+    setOverlay(what);
+  }, []);
+  const value = useMemo<QuickCtx>(() => ({ open, pending, pendingReady, version }), [open, pending, pendingReady, version]);
 
   return (
     <Ctx.Provider value={value}>
@@ -100,6 +123,7 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
               <TransactionModal
                 isOpen
                 defaultType={overlay === "income" ? "Income" : "Expense"}
+                initialData={prefill}
                 onClose={close}
                 onSuccess={bump}
               />

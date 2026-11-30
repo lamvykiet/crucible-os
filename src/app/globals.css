@@ -155,6 +155,7 @@
   --sb-sh: inset 0 .5px 0 rgba(255, 255, 255, .95), inset 0 0 0 .5px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(53, 79, 70, .10), 0 16px 48px rgba(60, 45, 30, .12);
   --gd1: #354F46; --gd2: #426055; --gd-ink: #354F46; --done-ink: #354F46;
   --tip-bg: rgba(31, 42, 38, .94);
+  --tool-fade: rgba(226, 211, 191, .82);   /* dải mờ dưới thanh công cụ / thanh trên điện thoại */
   --ctx-bill: #354F46; --ctx-cards: #8A6044; --ctx-debt: #842C35;
 
   /* NỀN mesh ĐẬM cố định: Wine góc trên trái, Pine bên phải, Clay dưới phải,
@@ -251,6 +252,7 @@
   --sb-sh: inset 0 .5px 0 rgba(234, 220, 201, .16), inset 0 0 0 .5px rgba(234, 220, 201, .08), 0 0 0 .5px rgba(0, 0, 0, .4), 0 16px 48px rgba(0, 0, 0, .5);
   --gd1: #3A5A4D; --gd2: #4A6E60; --gd-ink: #2C4A3E; --done-ink: #A6C6B9;
   --tip-bg: rgba(70, 84, 78, .97);
+  --tool-fade: rgba(21, 19, 18, .7);
   --ctx-bill: #4F7566; --ctx-cards: #8A6044; --ctx-debt: #A33A45;
 
   --amb:
@@ -551,15 +553,9 @@
   --block-gap: 20px;
   --card-pad: 24px;
   --grid-gap: 16px;
-  --shell-pad-x: 48px;
-  --shell-pad-l: 32px;     /* cộng với cột rail (24 + 64) = 120px, như demo */
+  --shell-pad-x: 24px;
+  --shell-pad-l: 24px;     /* đệm trong khung; cột trái nhường sidebar do `.c-shell` (padding-left) lo */
   --shell-pad-y: 0px;
-
-  /* Sidebar nổi (demo): rail 64px cách mép 24px, bung 248px. */
-  --rail-x: 24px;
-  --rail-y: 96px;
-  --side-w: 64px;
-  --side-w-open: 248px;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
   --dur: .15s;
@@ -974,30 +970,7 @@ html { background: var(--bg); }
 [data-theme="dark"] .c-gi { --gk: #161D1A; }
 [data-theme="dark"] .c-gi::after { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(234, 220, 201, .14), inset 0 1px 0 rgba(234, 220, 201, .18), 0 6px 14px -8px rgba(0, 0, 0, .6); }
 
-/* Liquid Glass cho điều khiển nhỏ: nút tròn (sáng/tối, chuông). Kính trong
-   30%, làm mờ CHỈ ở ::before; ::after là viền khúc xạ 1px (gradient hình nón
-   pastel ≤ 50% alpha cắt bằng mask thành sợi mảnh — không neon). */
-.c-round {
-  position: relative; z-index: 0; isolation: isolate; width: 40px; height: 40px; flex: none;
-  display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent;
-  color: var(--ink-2); cursor: pointer; transition: color var(--dur) var(--ease);
-}
-.c-round:hover { color: var(--ink); }
-.c-round svg { width: 18px; height: 18px; }
-.c-round::before, .c-dock::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
-}
-.c-round::before {
-  background: var(--lg-fill); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--lg-edge);
-  transition: background-color var(--dur) var(--ease);
-}
-.c-round:hover::before { background: color-mix(in srgb, var(--seg-on) 60%, transparent); }
-.c-round::after, .c-dock::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
-  background: var(--lg-ring); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-.c-dot { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
+.c-dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--g-solid); }
 
 /* Badge */
 .c-badge { display: inline-grid; place-content: center; min-width: 20px; height: 20px; padding: 0 7px; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: 500 12px/1 var(--font-sans); }
@@ -1006,91 +979,116 @@ html { background: var(--bg); }
 .hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 
+/* Phím tắt dạng keycap (dùng cả ở Học tập). */
+.c-kbd { font: 400 12px/16px var(--font-fig); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
 /* ---------------------------------------------------------------------------
- * VỎ GIAO DIỆN (MainLayoutWrapper): nền gradient cố định · sidebar nổi · thanh
- * trên · dải tab con · (phần tóm tắt `.c-scene`) · `<main class="c-main">` ·
- * dock thao tác nhanh. Tất cả nằm THẲNG trên nền, không cửa sổ bao ngoài.
+ * VỎ GIAO DIỆN (MainLayoutWrapper) — Apple Glass, chép từ demo (P2, 30/11/2026).
+ *
+ *   máy tính  : Sidebar kính nổi (.c-sb, 264 ⇄ 76px bằng lò xo) · thanh công cụ
+ *               dính đỉnh (.c-top) · nút "+" nổi (.c-fab)
+ *   điện thoại: thanh trên (.c-mtop) + tiêu đề lớn (.c-mlarge) · tab bar kính nổi
+ *               (.c-tbar, đúng 5 mục) · nút "+" tách riêng
+ *   cả hai    : bảng lệnh ⌘K (.c-cpanel) · toast
  *
  * Khối này nằm NGOÀI mọi @layer là có chủ ý: khai báo ngoài layer thắng
  * @layer utilities của Tailwind, nên đè được `space-y-*`, `p-5`, `gap-6`,
  * `border`, `shadow-sm` viết thẳng trong JSX mà không phải sửa hàng trăm chỗ.
+ *
+ * `--pc` (tiến độ mở sidebar 0..1) và `--lo` (độ rõ của nhãn) do lò xo trong
+ * `SidebarState.tsx` ghi lên `.c-shell`; mặc định 1 = mở. Mọi kính ở `::before`
+ * — không phần tử nào ở đây gắn `backdrop-filter` lên chính nó, và không phần
+ * tử nào CÓ `transform`/`filter` mà lại chứa modal (modal đi qua portal).
  * ------------------------------------------------------------------------ */
-.c-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.c-shell { --pc: 1; --lo: 1; display: flex; flex-direction: column; min-height: 100vh; }
 
-/* Nền gradient ấm CỐ ĐỊNH, KHÔNG ảnh (demo `.scene`). `position: fixed` chứ không
+/* Nền gradient CỐ ĐỊNH, KHÔNG ảnh. `position: fixed` chứ không
    `background-attachment: fixed` vì iOS Safari bỏ qua nó. <body> phải trong suốt. */
 .c-shell::before, .c-bg::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--amb); }
 
-/* Cột trái nhường chỗ cho sidebar: luôn chừa rail (24 + 64); ghim mở thì chừa cả
-   panel. Hover KHÔNG đẩy nội dung — panel bung ra đè lên. */
+/* Cột trái nhường chỗ cho sidebar: 12 (lề) + 76..264 (tấm) + 20 (khe). */
 @media (min-width: 768px) {
-  .c-shell { padding-left: calc(var(--rail-x) + var(--side-w)); transition: padding-left 220ms var(--ease); }
-  .c-shell:has(.c-side.pinned) { padding-left: calc(var(--rail-x) + var(--side-w-open)); }
+  .c-shell { padding-left: calc(108px + 188px * var(--pc)); }
 }
 
-/* Bốn khối xếp dọc cùng một khung: thanh trên · dải tab · tóm tắt · main. */
-.c-top, .c-fbar, .c-scene, .c-main {
+/* Năm khối xếp dọc cùng một khung: thanh công cụ · ngày · dải tab · tóm tắt · main. */
+.c-top, .c-datebar, .c-fbar, .c-scene, .c-main {
   width: 100%; min-width: 0; margin-left: auto; margin-right: auto;
   max-width: calc(var(--page-max) + var(--shell-pad-l) + var(--shell-pad-x));
   padding-left: var(--shell-pad-l); padding-right: var(--shell-pad-x);
 }
 
-/* Thanh trên (máy tính): ngữ cảnh trái · ô hỏi giữa · nút tròn phải. */
-.c-top { display: grid; grid-template-columns: 1fr minmax(280px, 440px) 1fr; align-items: center; gap: 16px; padding-top: 40px; padding-bottom: 40px; }
-.c-top > * { min-height: 40px; }
-.c-ctx { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); white-space: nowrap; min-width: 0; }
-.c-ctx b { font-weight: 500; color: var(--ink); }
-.c-ctx > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.c-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--glass-on); display: grid; place-items: center; font-weight: 500; font-size: 12px; flex: none; color: var(--ink); }
-.c-top-right { display: flex; justify-content: flex-end; gap: 8px; position: relative; }
-.c-ask { position: relative; height: 40px; border-radius: 20px; background: var(--g-bg); box-shadow: inset 0 .5px 0 var(--g-hi), 0 0 0 .5px var(--g-line); display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--muted); }
-.c-ask svg { width: 16px; height: 16px; flex: none; }
-.c-ask input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--ink); outline: none; box-shadow: none; }
-.c-ask input::placeholder { color: var(--muted); }
-.c-ask:focus-within { box-shadow: inset 0 0 0 1px var(--acc), 0 0 0 2px color-mix(in srgb, var(--acc) 25%, transparent); }
-.c-kbd { margin-left: auto; font: 400 12px/16px var(--font-fig); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
-.c-ask-note { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 5; padding: 10px 14px; border-radius: 14px; font-size: 13px; line-height: 18px; color: var(--ink-2); background: var(--glass-solid); box-shadow: var(--shadow-float), inset 0 0 0 1px var(--glass-edge); }
-.c-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: 300px; padding: 8px; border-radius: 20px; background: var(--glass-solid); box-shadow: var(--shadow-float), inset 0 0 0 1px var(--glass-edge); text-align: left; }
-.c-pop-head { padding: 8px 12px 6px; font-size: 13px; line-height: 18px; color: var(--muted); }
-.c-pop-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 14px; border: 0; background: none; color: var(--ink); font: 500 14px/20px var(--font-sans); text-align: left; cursor: pointer; }
-.c-pop-row:hover { background: var(--q-row); }
-.c-pop-row small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
-.c-pop-empty { padding: 10px 12px 12px; font-size: 14px; color: var(--ink-2); }
+/* ---- Thanh công cụ (máy tính): tiêu đề serif nghiêng · nút kính tròn.
+   Dính đỉnh; nền là một dải mờ dần (không phải thanh kính đặc) để nội dung
+   cuộn trượt dưới tiêu đề. Mờ ở ::before. ---- */
+.c-top { position: sticky; top: 0; z-index: 20; isolation: isolate; display: flex; align-items: center; gap: 12px; height: 72px; }
+.c-top::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 20px); z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--tool-fade) 0, color-mix(in srgb, var(--tool-fade) 78%, transparent) 55%, transparent 100%);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(#000 52%, transparent); mask-image: linear-gradient(#000 52%, transparent);
+}
+.c-top .c-page-title { font-size: 40px; line-height: 1.2; padding-bottom: 2px; flex: 0 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-top-grow { flex: 1; }
+.c-top-right { position: relative; display: flex; align-items: center; gap: 12px; flex: none; }
 
-/* Dải tab con của function đang mở — ĐẦU vùng nội dung. Trái: tab (icon nét
-   16px + chữ), tab chọn là viên mực. Phải: nút hành động của trang. Nền dải là
-   kính trắng đục (`--glass`), mờ ở ::before. */
+/* Viên ngày bên dưới tiêu đề. */
+.c-datebar { padding-bottom: 16px; }
+.c-datepill { display: inline-block; font-size: 13px; line-height: 16px; color: var(--label); padding: 4px 12px; border-radius: 999px; background: var(--pill); }
+
+/* Nút kính tròn 40px (tìm, sáng/tối, chuông). Kính ở `.c-gl::before`. */
+.c-gbtn {
+  position: relative; display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%;
+  border: 0; background: none; color: var(--label); cursor: pointer; touch-action: manipulation;
+  transition: transform var(--sp-pop-d) var(--sp-pop);
+}
+.c-gbtn svg { width: 21px; height: 21px; stroke-width: 1.7; }
+.c-gbtn:active { transform: scale(1.07); transition-duration: .12s; }
+@media (hover: hover) and (pointer: fine) { .c-gbtn:hover { transform: scale(1.04); } .c-gbtn:active { transform: scale(1.08); } }
+.c-gbtn.tint { color: var(--on-acc); }
+.c-gbtn.tint::before { background: color-mix(in srgb, var(--acc) 88%, transparent); }
+
+/* Chuông: popover kính đặc đè lên nội dung. */
+.c-bell { position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: 320px; padding: 8px; border-radius: 22px; background: var(--g-solid); box-shadow: var(--shadow-float), inset 0 0 0 .5px var(--g-line); text-align: left; }
+.c-bell-head { padding: 8px 12px 6px; font: 600 13px/16px var(--font-sans); color: var(--label2); }
+.c-bell-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 16px; border: 0; background: none; color: var(--label); font: 600 15px/20px var(--font-sans); text-align: left; cursor: pointer; text-decoration: none; }
+.c-bell-row:hover { background: var(--sb-hov); color: var(--label); text-decoration: none; }
+.c-bell-row small { display: block; font-weight: 400; font-size: 13px; line-height: 18px; color: var(--label2); }
+.c-bell-row .c-bell-ic { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--cc, var(--ctx-bill)); color: #fff; }
+.c-bell-row .c-bell-ic svg { width: 19px; height: 19px; stroke-width: 1.7; }
+.c-bell-empty { padding: 10px 12px 14px; font-size: 15px; line-height: 20px; color: var(--label2); }
+@media (max-width: 767px) { .c-bell { position: fixed; right: 12px; left: 12px; top: calc(max(env(safe-area-inset-top), 12px) + 52px); width: auto; z-index: 62; } }
+
+/* ---- Dải tab con (điện thoại): viên kính cuộn ngang dưới tiêu đề; chỉ tab đang
+   chọn hiện chữ. Máy tính: ẨN (`SHOW_TOP_TABS = false`, tab con ở cây sidebar) —
+   chỉ khe `.c-facts` (nút hành động của trang `<PageActions>`) còn hiện. ---- */
 .c-fbar { display: flex; align-items: center; gap: 12px; padding-bottom: 32px; }
-.c-ftabs { position: relative; z-index: 0; flex: 0 1 auto; min-width: 0; border-radius: 14px; padding: 4px; }
+.c-ftabs { position: relative; z-index: 0; flex: 0 1 auto; min-width: 0; border-radius: 999px; padding: 4px; }
 .c-ftabs::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
-  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 0 0 1px var(--glass-edge), 0 0 0 1px var(--glass-hair);
+  background: var(--g-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 .5px 0 var(--g-hi), inset 0 0 0 .5px var(--g-edge), 0 0 0 .5px var(--g-line);
 }
-.c-ftrack { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-radius: 10px; }
+.c-ftrack { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-radius: 999px; }
 .c-ftrack::-webkit-scrollbar { display: none; }
 .c-ftab {
-  height: 36px; padding: 0 14px; border-radius: 10px; display: flex; align-items: center; gap: 8px; flex: none;
-  font: 500 13px/1 var(--font-sans); color: var(--ink-2); white-space: nowrap; text-decoration: none;
+  height: 36px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; gap: 8px; flex: none;
+  font: 600 13px/1 var(--font-sans); color: var(--label2); white-space: nowrap; text-decoration: none;
   transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
 .c-ftab svg { width: 16px; height: 16px; flex: none; }
-.c-ftab:hover { background: var(--glass-hover); color: var(--ink); text-decoration: none; }
-.c-ftab.on, .c-ftab.on:hover { background: var(--btn); color: var(--btn-ink); box-shadow: 0 2px 6px color-mix(in srgb, var(--acc) 30%, transparent); }
-.c-ftab .c-cnt { font: 400 12px/16px var(--font-fig); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; background: var(--glass-hair); color: var(--ink); }
-.c-ftab.on .c-cnt { background: rgba(255, 255, 255, .2); color: var(--btn-ink); }
-[data-theme="dark"] .c-ftab.on .c-cnt { background: rgba(0, 0, 0, .14); }
+.c-ftab:hover { background: var(--sb-hov); color: var(--label); text-decoration: none; }
+.c-ftab.on, .c-ftab.on:hover { background: var(--seg-on); color: var(--acc-t); box-shadow: 0 1px 4px rgba(40, 50, 45, .14), 0 0 0 .5px var(--g-line); }
+.c-ftab .c-cnt { font: 400 12px/16px var(--font-fig); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; background: var(--fill); color: var(--label); }
 .c-facts { display: flex; gap: 8px; margin-left: auto; flex: none; }
-/* `SHOW_TOP_TABS = false` (ModuleTabs): từ 768px ẩn dải tab, giữ khe nút hành động bên phải;
-   không có nút nào thì cả dải ẩn. Điện thoại không bị ảnh hưởng. */
 @media (min-width: 768px) {
   .c-fbar.tabs-mobile-only .c-ftabs { display: none; }
   .c-fbar.tabs-mobile-only:not(:has(.c-facts > *)) { display: none; }
 }
-.c-facts .c-btn { height: 44px; border-radius: 14px; padding: 0 18px; }
+.c-facts .c-btn { height: 44px; border-radius: 22px; padding: 0 18px; }
 
-/* Phần tóm tắt đầu trang (`<SceneHero>`): nay nằm TRONG luồng, trên nền, chữ mực.
-   Không còn phông cảnh — slot rỗng thì ẩn hẳn. */
+/* Phần tóm tắt đầu trang (`<SceneHero>`): nằm TRONG luồng, trên nền, chữ mực.
+   Slot rỗng thì ẩn hẳn. */
 .c-scene { position: relative; color: var(--ink); padding-bottom: 32px; }
 .c-scene:has(.c-scene-inner:empty) { display: none; }
 .c-scene-inner { margin: 0 auto; max-width: var(--page-max); }
@@ -1099,11 +1097,10 @@ html { background: var(--bg); }
 .c-fbar:not(:has(.c-ftab)):not(:has(.c-facts > *)) { display: none; }
 
 /* `.c-main`: KHÔNG đặt z-index — nó tạo stacking context, modal `z-50` bên trong
-   sẽ nằm DƯỚI sidebar `z-45` và dock. `position: relative` + đứng sau trong DOM
-   là đủ. Không nền, không bo: nội dung nằm thẳng trên gradient. */
-.c-main { position: relative; flex: 1; padding-top: 0; padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
-/* Trang không có dock (ngoài Tổng quan và Tài chính) không cần chừa chỗ cho nó. */
-.c-shell.no-dock .c-main { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+   sẽ nằm DƯỚI sidebar `z-45`. `position: relative` + đứng sau trong DOM là đủ.
+   Không nền, không bo: nội dung nằm thẳng trên gradient. Đáy chừa chỗ cho nút "+"
+   nổi (máy tính) / tab bar (điện thoại). */
+.c-main { position: relative; flex: 1; padding-top: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .c-main > *:not(.fixed) { max-width: var(--page-max); margin-left: auto; margin-right: auto; }
 .c-main > .max-w-7xl,
 .c-main > * > .max-w-7xl { max-width: var(--page-max); }
@@ -1119,118 +1116,198 @@ html { background: var(--bg); }
 .c-main .rounded-2xl.p-5,
 .c-main .rounded-2xl.p-4 { padding: var(--card-pad); }
 
-/* ---- Sidebar nổi (demo): rail 64px cách mép 24px, chỉ cao bằng nội dung. Rê
-   chuột và DỪNG ~300ms thì bung 248px đè lên nội dung (JS thêm `.open`); nút
-   ghim giữ mở. Bung bằng `width` + `overflow: hidden` Ở TỪNG HÀNG (không ở aside)
-   để bóng của `::before` không bị cắt. Kính ở `::before`. ---- */
-.c-sidewrap { position: fixed; left: var(--rail-x); top: var(--rail-y); z-index: 45; pointer-events: none; }
-.c-side {
-  position: relative; pointer-events: auto; isolation: isolate;
-  display: flex; flex-direction: column;
-  width: var(--side-w); max-height: calc(100vh - var(--rail-y) - 20px);
-  padding: 12px; border-radius: 32px; color: var(--ink);
-  transition: width 220ms var(--ease), border-radius 220ms var(--ease);
+/* ---- SIDEBAR kính nổi (máy tính ≥ 768px): tấm bo 28px cách mép 12px, cao
+   `100vh − 24px`, 264 ⇄ 76px bằng lò xo. Icon đứng yên ở cùng một vị trí khi thu/
+   mở; chỉ nhãn mờ đi (`--lo`) và tấm co lại (`--pc`). Nút thu/mở nằm NGOÀI mép
+   phải. Kính ở `::before`; `overflow: hidden` ở `.c-sbin` (không ở tấm) để nút
+   thu/mở và bóng không bị cắt. ---- */
+.c-sb {
+  --tf: clamp(0, calc(var(--pc) * 1.8 - .8), 1);   /* độ rõ của cây tab con */
+  position: fixed; left: 12px; top: 12px; bottom: 12px; width: calc(76px + 188px * var(--pc)); z-index: 45;
+  border-radius: 28px; isolation: isolate; color: var(--label);
 }
-.c-side:is(.open, .pinned, :has(:focus-visible)) { width: var(--side-w-open); border-radius: var(--radius-sheet); }
-.c-side::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+.c-sb::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: var(--sb-bg); -webkit-backdrop-filter: var(--sb-blur); backdrop-filter: var(--sb-blur); box-shadow: var(--sb-sh); }
+.c-sbin { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; display: flex; flex-direction: column; padding: 16px 16px 14px; }
+.c-sbtog { position: absolute; right: -34px; top: 10px; z-index: 3; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; background: var(--sb-tog); color: var(--label); display: grid; place-items: center; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .14); }
+[data-theme="dark"] .c-sbtog { box-shadow: 0 0 0 .5px rgba(255, 255, 255, .14), 0 2px 8px rgba(0, 0, 0, .5); }
+.c-sbtog svg { width: 14px; height: 14px; stroke-width: 2.2; transform: rotate(calc(var(--pc) * 180deg)); }
+.c-sbrand { display: flex; align-items: center; gap: 12px; height: 44px; flex: none; margin-bottom: 10px; white-space: nowrap; color: var(--label); text-decoration: none; }
+.c-sbrand:hover { color: var(--label); text-decoration: none; }
+.c-logo { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--on-acc); background: linear-gradient(145deg, color-mix(in srgb, var(--acc) 72%, #fff), var(--acc)); }
+.c-sbrand b { font: 600 22px/28px var(--font-sans); letter-spacing: -.3px; opacity: var(--lo); }
+.c-sq { display: flex; align-items: center; gap: 10px; height: 44px; flex: none; padding: 0 0 0 11px; border: 0; border-radius: 22px; background: var(--fill); color: var(--label2); overflow: hidden; margin-bottom: 6px; cursor: pointer; width: 100%; text-align: left; white-space: nowrap; font: 400 15px/20px var(--font-sans); }
+.c-sq svg { width: 22px; height: 22px; flex: none; stroke-width: 1.6; }
+.c-sq span { flex: 1; min-width: 0; opacity: var(--lo); }
+.c-sq kbd { font: 500 12px var(--font-sans); color: var(--label2); padding-right: 14px; opacity: var(--lo); }
+.c-sbnav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.c-sbnav::-webkit-scrollbar { display: none; }
+.c-sbnav.ov { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.c-gh { height: calc(4px + 24px * var(--pc)); display: flex; align-items: flex-end; padding: 0 0 5px 12px; font: 600 13px/16px var(--font-sans); color: var(--sb-mute); opacity: var(--lo); white-space: nowrap; overflow: hidden; }
+.c-nvw { position: relative; margin-bottom: 6px; }
+.c-nv {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 0 0 11px;
+  border-radius: 22px; font: 600 15px/20px var(--font-sans); color: var(--label); text-align: left; white-space: nowrap; overflow: hidden; text-decoration: none;
+  transition: background-color .15s;
 }
-.c-side-text { white-space: nowrap; opacity: 0; transition: opacity 160ms var(--ease); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.c-side:is(.open, .pinned, :has(:focus-visible)) .c-side-text { opacity: 1; }
-.c-side-tip { position: absolute; left: calc(var(--side-w) + 8px); top: 0; transform: translateY(-50%); background: var(--tip-bg); color: #fff; font-size: 13px; line-height: 16px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; opacity: 0; transition: opacity 120ms var(--ease); pointer-events: none; }
-.c-side-tip.on { opacity: 1; }
+.c-nv:hover { color: var(--label); text-decoration: none; }
+.c-nv svg { width: 22px; height: 22px; stroke-width: 1.6; flex: none; }
+.c-nv .c-lb { opacity: var(--lo); overflow: hidden; text-overflow: ellipsis; }
+.c-nv.on { background: var(--acc-soft); color: var(--acc-t); }
+@media (hover: hover) and (pointer: fine) { .c-nv:not(.on):hover, .c-sq:hover { background: var(--sb-hov); } }
+.c-nv .c-nvb { margin-left: auto; margin-right: 44px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; font: 600 13px/16px var(--font-sans); color: var(--label); background: color-mix(in srgb, var(--warn) 22%, transparent); opacity: var(--lo); }
+.c-chv { position: absolute; right: 8px; top: 8px; z-index: 1; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 50%; background: none; cursor: pointer; color: var(--label2); opacity: var(--lo); transition: transform .4s var(--sp-ui), background-color .15s; }
+.c-chv svg { width: 16px; height: 16px; stroke-width: 2; display: block; }
+.c-chv.exp { transform: rotate(90deg); }
+@media (hover: hover) and (pointer: fine) { .c-chv:hover { background: var(--fill); } }
+.c-tree { --n: 5; --tx: 0; overflow: hidden; height: calc(var(--n) * 32px * var(--tx) * var(--tf)); opacity: clamp(0, calc(var(--tx) * 1.3 * var(--tf)), 1); }
+.c-sbs { position: relative; display: flex; align-items: center; width: 100%; height: 32px; padding: 0 10px 0 50px; border-radius: 16px; font: 500 14px/18px var(--font-sans); color: var(--label); text-align: left; white-space: nowrap; text-decoration: none; }
+.c-sbs:hover { color: var(--label); text-decoration: none; }
+.c-sbs::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 1px; background: var(--sep); }
+.c-sbs.on { color: var(--acc-t); font-weight: 600; }
+.c-sbs.on::after { content: ""; position: absolute; left: 18px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--acc); }
+@media (hover: hover) and (pointer: fine) { .c-sbs:not(.on):hover { background: var(--sb-hov); } }
+.c-tree + .c-nvw, .c-grp + .c-grp { margin-top: 0; }
+.c-grp > .c-tree { margin-bottom: 2px; }
+.c-sbbot { flex: none; padding-top: 10px; }
 
-.c-side-brand { display: flex; align-items: center; gap: 12px; height: 40px; padding-left: 4px; margin-bottom: 16px; font: 600 16px/1 var(--font-sans); overflow: hidden; white-space: nowrap; color: var(--ink); text-decoration: none; }
-.c-side-brand:hover { color: var(--ink); text-decoration: none; }
-.c-logo { width: 32px; height: 32px; border-radius: var(--radius-row); background: var(--btn); color: var(--btn-ink); display: grid; place-items: center; flex: none; }
-.c-side-pin { margin-left: auto; flex: none; width: 32px; height: 32px; border-radius: var(--radius-row); border: 0; background: none; display: grid; place-items: center; color: var(--glass-muted); cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
-.c-side-pin:hover { background: var(--glass-hover); color: var(--ink); }
-.c-side-pin svg { width: 16px; height: 16px; }
-.c-side.pinned .c-side-pin { color: var(--acc); }
-.c-side-head { display: flex; align-items: center; overflow: hidden; margin-bottom: 16px; }
-.c-side-head .c-side-brand { margin-bottom: 0; flex: 1; min-width: 0; }
+/* ---- Thẻ ngữ cảnh đáy sidebar (hoá đơn chờ > thẻ ôn > nợ ≤ 3 ngày > xong). Mở: thẻ
+   đủ nút. Thu: nút tròn + chấm số. `--cf` 1 = thẻ đủ nút, 0 = thẻ gọn "đã xong";
+   `--co` = độ rõ của chữ khi đổi trạng thái. Màu từ token `--ctx-*`. ---- */
+.c-pwrap { position: relative; margin-bottom: 10px; --cc: var(--ctx-bill); --g1: var(--gd1); --g2: var(--gd2); --bi: var(--gd-ink); --cf: 1; --co: 1; --cx: 102px; }
+.c-pwrap[data-ctx="cards"] { --cc: var(--ctx-cards); --g1: #8A6044; --g2: #76503C; --bi: #6E4330; }
+.c-pwrap[data-ctx="debt"] { --cc: var(--ctx-debt); --g1: #7E2A32; --g2: #933039; --bi: #842C35; }
+.c-pwrap[data-ctx="done"] { --g1: rgba(53, 79, 70, .16); --g2: rgba(53, 79, 70, .08); }
+[data-theme="dark"] .c-pwrap[data-ctx="done"] { --g1: rgba(143, 179, 165, .22); --g2: rgba(143, 179, 165, .10); }
+.c-pwrap[data-ctx="done"] .c-pcard { color: var(--done-ink); }
+.c-pwrap[data-ctx="done"] .c-pbadge { display: none; }
+.c-pcard { position: relative; width: 100%; border-radius: 22px; overflow: hidden; color: #fff; padding: calc(4px + 12px * var(--pc)); height: calc(44px + (var(--cx) * var(--cf) + 28px * (1 - var(--cf))) * var(--pc)); background: linear-gradient(150deg, var(--g1), var(--g2)); }
+.c-ph { display: flex; align-items: center; gap: 10px; height: 40px; }
+.c-pi { flex: none; width: 36px; height: 36px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: inherit; background: color-mix(in srgb, currentColor 22%, transparent); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .55), inset 0 0 0 .5px rgba(255, 255, 255, .3); }
+.c-pi svg { width: 19px; height: 19px; stroke-width: 1.7; opacity: var(--co); }
+.c-pt { min-width: 0; opacity: calc(var(--lo) * var(--co)); white-space: nowrap; }
+.c-pt small { display: block; font-size: 13px; line-height: 14px; opacity: .92; }
+.c-pt .c-serif { display: block; font-size: 26px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; }
+.c-pd { margin-top: 8px; font-size: 13px; line-height: 18px; opacity: calc(var(--lo) * var(--co) * var(--cf)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-pbtn { display: block; width: 100%; height: 38px; margin-top: 10px; border: 0; border-radius: 19px; background: #fff; color: var(--bi); font: 600 15px/1 var(--font-sans); cursor: pointer; opacity: calc(var(--lo) * var(--co) * var(--cf)); white-space: nowrap; transition: transform .12s; }
+.c-pbtn:active { transform: scale(.97); }
+.c-pbadge { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--cc); color: #fff; font: 700 12px/20px var(--font-sans); text-align: center; opacity: calc(1 - var(--lo) * 2); pointer-events: none; box-shadow: 0 0 0 2px var(--card); }
 
-.c-side-search { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 11px; margin-bottom: 12px; border-radius: 14px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--hair); color: var(--glass-muted); white-space: nowrap; cursor: text; overflow: hidden; width: 100%; }
-.c-side-search svg { width: 18px; height: 18px; flex: none; }
-.c-side-search input { flex: 1; min-width: 0; border: 0; background: none; font: 400 14px/20px var(--font-sans); color: var(--ink); outline: none; box-shadow: none; }
-.c-side-search input::placeholder { color: var(--glass-muted); }
-.c-side-search:focus-within { background: var(--surf); }
-.c-side:not(:is(.open, .pinned, :has(:focus-visible))) .c-side-search { width: 40px; }
+/* Hàng người dùng (mở menu avatar). */
+.c-sbf { display: flex; align-items: center; gap: 10px; width: 100%; height: 52px; padding: 0 0 0 1px; border: 0; background: none; border-radius: 26px; overflow: hidden; text-align: left; cursor: pointer; color: var(--label); transition: background-color .15s; }
+.c-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--acc); color: var(--on-acc); display: grid; place-items: center; font: 600 16px/1 var(--font-sans); flex: none; }
+.c-sbf .c-who { min-width: 0; flex: 1; opacity: var(--lo); white-space: nowrap; }
+.c-sbf b { display: block; font: 600 15px/19px var(--font-sans); overflow: hidden; text-overflow: ellipsis; }
+.c-sbf small { display: block; font-size: 13px; line-height: 16px; color: var(--sb-mute); overflow: hidden; text-overflow: ellipsis; }
+.c-sbf .c-ud { width: 20px; height: 20px; margin-right: 12px; flex: none; stroke-width: 1.8; color: var(--label2); opacity: var(--lo); }
+@media (hover: hover) and (pointer: fine) { .c-sbf:hover { background: var(--sb-hov); } }
+.c-sbf[aria-expanded="true"] { background: var(--sb-hov); }
 
-.c-side-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; }
-.c-side-scroll::-webkit-scrollbar { display: none; }
-.c-side-item {
-  position: relative; flex: none; display: flex; align-items: center; gap: 12px;
-  width: 100%; height: 36px; padding: 0 11px; border: 0; border-radius: 12px; background: none; cursor: pointer; overflow: hidden;
-  font: 500 14px/20px var(--font-sans); color: var(--ink-2); text-align: left; text-decoration: none; white-space: nowrap;
-  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+/* Tooltip viên tối bên phải icon (khi thu) + menu nổi liệt kê tab con + menu avatar. Cố định theo
+   màn hình (toạ độ tính từ getBoundingClientRect); không chứa modal nào. */
+.c-tip { position: fixed; z-index: 60; left: 0; top: 0; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--tip-bg); color: #fff; font: 600 14px/34px var(--font-sans); white-space: nowrap; pointer-events: none; opacity: 0; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(.9); transform-origin: left center; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); transition: opacity .14s, transform var(--sp-pop-d) var(--sp-pop); }
+.c-tip.on { opacity: 1; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(1); }
+.c-fly { position: fixed; z-index: 61; left: 0; top: 0; width: 224px; padding: 8px; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 .5px var(--sep), 0 16px 48px rgba(0, 0, 0, .2); opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(.95); transform-origin: left top; transition: opacity .14s, transform var(--sp-pop-d) var(--sp-pop), visibility 0s .2s; }
+.c-fly.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(1); transition: opacity .14s, transform var(--sp-pop-d) var(--sp-pop), visibility 0s; }
+.c-fly::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 16px; }
+.c-fly h4 { padding: 6px 12px; font: 600 13px/16px var(--font-sans); color: var(--sb-mute); }
+.c-fly a, .c-fly button { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 12px; border: 0; background: none; border-radius: 18px; font: 600 14px/18px var(--font-sans); text-align: left; color: var(--label); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.c-fly a:hover, .c-fly button:hover { text-decoration: none; color: var(--label); }
+.c-fly a.on { color: var(--acc-t); background: var(--acc-soft); }
+.c-fly svg { width: 18px; height: 18px; margin-right: 10px; flex: none; stroke-width: 1.7; }
+.c-fly .c-mdiv { display: block; height: .5px; margin: 6px 8px; background: var(--sep); }
+.c-fly button.out { color: var(--bad-t); }
+@media (hover: hover) and (pointer: fine) { .c-fly a:not(.on):hover, .c-fly button:hover { background: var(--sb-hov); } }
+
+/* Máy tính thấp (≤ 860px): nhỏ lại để sidebar vừa 1280×800 mà không phải cuộn. */
+@media (min-width: 768px) and (max-height: 860px) {
+  .c-nv { height: 40px; } .c-nvw { margin-bottom: 4px; }
+  .c-chv { top: 6px; }
+  .c-pd { display: none; } .c-pwrap { --cx: 76px; }
+  .c-sbrand { margin-bottom: 6px; } .c-sq { height: 40px; margin-bottom: 2px; }
+  .c-gh { height: calc(2px + 18px * var(--pc)); }
 }
-.c-side:not(:is(.open, .pinned, :has(:focus-visible))) .c-side-item { width: 40px; }
-.c-side-item svg { width: 18px; height: 18px; flex: none; color: var(--glass-muted); }
-.c-side-item:hover { background: var(--sb-hov); color: var(--ink); text-decoration: none; }
-.c-side-item.active, .c-side-item.active:hover { background: var(--glass-on); color: var(--ink); box-shadow: 0 0 0 .5px var(--g-line); }
-.c-side-item.active svg { color: var(--acc); }
-.c-side-cnt { margin-left: auto; font: 400 13px/16px var(--font-fig); color: var(--glass-muted); }
-.c-side-dot { position: absolute; left: 25px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--glass-on); }
-.c-side:is(.open, .pinned, :has(:focus-visible)) .c-side-dot { display: none; }
-.c-side-sep { height: 1px; background: var(--glass-hair); margin: 12px 4px; flex: none; }
-.c-side-foot { display: flex; align-items: center; gap: 12px; padding: 12px 4px 0; margin-top: 12px; border-top: 1px solid var(--glass-hair); white-space: nowrap; overflow: hidden; flex: none; }
-.c-side-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--glass-on); display: grid; place-items: center; font: 500 13px/1 var(--font-sans); flex: none; color: var(--ink); }
-.c-side-foot b { font-weight: 500; }
-.c-side-foot small { display: block; color: var(--glass-muted); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; }
-.c-side-foot > span:last-child { min-width: 0; }
 
-/* Hàng function + cây tab con. Badge "chờ duyệt" là nút nổi đè lên mép phải hàng Tài chính. */
-.c-navrow { position: relative; display: flex; align-items: center; flex: none; }
-.c-navrow .c-side-item { flex: 1; }
-.c-side:is(.open, .pinned, :has(:focus-visible)) .c-navrow .c-side-item.has-badge { padding-right: 44px; }
-.c-pendbtn { position: absolute; right: 8px; top: 6px; min-width: 24px; height: 24px; padding: 0 7px; border: 0; border-radius: 12px; display: grid; place-items: center; cursor: pointer; font: 500 13px/16px var(--font-fig); color: var(--ink); background: color-mix(in srgb, var(--warn) 20%, transparent); transition: background-color 150ms var(--ease); }
-.c-pendbtn:hover { background: color-mix(in srgb, var(--warn) 32%, transparent); }
-.c-side:not(:is(.open, .pinned, :has(:focus-visible))) .c-pendbtn { display: none; }
-.c-tree { display: none; position: relative; margin: 2px 0 4px 20px; }
-.c-side:is(.open, .pinned, :has(:focus-visible)) .c-grp.exp .c-tree { display: block; }
-.c-tree::before { content: ""; position: absolute; left: 0; top: 0; bottom: 17px; border-left: 1px solid var(--sep); }
-.c-sub { text-decoration: none; position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; margin: 0; padding: 0 10px 0 24px; border: 0; background: none; cursor: pointer; border-radius: 10px; font: 500 14px/20px var(--font-sans); color: var(--ink-2); text-align: left; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
-.c-sub::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 0; border-top: 1px solid var(--sep); }
-.c-sub:hover { background: var(--sb-hov); color: var(--ink); text-decoration: none; }
-.c-sub svg { color: var(--glass-muted); }
-.c-sub.on, .c-sub.on:hover { background: var(--btn); color: var(--btn-ink); }
-.c-sub.on svg { color: var(--btn-ink); }
-.c-sub svg { width: 16px; height: 16px; flex: none; }
-.c-sub.w svg { color: var(--warn); }
-.c-sub.g svg { color: var(--good); }
-.c-sub.x svg { color: var(--bad); }
-.c-sub .c-side-cnt { color: var(--glass-muted); }
+/* ---- Nút "+" nổi (máy tính): kính, pha Pine; mở menu thao tác nhanh. ---- */
+.c-fab { position: fixed; right: 20px; bottom: 24px; width: 52px; height: 52px; z-index: 35; }
+.c-fab svg { width: 26px; height: 26px; stroke-width: 2; transition: transform .4s var(--sp-pop); }
+.c-fab.open svg { transform: rotate(45deg); }
+/* Chừa cột phải cho nút "+" nổi (từ 1480px trở lên cột nội dung đã tự có lề). */
+@media (min-width: 768px) and (max-width: 1479px) { :root { --shell-pad-x: 84px; } }
 
-/* ---- Điện thoại: thanh trên kính dính đỉnh (logo ▾ chọn function · tên · nút) ---- */
-.c-mtopbar {
-  position: sticky; top: 0; z-index: 40; isolation: isolate;
-  display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  margin: 0 0 20px; padding: 12px 16px; min-height: 64px; color: var(--ink);
-  border-bottom: 1px solid var(--glass-hair);
+/* ---- Menu thao tác nhanh: popover trên nút "+" (máy tính), sheet từ đáy (điện thoại). Kính DÀY ở
+   `::before`; modal thật mở qua portal ở `QuickActionsProvider` nên `transform` ở đây không co chúng. ---- */
+.c-qscrim { position: fixed; inset: 0; z-index: 46; display: none; }
+.c-qscrim.on { display: block; }
+.c-qmenu {
+  position: fixed; right: 20px; bottom: 88px; width: 320px; z-index: 47; padding: 8px; border-radius: 28px; isolation: isolate;
+  opacity: 0; visibility: hidden; transform: translateY(10px) scale(.97); transform-origin: 100% 100%; pointer-events: none;
+  transition: opacity 160ms var(--ease), transform var(--sp-pop-d) var(--sp-pop), visibility 0s linear 200ms;
 }
-.c-mtopbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: inset 0 -1px 0 var(--glass-edge); }
-.c-mtopbar .c-logo { width: 28px; height: 28px; }
-.c-mtopbar-title { font: 600 16px/1 var(--font-sans); color: var(--ink); min-width: 0; }
-.c-mtopbar-btn { width: 40px; height: 40px; display: grid; place-content: center; border-radius: 12px; color: var(--ink-2); background: none; border: 0; cursor: pointer; position: relative; }
-.c-mtopbar-btn:hover { color: var(--ink); text-decoration: none; }
-.c-fnmenu-trigger { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 0; border: 0; border-radius: 14px; background: none; color: var(--ink); cursor: pointer; }
-.c-fnmenu-panel {
-  position: absolute; left: -8px; top: calc(100% + 12px); z-index: 60;
-  display: flex; flex-direction: column; gap: 2px;
-  min-width: 232px; padding: 8px; border-radius: 20px;
-  background: var(--glass-solid); box-shadow: var(--shadow-float), inset 0 0 0 1px var(--glass-edge);
-}
-.c-fnmenu-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; border: 0; background: none; width: 100%; font: 500 15px/1 var(--font-sans); color: var(--ink); text-decoration: none; white-space: nowrap; cursor: pointer; text-align: left; }
-.c-fnmenu-item svg { color: var(--glass-muted); }
-.c-fnmenu-item:hover { background: var(--q-row); color: var(--ink); text-decoration: none; }
-.c-fnmenu-item.active, .c-fnmenu-item.active:hover { background: var(--glass-on); box-shadow: 0 0 0 1px var(--glass-hair); }
-.c-fnmenu-item.active svg { color: var(--acc); }
+.c-qmenu.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity 160ms var(--ease), transform var(--sp-pop-d) var(--sp-pop), visibility 0s; }
+.c-qmenu::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: var(--sheet-bg); -webkit-backdrop-filter: var(--thick-blur); backdrop-filter: var(--thick-blur); box-shadow: inset 0 .5px 0 var(--g-hi), 0 0 0 .5px var(--g-line), var(--shadow-float); }
+.c-qhead, .c-qgrab { display: none; }
+.c-qrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 10px 0 16px; border: 0; background: none; cursor: pointer; border-radius: 20px; text-align: left; font: 600 15px/1.2 var(--font-sans); color: var(--label); text-decoration: none; transition: background-color 120ms var(--ease); }
+.c-qrow:hover { text-decoration: none; color: var(--label); }
+.c-qrow svg { width: 22px; height: 22px; stroke-width: 1.7; }
+.c-qrow:hover, .c-qrow:focus-visible { background: var(--sb-hov); }
+.c-qrow.on { color: var(--acc-t); background: var(--acc-soft); }
+.c-kcs { display: flex; gap: 4px; }
+.c-kc { min-width: 28px; height: 28px; padding: 0 6px; border-radius: 9px; display: grid; place-items: center; background: var(--fill); color: var(--label2); font: 400 13px/16px var(--font-sans); }
+.c-qsep { height: .5px; margin: 6px 12px; background: var(--sep); }
 
+/* ---- Bảng lệnh ⌘K (kính dày, mở/đóng bằng lò xo `--cp` 0..1) ---- */
+.c-cscrim { position: fixed; inset: 0; z-index: 300; background: #000; opacity: 0; }
+.c-cpanel {
+  position: fixed; z-index: 310; left: 50%; top: max(56px, 12vh); width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - max(56px, 12vh) - 28px); border-radius: 24px; display: flex; flex-direction: column; transform-origin: 50% 0;
+  transform: translate(-50%, 0) scale(calc(.96 + .04 * var(--cp, 0))); opacity: calc(var(--cp, 0) * 1.6);
+}
+.c-cpanel::before { border-radius: inherit; }
+.c-cpanel kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 8px; background: var(--fill); color: var(--label2); font: 600 13px/1 var(--font-sans); }
+.c-cin { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 16px 0 22px; flex: none; border-bottom: .5px solid var(--sep); }
+.c-cin > svg { width: 24px; height: 24px; flex: none; color: var(--label2); stroke-width: 1.6; }
+.c-cin input { flex: 1; min-width: 0; height: 100%; font: 400 20px/28px var(--font-sans); letter-spacing: -.2px; color: var(--label); background: none; border: 0; outline: none; box-shadow: none; padding: 0; }
+.c-cin input::placeholder { color: var(--label2); }
+.c-cin input:focus-visible { outline: none; box-shadow: none; }
+.c-cin .c-cx { height: 36px; display: inline-flex; align-items: center; border: 0; background: none; cursor: pointer; border-radius: 18px; }
+.c-cin .c-cx b { display: none; font: 600 17px/1 var(--font-sans); color: var(--acc-t); padding: 0 10px; }
+.c-cscr { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--fill2) transparent; }
+.c-cinner { position: relative; padding: 6px 8px 10px; }
+.c-cgh { padding: 12px 12px 6px; font: 600 13px/16px var(--font-sans); color: var(--label2); }
+.c-cr { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 7px 12px; border-radius: 14px; cursor: pointer; }
+.c-cr .c-ct { flex: 1; min-width: 0; font: 500 15px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-cr .c-ct small { display: block; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--label2); }
+.c-ck { display: flex; gap: 4px; flex: none; }
+.c-csel { position: absolute; z-index: 0; left: 8px; right: 8px; top: 0; height: 44px; border-radius: 14px; background: var(--acc-soft); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--acc) 30%, transparent); pointer-events: none; will-change: transform, height; }
+.c-cr.c-cq { align-items: flex-start; padding: 12px; }
+.c-cr.c-cq .c-tile { margin-top: 2px; }
+.c-tile.nb { background: var(--fill); color: var(--label); }
+.c-tile.gd { background: var(--acc); color: var(--on-acc); }
+.c-cqb { flex: 1; min-width: 0; }
+.c-cqt { display: flex; align-items: center; gap: 8px; font: 600 15px/20px var(--font-sans); }
+.c-cqt .c-ck { margin-left: auto; }
+.c-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.c-chip2 { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 14px; background: var(--fill); font: 500 14px/18px var(--font-sans); white-space: nowrap; }
+.c-chip2.amt { font-weight: 700; background: var(--inset); box-shadow: 0 0 0 .5px var(--sep); }
+.c-chip2.amt.pos { color: var(--good-t); }
+.c-chip2.mute { color: var(--label2); }
+.c-cqn { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--label2); }
+.c-cempty { padding: 30px 16px 26px; text-align: center; font-size: 15px; line-height: 21px; color: var(--label2); }
+.c-cempty b { color: var(--label); font-weight: 600; }
+.c-cempty span { display: block; margin-top: 6px; font-size: 13px; }
+.c-cft { display: flex; align-items: center; gap: 18px; height: 46px; padding: 0 20px; flex: none; border-top: .5px solid var(--sep); font-size: 13px; color: var(--label2); }
+.c-cft span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---- Toast (kính dày, trồi từ đáy bằng lò xo) ---- */
+.c-toast { position: fixed; z-index: 400; left: 50%; bottom: 28px; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px 0 14px; border-radius: 24px; font: 500 15px/1 var(--font-sans); color: var(--label); transform: translate3d(-50%, var(--ty, 40px), 0); opacity: var(--to, 0); white-space: nowrap; max-width: calc(100vw - 32px); pointer-events: none; }
+.c-toast[hidden] { display: none; }
+.c-toast svg { width: 22px; height: 22px; color: var(--good); stroke-width: 2; flex: none; }
+.c-toast span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Điện thoại ---- */
+.c-mtop, .c-mlarge, .c-ctxm, .c-tbar { display: none; }
 @media (max-width: 767px) {
-  .c-top, .c-side, .c-sidewrap { display: none; }
+  .c-top, .c-datebar, .c-sb, .c-fab { display: none; }
   .c-fbar { gap: 8px; padding-bottom: 20px; }
   .c-ftabs { flex: 1 1 auto; }
   .c-ftab { height: 40px; padding: 0 12px; }
@@ -1241,68 +1318,99 @@ html { background: var(--bg); }
   .c-facts .c-btn { width: 48px; height: 48px; padding: 0; }
   .c-facts .c-btn .c-tl { display: none; }
   .c-scene { padding-bottom: 20px; }
-}
-@media (min-width: 768px) {
-  .c-mtopbar { display: none; }
-}
+  .c-main { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 
-/* ---- DOCK thao tác nhanh + menu "+" (demo). Máy tính: giữa đáy, luôn hiện.
-   Điện thoại: dock thu gọn 4 icon + nút +, tự ẩn khi lướt xuống (JS thêm `.hide`).
-   Dock và menu KHÔNG chứa modal nào — modal render qua portal vào <body>, nên
-   `transform` của `.hide` / của menu không thành khối chứa của chúng. ---- */
-.c-dock { position: fixed; left: 0; right: 0; bottom: 20px; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); z-index: 32; display: flex; align-items: center; gap: 4px; padding: 8px; border-radius: 36px; isolation: isolate; }
-.c-dock { transition: transform 240ms var(--ease), opacity 200ms var(--ease); }
-.c-dock.hide { transform: translateY(calc(100% + 28px)); opacity: 0; pointer-events: none; }
-.c-dock::before { background: var(--g-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--lg-edge); }
-.c-dk { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--ink); transition: background-color 150ms var(--ease), transform 160ms var(--ease); }
-.c-dk svg { width: 22px; height: 22px; transition: transform 200ms var(--ease); }
-.c-dk:hover { background: var(--sb-hov); }
-.c-dk:active { transform: scale(.94); }
-.c-dk.ctr { width: 56px; height: 56px; margin: 0 6px; background: var(--btn); color: var(--btn-ink); box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--acc) 45%, transparent); }
-.c-dk.ctr:hover { background: var(--btn); opacity: .9; }
-.c-dk.ctr.open svg { transform: rotate(45deg); }
-.c-dk-sep { width: 1px; height: 26px; margin: 0 8px; background: var(--sep); }
-.c-dk[data-tip]::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translate(-50%, 4px); padding: 4px 10px; border-radius: 8px; background: var(--tip-bg); color: #fff; font-size: 13px; line-height: 18px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
-.c-dk[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
-.c-qscrim { position: fixed; inset: 0; z-index: 29; display: none; }
-.c-qscrim.on { display: block; }
-.c-qmenu {
-  --mx: 50vw; position: fixed; left: var(--mx); bottom: 106px; width: 320px; margin-left: -160px; z-index: 31; padding: 8px; border-radius: 28px; isolation: isolate;
-  opacity: 0; visibility: hidden; transform: translateY(10px) scale(.97); transform-origin: 50% 100%; pointer-events: none;
-  transition: opacity 160ms var(--ease), transform 200ms var(--ease), visibility 0s linear 200ms;
-}
-.c-qmenu.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity 160ms var(--ease), transform 220ms var(--ease), visibility 0s; }
-.c-qmenu::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: var(--sheet-bg); -webkit-backdrop-filter: var(--thick-blur); backdrop-filter: var(--thick-blur); box-shadow: inset 0 .5px 0 var(--g-hi), 0 0 0 .5px var(--g-line), var(--shadow-float); }
-.c-qcaret { position: absolute; left: 50%; bottom: -6px; width: 16px; height: 16px; margin-left: -8px; transform: rotate(45deg); border-radius: 0 0 5px 0; background: var(--sheet-bg); z-index: -2; }
-.c-qhead, .c-qgrab { display: none; }
-.c-qrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 10px 0 16px; border: 0; background: none; cursor: pointer; border-radius: 20px; text-align: left; font: 500 15px/1.2 var(--font-sans); color: var(--ink); transition: background-color 120ms var(--ease); }
-.c-qrow svg { width: 22px; height: 22px; }
-.c-qrow:hover, .c-qrow:focus-visible { background: var(--q-row); }
-.c-kcs { display: flex; gap: 4px; }
-.c-kc { min-width: 28px; height: 28px; padding: 0 6px; border-radius: 9px; display: grid; place-items: center; background: var(--q-kc); color: var(--glass-muted); font: 400 13px/16px var(--font-fig); transition: background-color 120ms var(--ease), color 120ms var(--ease); }
-.c-qrow:hover .c-kc, .c-qrow:focus-visible .c-kc { background: var(--q-kc-hi); color: var(--ink); }
+  /* Thanh trên: nút kính bên phải; tiêu đề nhỏ (serif) hiện dần khi cuộn. `--nc` 0..1 do JS đặt. */
+  .c-mtop {
+    position: sticky; top: 0; z-index: 40; isolation: isolate; display: grid; grid-template-columns: 1fr auto; align-items: center;
+    padding: max(env(safe-area-inset-top), 12px) 16px 8px; height: calc(max(env(safe-area-inset-top), 12px) + 52px);
+  }
+  .c-mtop::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 16px); z-index: -1; pointer-events: none; opacity: var(--nc, 0);
+    background: linear-gradient(var(--tool-fade) 0, color-mix(in srgb, var(--tool-fade) 70%, transparent) 60%, transparent 100%);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+  }
+  .c-mtop-title { padding-left: 4px; font-size: 26px; line-height: 30px; margin: 0; opacity: var(--nc, 0); transform: translate3d(0, calc((1 - var(--nc, 0)) * 8px), 0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .c-mtop-r { display: flex; gap: 8px; justify-content: flex-end; position: relative; }
 
-@media (max-width: 767px) {
-  .c-dock { bottom: calc(12px + env(safe-area-inset-bottom)); padding: 6px; gap: 2px; transition: transform 240ms var(--ease), opacity 200ms var(--ease); }
-  .c-dock.hide { transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom))); opacity: 0; pointer-events: none; }
-  .c-dock .c-dk-sep, .c-dock .c-dk.only-d, .c-dk[data-tip]::after { display: none; }
-  .c-dk { width: 48px; height: 48px; }
-  .c-dk.ctr { width: 54px; height: 54px; margin: 0 4px; }
-  .c-dock.qopen { opacity: 0; pointer-events: none; }
-  .c-main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  /* Tiêu đề lớn (serif nghiêng) — thu thành tiêu đề nhỏ khi cuộn (`--lt` 1 → 0). */
+  .c-mlarge { display: block; padding: 0 16px 12px; }
+  .c-mlarge .c-page-title { margin: 0; font-size: 44px; line-height: 1.12; opacity: var(--lt, 1); transform: translate3d(0, calc((1 - var(--lt, 1)) * -6px), 0); }
+  .c-mlarge .c-datepill { margin-top: 8px; font-size: 15px; line-height: 20px; }
+
+  /* Banner ngữ cảnh đầu Tổng quan: kính nhỏ, chỉ khi còn việc chờ. */
+  .c-ctxm { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; margin: 0 16px 12px; padding: 12px; border-radius: var(--radius-card); --cc: var(--ctx-bill); text-decoration: none; color: var(--label); transition: transform .45s var(--sp-ui); }
+  .c-ctxm::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: var(--cg-bg); -webkit-backdrop-filter: var(--cg-blur); backdrop-filter: var(--cg-blur); box-shadow: var(--cg-sh); }
+  .c-ctxm:active { transform: scale(.985); transition-duration: .1s; }
+  .c-ctxm:hover { color: var(--label); text-decoration: none; }
+  .c-ctxm[data-ctx="cards"] { --cc: var(--ctx-cards); }
+  .c-ctxm[data-ctx="debt"] { --cc: var(--ctx-debt); }
+  .c-ctxm .c-ci { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--cc); color: #fff; }
+  .c-ctxm .c-ci svg { width: 20px; height: 20px; stroke-width: 1.8; }
+  .c-ctxm .c-cmt { flex: 1; min-width: 0; }
+  .c-ctxm .c-cmt b { display: block; font: 600 15px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-ctxm .c-cmt span { display: block; font-size: 13px; line-height: 18px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-ctxm .c-btn { flex: none; }
+
+  /* Tab bar kính nổi (iOS 26): mục thường CHỈ icon 24px, vùng chạm ≥ 44px; mục đang chọn là viên
+     rộng ra chứa icon + nhãn 13px. Độ rộng từng mục do JS tính (lò xo); thu gọn khi lướt xuống
+     (`--tm` 0..1) — mọi mục khác co về 0, còn lại một nút tròn. */
+  .c-tbar {
+    --full: calc(100vw - 84px); --tm: 0;
+    display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 45;
+    align-items: flex-end; justify-content: space-between; gap: 8px; pointer-events: none;
+  }
+  .c-tbar > * { pointer-events: auto; }
+  .c-tclip { position: absolute; inset: 0; overflow: hidden; border-radius: 999px; }
+  .c-tabs { position: relative; flex: none; border-radius: 999px; height: calc(62px - 14px * var(--tm)); width: calc(var(--full) * (1 - var(--tm)) + 48px * var(--tm)); }
+  .c-tabs::before { box-shadow: inset 0 .5px 0 var(--g-hi), inset 0 0 0 .5px var(--g-edge), 0 0 0 .5px rgba(0, 0, 0, .12), 0 8px 28px rgba(0, 0, 0, .16); }
+  [data-theme="dark"] .c-tabs::before { background: var(--sheet-bg); }
+  .c-ttrack { position: absolute; left: 2px; top: 4px; bottom: 4px; display: flex; }
+  .c-ti { position: relative; z-index: 1; height: 100%; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 999px; color: var(--label2); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; --a: 0; touch-action: manipulation; }
+  .c-ti:hover { color: var(--label2); text-decoration: none; }
+  .c-ti.on, .c-ti.on:hover { color: var(--acc-t); }
+  [data-theme="dark"] .c-ti.on { color: var(--label); }
+  .c-ti svg { width: 24px; height: 24px; flex: none; stroke-width: 1.7; }
+  .c-ti .c-tl { flex: none; width: calc(var(--lw, 60px) * var(--a)); margin-left: calc(4px * var(--a)); overflow: hidden; white-space: nowrap; opacity: var(--a); font: 600 13px/16px var(--font-sans); letter-spacing: -.1px; }
+  .c-tind { position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; border-radius: 999px; background: color-mix(in srgb, var(--acc) 20%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--acc) 34%, transparent); will-change: transform, width; }
+  .c-tplus { width: calc(52px - 4px * var(--tm)); height: calc(52px - 4px * var(--tm)); border-radius: 50%; }
+  .c-tplus svg { width: 26px; height: 26px; stroke-width: 2; transition: transform .4s var(--sp-pop); }
+  .c-tplus.open svg { transform: rotate(45deg); }
+  .c-tbar.qopen { opacity: 0; pointer-events: none; }
+
+  /* Menu "+" và tờ "Thêm": sheet từ đáy. */
   .c-qscrim.on { background: var(--scrim); }
-  .c-qmenu { left: 0; right: 0; bottom: 0; width: auto; margin: 0; border-radius: 28px 28px 0 0; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); transform-origin: 50% 100%; }
+  .c-qmenu { left: 0; right: 0; bottom: 0; width: auto; border-radius: 28px 28px 0 0; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); transform-origin: 50% 100%; }
   .c-qmenu.on { transform: none; }
-  .c-qmenu::before { border-radius: inherit; }
-  .c-qcaret, .c-kcs { display: none; }
+  .c-kcs { display: none; }
   .c-qgrab { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--label3); margin: 4px auto 10px; }
-  .c-qhead { display: block; padding: 0 16px 6px; font-size: 13px; line-height: 18px; color: var(--glass-muted); }
+  .c-qhead { display: block; padding: 0 16px 6px; font: 600 13px/18px var(--font-sans); color: var(--label2); }
   .c-qrow { grid-template-columns: 22px minmax(0, 1fr); height: 56px; font-size: 16px; }
+
+  /* Bảng lệnh: tờ toàn màn từ đáy. */
+  .c-cpanel { left: 0; right: 0; top: 54px; width: auto; max-height: none; height: calc(100dvh - 54px); border-radius: 28px 28px 0 0; transform-origin: 50% 100%; transform: translate3d(0, calc((1 - var(--cp, 0)) * 100%), 0); opacity: 1; }
+  .c-cpanel::before { background: var(--cp-m); }
+  .c-cft { display: none; }
+  .c-cin { height: 60px; padding: 0 6px 0 18px; }
+  .c-cin input { font-size: 18px; }
+  .c-cin .c-cx kbd { display: none; }
+  .c-cin .c-cx b { display: block; }
+  .c-cinner { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .c-cr { min-height: 48px; }
+  .c-toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 370px) {
+  .c-tbar { left: 10px; right: 10px; gap: 6px; --full: calc(100vw - 76px); }
+  .c-tplus { width: calc(46px - 0px * var(--tm)); height: calc(46px - 0px * var(--tm)); }
+}
+
+/* Giảm chuyển động: bỏ chuyển tiếp CSS của vỏ (lò xo trong JS tự nhảy tới đích). */
 @media (prefers-reduced-motion: reduce) {
-  .c-qmenu, .c-dk, .c-dk svg, .c-side, .c-shell { transition: none; }
-  .c-dock { transition: opacity 200ms linear !important; }
-  .c-dock.hide { transform: none !important; }
+  .c-gbtn, .c-fab svg, .c-tplus svg, .c-chv, .c-qmenu, .c-tip, .c-fly, .c-ctxm { transition: none; }
+}
+/* Giảm độ trong suốt: dải mờ của thanh công cụ thành nền đặc, bỏ blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .c-top::before, .c-mtop::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--tool-fade); }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1635,9 +1743,6 @@ html { background: var(--bg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
-
-/* Rail thu gọn: nút ghim không chiếm chỗ (còn 40px cho logo). */
-.c-side:not(:is(.open, .pinned, :has(:focus-visible))) .c-side-pin { display: none; }
 
 /* ===========================================================================
  * Biểu đồ và thẻ của hệ Kính (đợt B, demo `demo/clean/demo.html`).
