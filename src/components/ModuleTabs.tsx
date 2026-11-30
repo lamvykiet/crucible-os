@@ -6,21 +6,19 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { isTabActive, moduleFor } from "@/lib/modules";
 
 /**
- * Dải tab con ở ĐẦU vùng nội dung (demo `.fbar`, quyết định 17/11/2026 — thay
- * nhóm tab trong sidebar và hàng tab của thanh trên điện thoại).
+ * Dải tab con ở ĐẦU vùng nội dung. Apple Glass (P2): viên kính cuộn ngang, tab đang
+ * chọn là viên trắng đục `--seg-on` chữ Pine, chỉ tab đang chọn hiện chữ (CSS `.c-tl`).
  *
- * Danh sách tab đọc từ `src/lib/modules.tsx` (đừng chép sang chỗ khác). Nền dải
- * là kính trắng đục, tab có icon kèm chữ, tab đang chọn là viên mực. Bên phải là
+ * Danh sách tab đọc từ `src/lib/modules.tsx` (đừng chép sang chỗ khác). Bên phải là
  * khe `.c-facts` cho `<PageActions>` của trang (ref được `MainLayoutWrapper` giữ).
  *
- * Máy tính: dải đang ẨN (`SHOW_TOP_TABS`), tab con ở sidebar. Điện thoại: dải
- * cuộn ngang, chỉ tab đang chọn hiện chữ (CSS `.c-tl`).
+ * Máy tính: dải đang ẨN (`SHOW_TOP_TABS`), tab con ở cây sidebar. Điện thoại: dải
+ * hiện dưới tiêu đề lớn — tab bar chỉ có năm mục nên đây là đường chuyển tab con.
  * Đọc `useSearchParams()` nên nơi dùng phải bọc `<Suspense>`.
  */
 /**
- * Hiện dải tab ngang trên MÁY TÍNH hay không. `false`: ẩn theo yêu cầu chủ dự án
- * 17/11/2026 (tab con đã nằm thành cây trong `Sidebar`), giữ để dùng lại — đặt
- * `true` là dải hiện lại. Điện thoại (< 768px) KHÔNG có sidebar nên dải luôn hiện
+ * Hiện dải tab ngang trên MÁY TÍNH hay không. `false`: tab con đã nằm thành cây trong
+ * `Sidebar`; giữ cờ để dùng lại. Điện thoại (< 768px) KHÔNG có sidebar nên dải luôn hiện
  * ở đó, nếu không sẽ hết đường chuyển tab con. Khe `.c-facts` (nút hành động của
  * trang) luôn hiện, căn phải, dù cờ này bật hay tắt.
  */

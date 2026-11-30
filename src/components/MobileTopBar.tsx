@@ -1,98 +1,83 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, Languages, Moon, Settings, Sun } from "lucide-react";
+import { Heart, Moon, Search, Sun } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useTheme } from "@/lib/ThemeContext";
-import { MODULES, moduleFor } from "@/lib/modules";
-import { useQuickActions } from "@/components/QuickActions";
-import Logo from "@/components/Logo";
+import { useShellUi } from "@/components/ShellUi";
+import { ContextBanner } from "@/components/ContextCard";
+import { usePageTitle, useTodayLabel } from "@/components/TopBar";
+import BellMenu from "@/components/BellMenu";
+import { clamp } from "@/lib/spring";
 
 /**
- * Thanh trên cho điện thoại (demo `.mtop`): kính, dính đỉnh.
+ * Thanh trên cho điện thoại (demo `.nbar` + `.ltitle`).
  *
- *   [logo ▾] TÊN FUNCTION                  [chuông · sáng/tối · cài đặt]
+ *   [tiêu đề nhỏ (hiện dần khi cuộn)]        [♡ sức khoẻ · tìm · sáng/tối · chuông]
+ *   Tiêu đề LỚN serif nghiêng (thu thành tiêu đề nhỏ khi cuộn)
+ *   [viên ngày]
+ *   [banner ngữ cảnh — chỉ ở Tổng quan, khi còn việc chờ]
  *
- * Chạm logo là xổ danh sách MỌI function (kèm đổi ngôn ngữ) — lối đổi function
- * trên điện thoại. Tab con không còn ở đây: chúng nằm ở dải `ModuleTabs` đầu nội
- * dung. Dock thao tác nhanh nằm ở đáy (`QuickDock`).
+ * Nút trái tim → /health (lối vào Sức khoẻ trên điện thoại, vì tab bar chỉ có năm mục).
+ * Nút tìm mở bảng lệnh ⌘K dạng tờ toàn màn. Đường vào /settings nằm ở tờ "Thêm" của
+ * `TabBar` (cùng đổi ngôn ngữ, đăng xuất). Điều hướng giữa function: tab bar.
  *
- * Cài đặt nằm ở đây và là đường DUY NHẤT tới /settings trên điện thoại — đừng gỡ.
- * Chuông mở hàng đợi duyệt hoá đơn khi có việc, không thì đi tới Cài đặt.
+ * Cuộn ghi `--nc` (thanh trên: độ rõ của tiêu đề nhỏ + dải mờ) và `--lt` (tiêu đề lớn)
+ * thẳng vào style, không setState mỗi khung.
  */
 export default function MobileTopBar() {
   const pathname = usePathname();
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
-  const { pending, open: openOverlay } = useQuickActions();
-  const [open, setOpen] = useState(false);
+  const { openPalette } = useShellUi();
+  const title = usePageTitle();
+  const today = useTodayLabel();
+  const barRef = useRef<HTMLElement>(null);
+  const bigRef = useRef<HTMLDivElement>(null);
 
-  const mod = moduleFor(pathname);
-  const title = mod ? t(mod.en, mod.vi) : pathname.startsWith("/settings") ? t("Settings", "Cài đặt") : "Crucible";
+  useEffect(() => {
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const k = clamp((window.scrollY - 8) / 36);
+      barRef.current?.style.setProperty("--nc", k.toFixed(3));
+      bigRef.current?.style.setProperty("--lt", (1 - k).toFixed(3));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [pathname]);
 
   return (
-    <header className="c-mtopbar md:hidden">
-      <div className="relative flex items-center gap-2 min-w-0">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-haspopup="menu"
-          aria-label={t("Choose a function", "Chọn function")}
-          className="c-fnmenu-trigger"
-        >
-          <Logo size={14} />
-          <ChevronDown size={14} strokeWidth={2} className={`opacity-80 transition-transform ${open ? "rotate-180" : ""}`} />
-        </button>
-        <span className="c-mtopbar-title truncate">{title}</span>
-
-        {open && (
-          <>
-            {/* Lớp chạm ra ngoài để đóng menu. */}
-            <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-50 cursor-default" onClick={() => setOpen(false)} />
-            <nav className="c-fnmenu-panel" aria-label={t("Functions", "Function")}>
-              {MODULES.map(({ key, href, icon: Icon, en, vi }) => (
-                <Link key={key} href={href} onClick={() => setOpen(false)} className={`c-fnmenu-item ${mod?.key === key ? "active" : ""}`}>
-                  <Icon size={18} strokeWidth={1.8} />
-                  <span>{t(en, vi)}</span>
-                </Link>
-              ))}
-              <button
-                type="button"
-                className="c-fnmenu-item"
-                onClick={() => {
-                  setLanguage(language === "en" ? "vi" : "en");
-                  setOpen(false);
-                }}
-              >
-                <Languages size={18} strokeWidth={1.8} />
-                <span>{t("Language", "Ngôn ngữ")}: {language.toUpperCase()}</span>
-              </button>
-            </nav>
-          </>
-        )}
-      </div>
-
-      <div className="flex items-center flex-none">
-        {pending > 0 ? (
-          <button type="button" onClick={() => openOverlay("review")} aria-label={t(`${pending} receipts to review`, `${pending} hoá đơn chờ duyệt`)} className="c-mtopbar-btn">
-            <Bell size={20} strokeWidth={1.8} />
-            <span className="c-dot" aria-hidden />
-          </button>
-        ) : (
-          <Link href="/settings" aria-label={t("Notifications", "Thông báo")} className="c-mtopbar-btn">
-            <Bell size={20} strokeWidth={1.8} />
+    <>
+      <header ref={barRef} className="c-mtop">
+        <p className="c-mtop-title c-serif" aria-hidden>{title}</p>
+        <div className="c-mtop-r">
+          <Link href="/health" className="c-gbtn c-gl" aria-label={t("Health", "Sức khoẻ")}>
+            <Heart aria-hidden />
           </Link>
-        )}
-        <button type="button" onClick={toggleTheme} aria-label={t("Toggle theme", "Đổi giao diện sáng/tối")} className="c-mtopbar-btn">
-          {theme === "dark" ? <Sun size={20} strokeWidth={1.8} /> : <Moon size={20} strokeWidth={1.8} />}
-        </button>
-        <Link href="/settings" aria-label={t("Settings", "Cài đặt")} className="c-mtopbar-btn">
-          <Settings size={20} strokeWidth={1.8} />
-        </Link>
+          <button type="button" className="c-gbtn c-gl" onClick={() => openPalette()} aria-label={t("Search or quick log", "Tìm hoặc ghi nhanh")}>
+            <Search aria-hidden />
+          </button>
+          <button type="button" className="c-gbtn c-gl" onClick={toggleTheme} aria-label={t("Toggle theme", "Đổi giao diện sáng/tối")}>
+            {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
+          </button>
+          <BellMenu />
+        </div>
+      </header>
+      <div ref={bigRef} className="c-mlarge">
+        <h2 className="c-page-title">{title}</h2>
+        {today && <span className="c-datepill">{today}</span>}
       </div>
-    </header>
+      {pathname === "/" && <ContextBanner />}
+    </>
   );
 }

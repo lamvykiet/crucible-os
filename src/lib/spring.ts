@@ -67,6 +67,8 @@ export const SPR = {
   press: { z: 1, r: 0.26 },
   fade: { z: 1, r: 0.2 },
   chart: { z: 1, r: 0.7 },
+  /** Tab bar điện thoại: viên trượt + giãn, hơi nảy (demo: `{z:.78,r:.42}`). */
+  tab: { z: 0.78, r: 0.42 },
 } as const satisfies Record<string, SpringConfig>;
 
 export type SpringName = keyof typeof SPR;

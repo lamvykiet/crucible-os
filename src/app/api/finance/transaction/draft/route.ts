@@ -18,8 +18,12 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { driveFileIds, driveFileName, formData, items } = body;
+    // Bản nháp KHÔNG có ảnh (câu ghi nhanh ở bảng lệnh ⌘K — như bản nháp của bot
+    // Telegram: `driveFileIds` rỗng). Phải khai rõ `textOnly: true`; luồng quét thì
+    // vẫn bắt buộc có ảnh, để một lỗi quên gửi ảnh không âm thầm thành nháp trống.
+    const textOnly = body.textOnly === true;
 
-    if (!Array.isArray(driveFileIds) || driveFileIds.length === 0) {
+    if (!textOnly && (!Array.isArray(driveFileIds) || driveFileIds.length === 0)) {
       return NextResponse.json({ success: false, error: "Thiếu driveFileIds" }, { status: 400 });
     }
     if (!formData) {
@@ -49,7 +53,7 @@ export async function POST(req: Request) {
         projectSplits: cleanSplits(formData.projectSplits, formData.type || "Expense").splits as unknown as object,
         language: formData.language || null,
         notes: formData.notes || null,
-        driveFileIds: driveFileIds.join(","),
+        driveFileIds: Array.isArray(driveFileIds) ? driveFileIds.join(",") : "",
         driveFileName: driveFileName || null,
         userId: user.id,
         items:

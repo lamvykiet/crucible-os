@@ -1031,6 +1031,7 @@ html { background: var(--bg); }
 .c-top .c-page-title { font-size: 40px; line-height: 1.2; padding-bottom: 2px; flex: 0 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-top-grow { flex: 1; }
 .c-top-right { position: relative; display: flex; align-items: center; gap: 12px; flex: none; }
+.c-bellwrap { position: relative; flex: none; }
 
 /* Viên ngày bên dưới tiêu đề. */
 .c-datebar { padding-bottom: 16px; }
@@ -1339,7 +1340,7 @@ html { background: var(--bg); }
   .c-mlarge .c-datepill { margin-top: 8px; font-size: 15px; line-height: 20px; }
 
   /* Banner ngữ cảnh đầu Tổng quan: kính nhỏ, chỉ khi còn việc chờ. */
-  .c-ctxm { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; margin: 0 16px 12px; padding: 12px; border-radius: var(--radius-card); --cc: var(--ctx-bill); text-decoration: none; color: var(--label); transition: transform .45s var(--sp-ui); }
+  .c-ctxm { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 0 16px 12px; padding: 12px; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; border-radius: var(--radius-card); --cc: var(--ctx-bill); text-decoration: none; color: var(--label); transition: transform .45s var(--sp-ui); }
   .c-ctxm::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: var(--cg-bg); -webkit-backdrop-filter: var(--cg-blur); backdrop-filter: var(--cg-blur); box-shadow: var(--cg-sh); }
   .c-ctxm:active { transform: scale(.985); transition-duration: .1s; }
   .c-ctxm:hover { color: var(--label); text-decoration: none; }

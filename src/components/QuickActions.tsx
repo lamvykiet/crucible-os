@@ -60,6 +60,8 @@ interface QuickCtx {
   /** Số hoá đơn chờ duyệt. Chỉ đáng tin khi `pendingReady` (chưa tải / lỗi thì 0). */
   pending: number;
   pendingReady: boolean;
+  /** Đếm lại số hoá đơn chờ duyệt (sau khi thêm bản nháp) mà KHÔNG dựng lại trang đang mở như `version`. */
+  refreshPending: () => void;
   version: number;
 }
 
@@ -78,6 +80,7 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState(0);
   const [pendingReady, setPendingReady] = useState(false);
+  const [pendingTick, setPendingTick] = useState(0);
   const [prefill, setPrefill] = useState<Record<string, unknown> | undefined>(undefined);
   // Portal cần `document`: false ở lần render của server và lần hydrate đầu.
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -100,7 +103,7 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
         setPendingReady(false);
       });
     return () => controller.abort();
-  }, [version]);
+  }, [version, pendingTick]);
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const close = useCallback(() => {
@@ -111,7 +114,11 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
     setPrefill(data);
     setOverlay(what);
   }, []);
-  const value = useMemo<QuickCtx>(() => ({ open, pending, pendingReady, version }), [open, pending, pendingReady, version]);
+  const refreshPending = useCallback(() => setPendingTick((n) => n + 1), []);
+  const value = useMemo<QuickCtx>(
+    () => ({ open, pending, pendingReady, refreshPending, version }),
+    [open, pending, pendingReady, refreshPending, version],
+  );
 
   return (
     <Ctx.Provider value={value}>

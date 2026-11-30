@@ -1,136 +1,73 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, Moon, Search, Sun } from "lucide-react";
+import { Moon, Search, Sun } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useTheme } from "@/lib/ThemeContext";
 import { moduleFor } from "@/lib/modules";
-import { useMe } from "@/lib/useMe";
-import { useQuickActions } from "@/components/QuickActions";
+import { useShellUi } from "@/components/ShellUi";
+import BellMenu from "@/components/BellMenu";
 
 /**
- * Thanh trên của máy tính (demo `.top`): ngữ cảnh bên trái (người dùng · function
- * đang mở), ô "Hỏi Crucible…" ở giữa, nút sáng/tối và chuông bên phải. Điện thoại
- * dùng `MobileTopBar`.
+ * Thanh công cụ của máy tính (demo `.tool`): tiêu đề trang serif nghiêng bên trái
+ * (tên function đang mở, `.c-page-title`), ba nút kính tròn bên phải — tìm (mở bảng
+ * lệnh ⌘K), sáng/tối, chuông — và viên ngày ngay bên dưới. Dính đỉnh, nền là dải
+ * mờ dần. Điện thoại dùng `MobileTopBar`.
  *
- * Ô "Hỏi Crucible…" CHỈ là ô nhập: dự án chưa có trợ lý chung (chat hiện nằm
- * trong từng tài liệu ở Knowledge), nên Enter nói thẳng điều đó thay vì giả vờ
- * trả lời. ⌘K / Ctrl+K đưa con trỏ vào ô (không đụng phím nào của trình duyệt).
- *
- * Chuông: chấm hiện khi có hoá đơn chờ duyệt (số thật từ `QuickActions`); bấm
- * mở popover, từ đó mở hàng đợi duyệt. Không có gì thì nói "chưa có thông báo".
+ * Ô "Hỏi Crucible…" cũ đã bỏ: nó chỉ là ô nhập, Enter chỉ nói "chưa nối với trợ lý
+ * chung" — không có tính năng thật nào để giữ. ⌘K nay là lối tìm và ghi nhanh.
  */
-export default function TopBar() {
+
+const noop = () => () => {};
+
+/** Viên ngày "Thứ ba, 17 tháng 11": chỉ có ở client (server khác múi giờ → lệch hydration). */
+export function useTodayLabel(): string {
+  const { language } = useLanguage();
+  const ready = useSyncExternalStore(noop, () => true, () => false);
+  if (!ready) return "";
+  const s = new Date().toLocaleDateString(language === "vi" ? "vi-VN" : "en-US", { weekday: "long", day: "numeric", month: "long" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export function usePageTitle(): string {
   const pathname = usePathname();
   const { t } = useLanguage();
-  const { theme, toggleTheme } = useTheme();
-  const { pending, open } = useQuickActions();
-  const me = useMe();
   const mod = moduleFor(pathname);
-  const [note, setNote] = useState(false);
-  const [bell, setBell] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  if (mod) return t(mod.en, mod.vi);
+  if (pathname.startsWith("/settings")) return t("Settings", "Cài đặt");
+  return "Crucible";
+}
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-      if (e.key === "Escape") setBell(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
-  const name = me?.displayName?.trim() || "Crucible";
-  const where = mod ? t(mod.en, mod.vi) : pathname.startsWith("/settings") ? t("Settings", "Cài đặt") : "";
+export default function TopBar() {
+  const { t } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
+  const { openPalette } = useShellUi();
+  const title = usePageTitle();
+  const today = useTodayLabel();
 
   return (
-    <div className="c-top hidden md:grid">
-      <div className="c-ctx">
-        <span className="c-avatar" aria-hidden>{name.charAt(0).toUpperCase()}</span>
-        <span>
-          <b>{name}</b>
-          {where && <> · {where}</>}
-        </span>
+    <>
+      <div className="c-top">
+        <h2 className="c-page-title">{title}</h2>
+        <span className="c-top-grow" />
+        <div className="c-top-right">
+          <button type="button" className="c-gbtn c-gl" onClick={() => openPalette()} aria-label={t("Search or quick log (⌘K)", "Tìm hoặc ghi nhanh (⌘K)")} title={t("Search or quick log (⌘K)", "Tìm hoặc ghi nhanh (⌘K)")}>
+            <Search aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="c-gbtn c-gl"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? t("Switch to light", "Chuyển sang sáng") : t("Switch to dark", "Chuyển sang tối")}
+            title={theme === "dark" ? t("Light mode", "Giao diện sáng") : t("Dark mode", "Giao diện tối")}
+          >
+            {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
+          </button>
+          <BellMenu />
+        </div>
       </div>
-
-      <label className="c-ask">
-        <Search />
-        <input
-          id="c-ask-input"
-          ref={inputRef}
-          placeholder={t("Ask Crucible…", "Hỏi Crucible…")}
-          aria-label={t("Ask Crucible", "Hỏi Crucible")}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter") return;
-            setNote(true);
-            clearTimeout(noteTimer.current);
-            noteTimer.current = setTimeout(() => setNote(false), 5000);
-          }}
-          onBlur={() => setNote(false)}
-        />
-        <kbd className="c-kbd">⌘K</kbd>
-        {note && (
-          <p className="c-ask-note" role="status">
-            {t(
-              "Ask Crucible isn't connected to an assistant yet. Chat currently lives inside each document in Knowledge.",
-              "Hỏi Crucible chưa nối với trợ lý chung. Hiện chat nằm trong từng tài liệu ở mục Knowledge.",
-            )}
-          </p>
-        )}
-      </label>
-
-      <div className="c-top-right">
-        <button
-          type="button"
-          className="c-round"
-          onClick={toggleTheme}
-          aria-label={theme === "dark" ? t("Switch to light", "Chuyển sang sáng") : t("Switch to dark", "Chuyển sang tối")}
-          title={theme === "dark" ? t("Light mode", "Giao diện sáng") : t("Dark mode", "Giao diện tối")}
-        >
-          {theme === "dark" ? <Sun /> : <Moon />}
-        </button>
-        <button
-          type="button"
-          className="c-round"
-          onClick={() => setBell((v) => !v)}
-          aria-label={t("Notifications", "Thông báo")}
-          aria-expanded={bell}
-          title={t("Notifications", "Thông báo")}
-        >
-          <Bell />
-          {pending > 0 && <span className="c-dot" aria-hidden />}
-        </button>
-        {bell && (
-          <>
-            <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setBell(false)} />
-            <div className="c-pop" role="dialog" aria-label={t("Notifications", "Thông báo")}>
-              <p className="c-pop-head">{t("Notifications", "Thông báo")}</p>
-              {pending > 0 ? (
-                <button
-                  type="button"
-                  className="c-pop-row"
-                  onClick={() => {
-                    setBell(false);
-                    open("review");
-                  }}
-                >
-                  <span>
-                    {t(`${pending} receipts to review`, `${pending} hoá đơn chờ duyệt`)}
-                    <small>{t("Scanned, not in the ledger yet", "Đã quét, chưa ghi sổ")}</small>
-                  </span>
-                </button>
-              ) : (
-                <p className="c-pop-empty">{t("No new notifications.", "Chưa có thông báo mới.")}</p>
-              )}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+      <div className="c-datebar">{today && <span className="c-datepill">{today}</span>}</div>
+    </>
   );
 }
