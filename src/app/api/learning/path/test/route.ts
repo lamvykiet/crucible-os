@@ -8,7 +8,7 @@ import { generateWithRetry, aiErrorMessage, isTransientAiError } from "@/lib/aiR
 import { bandBrief } from "@/lib/bookBand";
 import { syllabusFor } from "@/lib/grammarSyllabus";
 import {
-  isPathLevel, nextLevel, gradeTest, cooldownHours, TEST_SECTION_SIZE, TEST_MINUTES,
+  isPathLevel, nextLevel, gradeTest, cooldownHours, TEST_SECTION_SIZE, TEST_MINUTES, PATH_LEVELS,
 } from "@/lib/learningPath";
 
 export const runtime = "nodejs";
@@ -151,7 +151,13 @@ export async function POST(req: Request) {
     const lang = await langOf(user.id, body.languageId);
     if (!lang) return NextResponse.json({ success: false, error: "Không tìm thấy thứ tiếng này" }, { status: 404 });
     const pref = await prisma.learningPath.findUnique({ where: { userId_languageId: { userId: user.id, languageId: lang.id } } });
-    const level = pref && isPathLevel(pref.level) ? pref.level : "B1";
+    const current = pref && isPathLevel(pref.level) ? pref.level : "B1";
+    // Thi vượt cấp (như "kiểm tra miễn học" của aioenglish.com): được chọn cấp
+    // đang học hoặc CAO HƠN; đạt thì nhảy tới cấp kế của cấp vừa thi. Không cho
+    // chọn cấp thấp hơn — tụt cấp thì đổi tay ở Lộ trình, không cần thi.
+    const requested = typeof body.level === "string" && isPathLevel(body.level) ? body.level : null;
+    const level =
+      requested && PATH_LEVELS.indexOf(requested) >= PATH_LEVELS.indexOf(current) ? requested : current;
 
     const recent = await prisma.levelTest.findMany({
       where: { userId: user.id, languageId: lang.id },
@@ -166,13 +172,15 @@ export async function POST(req: Request) {
       });
     }
 
+    // Thời gian chờ thi lại tính RIÊNG từng cấp: trượt bài vượt C1 không được
+    // chặn người học thi lại cấp đang học.
     let fails = 0;
     for (const t of recent) {
-      if (!t.submittedAt) continue;
+      if (!t.submittedAt || t.level !== level) continue;
       if (t.passed) break;
       fails++;
     }
-    const lastFail = recent.find((t) => t.submittedAt && t.passed === false);
+    const lastFail = recent.find((t) => t.submittedAt && t.passed === false && t.level === level);
     if (fails > 0 && lastFail?.submittedAt) {
       const until = new Date(lastFail.submittedAt.getTime() + cooldownHours(fails) * 3600_000);
       if (until > new Date()) {
@@ -234,7 +242,11 @@ export async function PATCH(req: Request) {
       const pref = await prisma.learningPath.findUnique({
         where: { userId_languageId: { userId: user.id, languageId: test.languageId } },
       });
-      if (up && pref && pref.level === test.level) {
+      // Lên cấp khi cấp đang lưu không cao hơn cấp vừa thi — gồm cả thi vượt cấp.
+      if (
+        up && pref && isPathLevel(pref.level) &&
+        PATH_LEVELS.indexOf(pref.level) <= PATH_LEVELS.indexOf(test.level)
+      ) {
         await prisma.learningPath.update({ where: { id: pref.id }, data: { level: up } });
         newLevel = up;
       }

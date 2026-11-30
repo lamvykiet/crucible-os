@@ -4,8 +4,16 @@ import { use } from "react";
 import LanguagePage from "@/components/learning/LanguagePage";
 import LevelTest from "@/components/learning/path/LevelTest";
 
-export default function LevelTestPage({ params }: { params: Promise<{ id: string }> }) {
+export default function LevelTestPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ level?: string }>;
+}) {
   const { id } = use(params);
+  // ?level=B2 → thi vượt cấp B2 (máy chủ kiểm cấp hợp lệ).
+  const { level } = use(searchParams);
   return (
     <LanguagePage
       id={id}
@@ -13,7 +21,7 @@ export default function LevelTestPage({ params }: { params: Promise<{ id: string
       backHref={`/learning/languages/${id}/path`}
       backLabel={["Back to the path", "Về lộ trình"]}
     >
-      {(lang) => <LevelTest languageId={lang.id} />}
+      {(lang) => <LevelTest languageId={lang.id} level={level} />}
     </LanguagePage>
   );
 }

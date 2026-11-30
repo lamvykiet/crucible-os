@@ -28,6 +28,12 @@ const DEFAULT_TASKS = [
   { kind: "review", label: "Ôn hết thẻ tới hạn", target: 20, reward: 5 },
   { kind: "newCards", label: "Học thẻ mới", target: 5, reward: 3 },
   { kind: "pomodoro", label: "Một phiên tập trung", target: 1, reward: 2 },
+  // Ba việc của khu học tiếng (30/11/2026) — sáu việc như "nhiệm vụ hằng ngày"
+  // của aioenglish.com. Tiến độ đọc từ bảng thật: SentenceLog, GrammarLesson,
+  // PracticeItem.
+  { kind: "typing", label: "Gõ hoặc dịch 8 câu", target: 8, reward: 3 },
+  { kind: "grammar", label: "Một bài ngữ pháp", target: 1, reward: 2 },
+  { kind: "skill", label: "Một bài nghe hoặc đọc", target: 1, reward: 3 },
 ];
 
 export async function GET() {
@@ -43,9 +49,14 @@ export async function GET() {
       orderBy: { createdAt: "asc" },
     });
 
-    if (tasks.length === 0) {
+    // Tạo các việc mặc định còn THIẾU trong ngày — kể cả hôm danh sách đã có
+    // từ trước khi thêm loại việc mới. Việc người dùng ẩn vẫn còn bản ghi nên
+    // không bị tạo lại.
+    const have = new Set(tasks.map((t) => t.kind));
+    const missing = DEFAULT_TASKS.filter((t) => !have.has(t.kind));
+    if (missing.length > 0) {
       await prisma.dailyTask.createMany({
-        data: DEFAULT_TASKS.map((t) => ({ ...t, taskDate, userId: user.id })),
+        data: missing.map((t) => ({ ...t, taskDate, userId: user.id })),
       });
       tasks = await prisma.dailyTask.findMany({
         where: { userId: user.id, taskDate: { gte: taskDate, lt: nextDay } },
@@ -63,13 +74,57 @@ export async function GET() {
     const reviewed = logs.length;
     const learnedNew = logs.filter((l) => l.state === 1).length;
 
+    const today = { gte: taskDate, lt: nextDay };
+    const [sentencesToday, grammarToday, skillToday, lang] = await Promise.all([
+      prisma.sentenceLog.count({ where: { userId: user.id, lastDoneAt: today } }),
+      prisma.grammarLesson.count({ where: { userId: user.id, updatedAt: today } }),
+      prisma.practiceItem.count({ where: { userId: user.id, skill: { in: ["reading", "listening"] }, lastDoneAt: today } }),
+      // Thứ tiếng để các việc học tiếng trỏ đúng màn: ưu tiên tiếng Anh.
+      prisma.language.findFirst({
+        where: { userId: user.id, active: true },
+        orderBy: [{ code: "asc" }],
+        select: { id: true, code: true },
+      }),
+    ]);
+    const enLang =
+      (await prisma.language.findFirst({ where: { userId: user.id, code: "en" }, select: { id: true } })) ?? lang;
+    const base = enLang ? `/learning/languages/${enLang.id}` : null;
+    const HREF: Record<string, string | null> = {
+      typing: base && `${base}/typing`,
+      grammar: base && `${base}/grammar`,
+      skill: base && `${base}/listening`,
+    };
+
     const withProgress = tasks.map((t) => {
       const progress =
         t.kind === "review" ? reviewed
         : t.kind === "newCards" ? learnedNew
+        : t.kind === "typing" ? sentencesToday
+        : t.kind === "grammar" ? grammarToday
+        : t.kind === "skill" ? skillToday
         : t.progress;
-      return { ...t, progress: Math.min(progress, t.target) };
+      return { ...t, progress: Math.min(progress, t.target), href: HREF[t.kind] ?? null };
     });
+
+    // Cộng kim cương MỘT lần cho mỗi việc vừa xong: chỉ bản ghi còn completedAt
+    // = null mới được đánh dấu, nên mở trang nhiều lần không cộng trùng. Trước
+    // đây phần thưởng chỉ được tính để hiện, chưa bao giờ vào ví.
+    let credited = 0;
+    for (const t of withProgress) {
+      if (!t.visible || t.completedAt || t.progress < t.target) continue;
+      const { count } = await prisma.dailyTask.updateMany({
+        where: { id: t.id, completedAt: null },
+        data: { completedAt: new Date(), progress: t.progress },
+      });
+      if (count === 1 && t.reward > 0) credited += t.reward;
+    }
+    if (credited > 0) {
+      await prisma.learnerPref.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, diamonds: credited },
+        update: { diamonds: { increment: credited } },
+      });
+    }
 
     const visible = withProgress.filter((t) => t.visible);
     const doneCount = visible.filter((t) => t.progress >= t.target).length;
@@ -80,6 +135,8 @@ export async function GET() {
       // Phần trăm hoàn thành trong ngày, để vẽ vòng tiến độ.
       percent: visible.length ? Math.round((doneCount / visible.length) * 100) : 0,
       reward: visible.filter((t) => t.progress >= t.target).reduce((s, t) => s + t.reward, 0),
+      /** Kim cương vừa cộng ở lượt đọc này (việc vừa xong). */
+      credited,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Không đọc được nhiệm vụ";

@@ -36,7 +36,11 @@ const ansKey = (id: string) => `crucible.levelTest.${id}`;
  * chạy khi rời trang, hết giờ tự nộp. Đáp án tạm giữ ở máy (localStorage) để
  * tải lại trang không mất bài.
  */
-export default function LevelTest({ languageId }: { languageId: string }) {
+/**
+ * `level` (từ `?level=` trên URL): thi vượt một cấp cao hơn cấp đang học — máy
+ * chủ chỉ nhận cấp ≥ cấp hiện tại, đạt thì nhảy tới cấp kế của cấp đó.
+ */
+export default function LevelTest({ languageId, level }: { languageId: string; level?: string }) {
   const { t } = useLanguage();
   const [view, setView] = useState<Extract<PathView, { available: true }> | null>(null);
   const [test, setTest] = useState<TestData | null>(null);
@@ -68,7 +72,7 @@ export default function LevelTest({ languageId }: { languageId: string }) {
       const res = await fetch("/api/learning/path/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ languageId }),
+        body: JSON.stringify({ languageId, ...(level ? { level } : {}) }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.cooldownUntil ? `${json.error} (${new Date(json.cooldownUntil).toLocaleString("vi-VN")})` : json.error);
