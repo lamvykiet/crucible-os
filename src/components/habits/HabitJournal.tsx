@@ -83,7 +83,7 @@ export default function HabitJournalView() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-5 pb-28">
-      <PageIntro title={t("Journal", "Nhật ký")} lede={t("A line a day is enough to spot a pattern.", "Mỗi ngày một dòng là đủ để nhận ra quy luật.")} />
+      <PageIntro title={t("Journal", "Nhật ký")} />
 
 
       {/* Ô viết */}

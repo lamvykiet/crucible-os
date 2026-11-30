@@ -7,6 +7,9 @@
  * tranh nào.
  *
  * `css` là giá trị của thuộc tính `background`, gắn thẳng vào khung học.
+ *
+ * Hex trong các gradient bên dưới là DỮ LIỆU (bộ nền người dùng chọn cho phòng học, như ảnh
+ * nền), không phải token giao diện — cố ý giữ nguyên, đừng đổi sang `var(--…)`.
  */
 
 export interface Backdrop {

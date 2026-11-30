@@ -196,7 +196,7 @@ export default function HabitReports() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 pb-28">
-      <PageIntro title={t("Habit reports", "Báo cáo thói quen")} lede={t("The shape of it, not just the number.", "Nhìn hình dạng, không chỉ nhìn con số.")} />
+      <PageIntro title={t("Habit reports", "Báo cáo thói quen")} />
 
 
       <div className="flex items-center gap-2">

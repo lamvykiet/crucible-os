@@ -58,7 +58,7 @@ export default function HabitSchedule() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-28">
-      <PageIntro title={t("Schedule", "Lịch tuần")} lede={t("Where each habit actually sits in the day.", "Mỗi thói quen nằm ở chỗ nào trong ngày.")} />
+      <PageIntro title={t("Schedule", "Lịch tuần")} />
 
 
       <div className="flex items-center justify-between gap-2">

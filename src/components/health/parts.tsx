@@ -7,7 +7,7 @@ import { METRICS, fmt, toneTint, toneVar, type MetricKey, type Reading, type Ton
 export function StatusChip({ tone, label }: { tone: Tone; label: string }) {
   return (
     <span
-      className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+      className="inline-flex items-center h-6 px-2.5 rounded-full text-[13px] font-semibold whitespace-nowrap"
       style={{ background: toneTint(tone), color: toneVar(tone) }}
     >
       {label}

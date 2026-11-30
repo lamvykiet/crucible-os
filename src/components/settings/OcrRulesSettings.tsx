@@ -66,7 +66,7 @@ export default function OcrRulesSettings() {
         setVendors(data.vendors);
       }
     } catch {
-      setError(t("Không tải được quy tắc", "Could not load rules"));
+      setError(t("Could not load rules", "Không tải được quy tắc"));
     }
   };
 
@@ -91,7 +91,7 @@ export default function OcrRulesSettings() {
 
   const addRule = async () => {
     if (!form.matchValue.trim() || !form.categoryGroup) {
-      setError(t("Cần nhập giá trị so khớp và chọn nhóm", "Enter a match value and pick a category"));
+      setError(t("Enter a match value and pick a category", "Cần nhập giá trị so khớp và chọn nhóm"));
       return;
     }
     setIsSaving(true);
@@ -107,10 +107,10 @@ export default function OcrRulesSettings() {
         setForm({ ...form, matchValue: "", subGroup: "" });
         loadRules();
       } else {
-        setError(data.error || t("Không lưu được", "Could not save"));
+        setError(data.error || t("Could not save", "Không lưu được"));
       }
     } catch {
-      setError(t("Lỗi kết nối", "Connection error"));
+      setError(t("Connection error", "Lỗi kết nối"));
     } finally {
       setIsSaving(false);
     }
@@ -136,13 +136,10 @@ export default function OcrRulesSettings() {
         <h2
           className="c-h3 text-[var(--color-text)] mb-1"
         >
-          {t("Quy tắc & Nhật ký OCR", "OCR rules & logs")}
+          {t("OCR rules & logs", "Quy tắc & Nhật ký OCR")}
         </h2>
         <p className="text-[var(--color-text-muted)] text-sm">
-          {t(
-            "Quy tắc được xét trước, gợi ý của AI chỉ dùng khi không quy tắc nào khớp.",
-            "Rules run first; the AI suggestion is only used when no rule matches."
-          )}
+          {t("Rules run first; the AI suggestion is only used when no rule matches.", "Quy tắc được xét trước, gợi ý của AI chỉ dùng khi không quy tắc nào khớp.")}
         </p>
       </div>
 
@@ -161,12 +158,12 @@ export default function OcrRulesSettings() {
           {/* Thêm quy tắc */}
           <div className={cardClass}>
             <h3 className="c-h3 text-[var(--color-text)] mb-4">
-              {t("Thêm quy tắc", "Add a rule")}
+              {t("Add a rule", "Thêm quy tắc")}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
               <div>
                 <label className="block text-xs font-bold text-[var(--color-info)] mb-1 uppercase">
-                  {t("Khớp theo", "Match on")}
+                  {t("Match on", "Khớp theo")}
                 </label>
                 <select
                   value={form.matchType}
@@ -182,7 +179,7 @@ export default function OcrRulesSettings() {
               </div>
               <div>
                 <label className="block text-base md:text-xs font-bold text-[var(--color-info)] mb-1 uppercase">
-                  {t("Chứa chữ", "Contains")}
+                  {t("Contains", "Chứa chữ")}
                 </label>
                 <input
                   type="text"
@@ -194,7 +191,7 @@ export default function OcrRulesSettings() {
               </div>
               <div>
                 <label className="block text-base md:text-xs font-bold text-[var(--color-info)] mb-1 uppercase">
-                  {t("Loại", "Type")}
+                  {t("Type", "Loại")}
                 </label>
                 <select
                   value={form.transactionType}
@@ -211,14 +208,14 @@ export default function OcrRulesSettings() {
               </div>
               <div>
                 <label className="block text-base md:text-xs font-bold text-[var(--color-info)] mb-1 uppercase">
-                  {t("Nhóm", "Category")}
+                  {t("Category", "Nhóm")}
                 </label>
                 <select
                   value={form.categoryGroup}
                   onChange={(e) => setForm({ ...form, categoryGroup: e.target.value, subGroup: "" })}
                   className={inputClass}
                 >
-                  <option value="">{t("— Chọn —", "— Select —")}</option>
+                  <option value="">{t("— Select —", "— Chọn —")}</option>
                   {groupNames.map((g) => (
                     <option key={g} value={g}>
                       {label(g)}
@@ -229,24 +226,24 @@ export default function OcrRulesSettings() {
               <button
                 onClick={addRule}
                 disabled={isSaving}
-                className="bg-[#66c2c2] hover:bg-[var(--color-success)] text-white font-bold px-4 py-2 rounded-xl text-base md:text-sm shadow flex items-center justify-center gap-1 disabled:opacity-50"
+                className="c-btn c-btn-primary disabled:opacity-50"
               >
                 {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                {t("Thêm", "Add")}
+                {t("Add", "Thêm")}
               </button>
             </div>
 
             {subGroupsOf(form.categoryGroup).length > 0 && (
               <div className="mt-3 max-w-xs">
                 <label className="block text-xs font-bold text-[var(--color-info)] mb-1 uppercase">
-                  {t("Nhóm phụ", "Sub-group")}
+                  {t("Sub-group", "Nhóm phụ")}
                 </label>
                 <select
                   value={form.subGroup}
                   onChange={(e) => setForm({ ...form, subGroup: e.target.value })}
                   className={inputClass}
                 >
-                  <option value="">{t("— Không chọn —", "— None —")}</option>
+                  <option value="">{t("— None —", "— Không chọn —")}</option>
                   {subGroupsOf(form.categoryGroup).map((sg) => (
                     <option key={sg} value={sg}>
                       {label(sg)}
@@ -260,7 +257,7 @@ export default function OcrRulesSettings() {
           {/* Danh sách quy tắc */}
           <div className={cardClass}>
             <h3 className="c-h3 text-[var(--color-text)] mb-4">
-              {t("Quy tắc hiện có", "Active rules")} ({rules.length})
+              {t("Active rules", "Quy tắc hiện có")} ({rules.length})
             </h3>
 
             {rules.length === 0 ? (
@@ -281,7 +278,7 @@ export default function OcrRulesSettings() {
                   >
                     <button
                       onClick={() => toggleRule(rule)}
-                      title={t("Bật / tắt", "Toggle")}
+                      title={t("Toggle", "Bật / tắt")}
                       className={rule.active ? "text-[var(--color-success)]" : "text-[var(--color-text-faint)]"}
                     >
                       {rule.active ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
@@ -297,10 +294,10 @@ export default function OcrRulesSettings() {
                         {rule.subGroup ? ` / ${rule.subGroup}` : ""}
                       </p>
                       <p className="text-xs text-[var(--color-text-faint)] flex items-center gap-2 mt-0.5">
-                        {rule.transactionType} · {t("ưu tiên", "priority")} {rule.priority}
+                        {rule.transactionType} · {t("priority", "ưu tiên")} {rule.priority}
                         {rule.source === "learned" && (
                           <span className="inline-flex items-center gap-1 text-[var(--color-info)]">
-                            <GraduationCap size={12} /> {t("tự học", "learned")}
+                            <GraduationCap size={12} /> {t("learned", "tự học")}
                           </span>
                         )}
                       </p>
@@ -319,8 +316,8 @@ export default function OcrRulesSettings() {
 
             {vendors.length > 0 && (
               <p className="text-xs text-[var(--color-text-faint)] mt-4">
-                {t("Đã ghi nhận", "Recorded")} {vendors.length}{" "}
-                {t("nhà cung cấp từ các hóa đơn đã duyệt.", "vendors from approved receipts.")}
+                {t("Recorded", "Đã ghi nhận")} {vendors.length}{" "}
+                {t("vendors from approved receipts.", "nhà cung cấp từ các hóa đơn đã duyệt.")}
               </p>
             )}
           </div>
@@ -328,21 +325,21 @@ export default function OcrRulesSettings() {
           {/* Nhật ký OCR */}
           <div className={cardClass}>
             <div className="flex justify-between items-center mb-4">
-              <h3 className="c-h3 text-[var(--color-text)]">{t("Nhật ký OCR", "OCR log")}</h3>
+              <h3 className="c-h3 text-[var(--color-text)]">{t("OCR log", "Nhật ký OCR")}</h3>
               <label className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={onlyErrors}
                   onChange={(e) => setOnlyErrors(e.target.checked)}
-                  className="accent-[#66c2c2]"
+                  className="accent-[var(--color-primary)]"
                 />
-                {t("Chỉ xem lỗi", "Errors only")}
+                {t("Errors only", "Chỉ xem lỗi")}
               </label>
             </div>
 
             {logs.length === 0 ? (
               <p className="text-sm text-[var(--color-text-faint)] py-6 text-center">
-                {t("Chưa có bản ghi nào.", "No entries yet.")}
+                {t("No entries yet.", "Chưa có bản ghi nào.")}
               </p>
             ) : (
               <div className="space-y-1 max-h-96 overflow-y-auto">

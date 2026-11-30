@@ -22,31 +22,22 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-5 text-center px-6">
-      <div className="w-16 h-16 rounded-2xl bg-[var(--color-error-tint)] text-[var(--color-error)] flex items-center justify-center">
-        <AlertTriangle size={32} />
-      </div>
-
-      <div className="max-w-md">
-        <h2 className="c-h3 text-[var(--color-text)]">
-          Đã xảy ra lỗi
-        </h2>
-        <p className="text-sm text-[var(--color-text-muted)] mt-2">
-          {error.message || "Không rõ nguyên nhân."}
-        </p>
-        {error.digest && (
-          <p className="text-xs text-[var(--color-text-faint)] mt-2 font-mono">
-            Mã lỗi: {error.digest}
-          </p>
-        )}
-      </div>
-
-      <button
-        onClick={reset}
-        className="c-btn c-btn-primary c-btn-pill flex items-center gap-2"
-      >
-        <RotateCcw size={16} /> Thử lại
-      </button>
+    <div className="flex items-center justify-center min-h-[60vh] px-2">
+      <section className="c-glass c-gcard items-center gap-5 text-center max-w-md w-full py-10">
+        <span className="c-tile lg" style={{ ["--tc" as string]: "var(--bad)" }} aria-hidden>
+          <AlertTriangle />
+        </span>
+        <div>
+          <h2 className="c-h1">Đã xảy ra lỗi</h2>
+          <p className="c-card-body mt-3">{error.message || "Không rõ nguyên nhân."}</p>
+          {error.digest && (
+            <p className="c-help mt-2 font-mono">Mã lỗi: {error.digest}</p>
+          )}
+        </div>
+        <button onClick={reset} className="c-btn c-btn-primary flex items-center gap-2">
+          <RotateCcw size={16} /> Thử lại
+        </button>
+      </section>
     </div>
   );
 }

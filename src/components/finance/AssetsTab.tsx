@@ -154,7 +154,7 @@ export default function AssetsTab() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      <PageIntro title={t("Assets", "Tài sản")} kicker={todayLocalIso()} lede={lede} />
+      <PageIntro title={t("Assets", "Tài sản")} lede={lede} />
       <PageActions>
         <button
           type="button"

@@ -275,7 +275,7 @@ export default function ProjectsTab() {
   // ------------------------------------------------------------------------
   return (
     <div className="space-y-8">
-      <PageIntro title={t("Projects", "Dự án")} kicker={t("Money in, money back, break-even", "Vốn bỏ vào · doanh thu · hoà vốn")} lede={lede} />
+      <PageIntro title={t("Projects", "Dự án")} lede={lede} />
       <PageActions>
         <button
           type="button"

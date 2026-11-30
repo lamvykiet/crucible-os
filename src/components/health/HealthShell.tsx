@@ -6,14 +6,15 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { useTodayLabel } from "@/components/TopBar";
 import { useHealth } from "@/components/health/HealthContext";
 import ProfileModal from "@/components/health/ProfileModal";
-import PageIntro from "@/components/PageIntro";
-import { PageActions } from "@/components/Scene";
 import type { HealthProfile } from "@/components/health/types";
 
 /**
- * Khung chung của ba màn Sức khoẻ: nút hành động và thanh chọn người. Tên
- * function và dải chuyển màn nằm trên thanh trên (`src/lib/modules.tsx`). Chưa có ai thì cả màn chỉ còn một lời mời thêm người — mọi số đo đều
- * phải thuộc về một người cụ thể.
+ * Khung chung của ba màn Sức khoẻ. MỘT hàng đầu trang (`fin-pghd`) như Tổng quan: bên
+ * trái viên ngày (Tổng quan) hoặc câu kết luận ngắn của màn (Cơ thể, Buổi tập), bên phải
+ * chọn người + nút hành động của màn; hẹp thì tự xuống dòng. Tên function và tab con nằm
+ * trên thanh công cụ (`TopBar`, "Sức khoẻ · Cơ thể"), nên không có tiêu đề lớn thứ hai.
+ * Chưa có ai thì cả màn chỉ còn một lời mời thêm người — mọi số đo đều phải thuộc về một
+ * người cụ thể.
  */
 export default function HealthShell({
   actions,
@@ -35,10 +36,7 @@ export default function HealthShell({
 
   return (
     <div className={`hl-page pb-28 ${datePill ? "" : "space-y-5"}`}>
-      {/* Tên function và tab con nằm trên thanh trên + phông cảnh; ở đây chỉ
-          còn nút hành động. */}
-      {intro && <PageIntro title={intro.title} kicker={profile?.name} lede={intro.lede} />}
-      {profile && actions && <PageActions>{actions}</PageActions>}
+      {intro && <h1 className="sr-only">{intro.title}</h1>}
 
       {error && (
         <div className="c-alert c-alert-error" style={{ marginBottom: 16 }}>
@@ -66,7 +64,7 @@ export default function HealthShell({
       ) : (
         <>
           <div className="fin-pghd">
-            {datePill && today ? <p className="fin-sub">{today}</p> : <span />}
+            {datePill && today ? <p className="fin-sub">{today}</p> : intro?.lede ? <p className="hl-lede">{intro.lede}</p> : <span />}
             <div className="hl-who">
               <div className="c-seg hl-seg min-w-0 overflow-x-auto hide-scrollbar" role="group" aria-label={t("Person", "Người")}>
                 {profiles.map((p) => (
@@ -90,6 +88,7 @@ export default function HealthShell({
                 <UserPlus size={16} />
               </button>
             </div>
+            {actions && <div className="hl-acts">{actions}</div>}
           </div>
           {children}
         </>

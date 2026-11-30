@@ -78,6 +78,8 @@ function WeatherLayer({ effect }: { effect: string }) {
 
       for (const p of particles) {
         ctx.globalAlpha = p.alpha;
+        // Màu hạt hiệu ứng (hoa, mưa, tuyết) vẽ lên canvas — canvas không đọc được `var(--…)` và màu
+        // này là chất liệu của hiệu ứng, không phải màu giao diện: giữ cố định.
         ctx.fillStyle = effect === "petals" ? "#E8A0B4" : "#FFFFFF";
         ctx.strokeStyle = "#CFE3F5";
 

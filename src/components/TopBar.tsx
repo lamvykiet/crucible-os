@@ -1,17 +1,17 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Moon, Search, Sun } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useTheme } from "@/lib/ThemeContext";
-import { moduleFor } from "@/lib/modules";
+import { isTabActive, moduleFor } from "@/lib/modules";
 import { useShellUi } from "@/components/ShellUi";
 import BellMenu from "@/components/BellMenu";
 
 /**
  * Thanh công cụ của máy tính (demo `.tool`): tiêu đề trang serif nghiêng bên trái
- * (tên function đang mở, `.c-page-title`), ba nút kính tròn bên phải — tìm (mở bảng
+ * (tên function đang mở, thêm "· tên tab con" khi đang ở tab con — `.c-page-title`), ba nút kính tròn bên phải — tìm (mở bảng
  * lệnh ⌘K), sáng/tối, chuông — và viên ngày ngay bên dưới. Dính đỉnh, nền là dải
  * mờ dần. Điện thoại dùng `MobileTopBar`.
  *
@@ -39,6 +39,21 @@ export function usePageTitle(): string {
   return "Crucible";
 }
 
+/**
+ * Tiêu đề thanh công cụ máy tính: "Tài chính" ở tab đầu, "Tài chính · Ngân sách" ở tab con.
+ * Đọc `?tab=` nên phải bọc `<Suspense>`; chưa có thì rơi về tên function.
+ */
+function TabAwareTitle() {
+  const pathname = usePathname();
+  const tabParam = useSearchParams().get("tab");
+  const { t } = useLanguage();
+  const base = usePageTitle();
+  const mod = moduleFor(pathname);
+  const idx = mod ? mod.tabs.findIndex((tab, i) => isTabActive(tab, pathname, tabParam, i === 0)) : -1;
+  const title = mod && idx > 0 ? `${base} · ${t(mod.tabs[idx].en, mod.tabs[idx].vi)}` : base;
+  return <h2 className="c-page-title" title={title}>{title}</h2>;
+}
+
 export default function TopBar() {
   const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -53,7 +68,9 @@ export default function TopBar() {
   return (
     <>
       <div className="c-top">
-        <h2 className="c-page-title">{title}</h2>
+        <Suspense fallback={<h2 className="c-page-title">{title}</h2>}>
+          <TabAwareTitle />
+        </Suspense>
         <span className="c-top-grow" />
         <div className="c-top-right">
           <button type="button" className="c-gbtn c-gl" onClick={() => openPalette()} aria-label={t("Search or quick log (⌘K)", "Tìm hoặc ghi nhanh (⌘K)")} title={t("Search or quick log (⌘K)", "Tìm hoặc ghi nhanh (⌘K)")}>

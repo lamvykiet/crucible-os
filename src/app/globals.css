@@ -1092,6 +1092,8 @@ html { background: var(--bg); }
    Slot rỗng thì ẩn hẳn. */
 .c-scene { position: relative; color: var(--ink); padding-bottom: 32px; }
 .c-scene:has(.c-scene-inner:empty) { display: none; }
+/* Chỉ còn `h1.sr-only` (trang không có câu kết luận lẫn khe phải) → không chừa khoảng trống. */
+.c-scene:not(:has(.c-scene-inner > :not(.sr-only))) { display: none; }
 .c-scene-inner { margin: 0 auto; max-width: var(--page-max); }
 
 /* Tab con chỉ có ở function có tab; chỗ không có thì dải ẩn. */
@@ -1548,8 +1550,10 @@ html { background: var(--bg); }
  *
  * Nằm ngoài @layer để thắng utility, như phần còn lại của khối này.
  * ------------------------------------------------------------------------ */
-.c-fin { --text-xs: 13px; --text-xs--line-height: 1.4; }
-.c-fin :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]):not(.c-micro) { font-size: 12px; }
+.c-fin, .c-main { --text-xs: 13px; --text-xs--line-height: 1.4; }
+/* P6: sàn cỡ chữ áp cho MỌI function (Knowledge, Học tập, Thói quen, Sức khoẻ, Cài đặt…), không chỉ Finance. */
+.c-fin :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]):not(.c-micro),
+.c-main :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]):not(.c-micro) { font-size: 12px; }
 /* Nhãn `uppercase` của JSX không còn viết hoa/giãn chữ (xem `.c-main .uppercase`). */
 .c-fin .c-overline { letter-spacing: 0; }
 
@@ -1755,12 +1759,13 @@ html { background: var(--bg); }
  * ========================================================================= */
 
 /* Đầu trang: nhãn ngày · tiêu đề · câu kết luận (+ khe bên phải) */
-.c-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.c-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .c-intro .c-hello { margin-bottom: 0; flex: 1; min-width: 0; }
+.c-intro .c-hello-title { font: 500 17px/24px var(--font-sans); color: var(--ink); max-width: 720px; text-wrap: pretty; }
 .c-intro .c-hello .c-kicker { color: var(--muted); font: 400 13px/18px var(--font-fig); }
 .c-intro .c-hello-title b { font-weight: 500; color: var(--ink); }
 .c-intro-aside { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-@media (max-width: 760px) { .c-intro { flex-direction: column; align-items: stretch; gap: 16px; } }
+@media (max-width: 760px) { .c-intro { flex-direction: column; align-items: stretch; gap: 16px; } .c-intro .c-hello-title { font-size: 16px; line-height: 22px; } }
 
 /* Lưới 12 cột + thẻ kính */
 .c-g12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--grid-gap); }
@@ -2714,3 +2719,29 @@ button.ov-li { width: 100%; text-align: left; background: none; border: 0; color
   .hl-who { width: 100%; }
   .hl-who .hl-seg { flex: 1; } .hl-who .hl-seg .c-seg-opt { flex: 1; }
 }
+
+
+/* =====================================================================
+ * P6 — Sức khoẻ: "Cần chú ý" và mục tiêu cân nặng dùng GlassCard + CardHead serif.
+ * Hàng chỉ số: tên (cho xuống dòng, KHÔNG cắt "Huyết …") · giá trị · nhãn trạng thái.
+ * ===================================================================== */
+.hl-attn { padding: 24px; }
+.hl-flags { margin-top: 12px; }
+.hl-flags .fl { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 12px 0; border-top: .5px solid var(--sep); }
+.hl-flags .fl:first-child { border-top: 0; }
+.hl-flags .nm { min-width: 0; }
+.hl-flags .nm span { display: block; font: 500 15px/20px var(--font-sans); color: var(--label); overflow-wrap: anywhere; }
+.hl-flags .nm small { display: block; font: 400 13px/18px var(--font-sans); color: var(--label2); font-variant-numeric: tabular-nums; }
+.hl-flags .v { font: 600 15px/20px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.hl-flags .chip { display: flex; justify-content: flex-end; }
+@media (max-width: 767px) {
+  .hl-attn { padding: 20px; }
+  .hl-flags .fl { grid-template-columns: minmax(0, 1fr) auto; }
+  .hl-flags .nm { grid-row: 1 / span 2; }
+  .hl-flags .chip { grid-column: 2; }
+}
+
+/* Hàng đầu trang Sức khoẻ (Cơ thể, Buổi tập): câu kết luận · chọn người · nút hành động. */
+.hl-lede { margin: 0; flex: 1 1 220px; min-width: 0; font: 500 17px/24px var(--font-sans); color: var(--ink); text-wrap: pretty; }
+.hl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; flex: none; }
+@media (max-width: 767px) { .hl-acts { width: 100%; } .hl-acts .c-btn { flex: 1; justify-content: center; } }

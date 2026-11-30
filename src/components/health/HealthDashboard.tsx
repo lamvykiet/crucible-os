@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { VIZ } from "@/lib/viz";
-import ChartCard, { StatTile } from "@/components/charts/ChartCard";
+import { StatTile } from "@/components/charts/ChartCard";
+import { CardHead, GlassCard } from "@/components/charts/GlassCard";
 import {
   METRICS, bmiClass, bpCategory, computeRecords, daysBetween, fatToLose, fmt, fmtSigned,
   readMetric, toneVar, weeklyRatePct,
@@ -168,42 +169,46 @@ function AttentionCard({ latest, sex }: { latest: Measurement; sex: "male" | "fe
   const highBp = latest.systolic && latest.diastolic && bpCategory(latest.systolic, latest.diastolic).tone === "bad";
 
   return (
-    <ChartCard
-      title={title}
-      subtitle={t(`From the measurement on ${fmtDate(latest.measuredAt)}`, `Theo lần đo ngày ${fmtDate(latest.measuredAt)}`)}
-      footnote={t(
-        "Ranges printed on the report come first; otherwise published standards. BMI uses Asian cut-offs (overweight from 23). Blood pressure: AHA 2017 — Vietnamese/ESC guidelines diagnose hypertension from 140/90; one kiosk reading is not a diagnosis, re-check at rest several times.",
-        "Ưu tiên ngưỡng in trên phiếu; không có thì theo chuẩn công bố. BMI theo chuẩn châu Á (thừa cân từ 23). Huyết áp theo AHA 2017 — hướng dẫn Việt Nam/ESC chẩn đoán tăng huyết áp từ 140/90; một lần đo ở trạm chưa phải chẩn đoán, nên đo lại vài lần lúc nghỉ."
-      )}
-    >
+    <GlassCard className="hl-attn" label={title}>
+      <CardHead
+        serif
+        title={title}
+        subtitle={t(`From the measurement on ${fmtDate(latest.measuredAt)}`, `Theo lần đo ngày ${fmtDate(latest.measuredAt)}`)}
+      />
       {flags.length > 0 && (
-        <div className="flex flex-col">
+        <div className="hl-flags">
           {flags.map((f) => (
-            <div key={f.key} className="flex items-center justify-between gap-3 py-2.5 border-b border-[var(--color-border)] last:border-b-0">
-              <div className="min-w-0">
-                <p className="text-sm truncate">{t(f.en, f.vi)}</p>
+            <div key={f.key} className="fl">
+              <div className="nm">
+                <span>{t(f.en, f.vi)}</span>
                 {f.range && (
-                  <p className="text-[11px] text-[var(--color-text-faint)] tabular-nums">
+                  <small>
                     {t("normal", "bình thường")} {f.range}
-                  </p>
+                  </small>
                 )}
               </div>
-              <div className="flex items-center gap-2 flex-none">
-                <span className="font-semibold tabular-nums" style={{ color: toneVar(f.tone) }}>
-                  {f.value}
-                </span>
+              <span className="v" style={{ color: toneVar(f.tone) }}>
+                {f.value}
+              </span>
+              <span className="chip">
                 <StatusChip tone={f.tone} label={t(f.label.en, f.label.vi)} />
-              </div>
+              </span>
             </div>
           ))}
         </div>
       )}
       {highBp && (
-        <p className="c-help" style={{ color: toneVar("bad") }}>
+        <p className="hb-note" style={{ color: toneVar("bad") }}>
           {t("Blood pressure this high is worth discussing with a doctor.", "Huyết áp ở mức này nên hỏi ý kiến bác sĩ.")}
         </p>
       )}
-    </ChartCard>
+      <p className="hb-note">
+        {t(
+          "Ranges printed on the report come first; otherwise published standards. BMI uses Asian cut-offs (overweight from 23). Blood pressure: AHA 2017 — Vietnamese/ESC guidelines diagnose hypertension from 140/90; one kiosk reading is not a diagnosis, re-check at rest several times.",
+          "Ưu tiên ngưỡng in trên phiếu; không có thì theo chuẩn công bố. BMI theo chuẩn châu Á (thừa cân từ 23). Huyết áp theo AHA 2017 — hướng dẫn Việt Nam/ESC chẩn đoán tăng huyết áp từ 140/90; một lần đo ở trạm chưa phải chẩn đoán, nên đo lại vài lần lúc nghỉ."
+        )}
+      </p>
+    </GlassCard>
   );
 }
 
@@ -272,18 +277,20 @@ function GoalCard({
         );
 
   return (
-    <ChartCard
-      title={title}
-      subtitle={t(
-        `${profile?.targetWeightKg ? "Your goal" : "Goal suggested by the device"} · safe pace 0.5–1% of body weight per week`,
-        `${profile?.targetWeightKg ? "Mục tiêu tự đặt" : "Mục tiêu máy đo gợi ý"} · nhịp an toàn 0,5–1% cân nặng mỗi tuần`
-      )}
-    >
+    <GlassCard className="hl-attn hl-goal" label={title}>
+      <CardHead
+        serif
+        title={title}
+        subtitle={t(
+          `${profile?.targetWeightKg ? "Your goal" : "Goal suggested by the device"} · safe pace 0.5–1% of body weight per week`,
+          `${profile?.targetWeightKg ? "Mục tiêu tự đặt" : "Mục tiêu máy đo gợi ý"} · nhịp an toàn 0,5–1% cân nặng mỗi tuần`
+        )}
+      />
       <div className="flex flex-col gap-2">
         <div className="relative h-2 rounded-full bg-[var(--color-surface-2)]" aria-hidden>
           <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${progress * 100}%`, background: VIZ.accent }} />
         </div>
-        <div className="flex justify-between text-[11px] text-[var(--color-text-faint)] tabular-nums">
+        <div className="grid grid-cols-3 text-[13px] text-[var(--color-text-muted)] tabular-nums [&>span:nth-child(2)]:text-center [&>span:nth-child(3)]:text-right gap-x-2">
           <span>
             {t("start", "bắt đầu")} {fmt(start, 1, language)} kg
           </span>
@@ -319,6 +326,6 @@ function GoalCard({
           />
         )}
       </div>
-    </ChartCard>
+    </GlassCard>
   );
 }

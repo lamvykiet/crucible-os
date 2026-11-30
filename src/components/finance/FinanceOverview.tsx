@@ -245,11 +245,19 @@ export default function FinanceOverview({
         ? t(`${yearStr}`, `năm ${yearStr}`)
         : t(`month ${mNo}`, `tháng ${mNo}`);
   const top1 = ranked.find((g) => g.key !== OTHER_KEY) ?? ranked[0];
+  // Một nhóm duy nhất = "100%" là hiển nhiên, không phải kết luận. `transactionCount`
+  // đếm cả khoản thu trong tháng nên không đủ để bắt ca "mới có 1 khoản chi".
+  const oneGroup = ranked.length < 2;
   const groupTitle =
     period === "month" && few && ringTotal > 0
       ? t(
           `Only ${en(data.transactionCount, "entry", "entries")} so far, too few to compare groups`,
           `Mới ghi ${data.transactionCount} khoản, chưa đủ để so các nhóm`
+        )
+      : ringTotal > 0 && oneGroup && top1
+      ? t(
+          `Only one group so far (${catLabel(top1.name)}), too few to compare`,
+          `Mới có một nhóm chi (${catLabel(top1.name)}), chưa đủ để so cơ cấu`
         )
       : ringTotal > 0 && top1
       ? t(

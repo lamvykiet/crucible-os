@@ -271,7 +271,7 @@ export default function DictionaryTab() {
               type="checkbox"
               checked={form.createFlashcard}
               onChange={(e) => setForm({ ...form, createFlashcard: e.target.checked })}
-              className="accent-[#66c2c2]"
+              className="accent-[var(--color-primary)]"
             />
             {t("Also create a flashcard for review", "Tạo luôn thẻ ghi nhớ để ôn tập")}
           </label>
