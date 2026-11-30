@@ -2257,7 +2257,8 @@ a.ln-card:hover,a.ln-feat:hover,a.ln-btn:hover{text-decoration:none}
 .ln-sh .ln-sh-link{font:700 14px/1 var(--lnh);letter-spacing:-.02em}
 /* thẻ trượt ngang trong thẻ Gõ câu: chip từ nhiều dòng — không tràn */
 .ln-w .wd.hid{background:var(--ln-flat);color:var(--label3);box-shadow:inset 0 0 0 1.5px var(--ln-soft);border-bottom-color:var(--ln-ledge)}
-.ln-w.hidden .pos,.ln-w.hidden .ipa{visibility:hidden}
+.ln-w.shut .pos,.ln-w.shut .ipa{visibility:hidden}
+.ln-w .wd.bad{box-shadow:0 0 0 3px var(--lwb),0 0 0 4.5px var(--ln-chip)}
 .ln-w.neutral{--cc:var(--ln-chg);--cx:var(--ln-gx)}
 .ln-w .wd{transition:background-color .25s,transform .35s var(--sp-ui,ease)}
 .ln-w.flip .wd{animation:lnflip .45s var(--sp-ui,ease) backwards}
@@ -2312,3 +2313,8 @@ button.ln-lv:active{transform:scale(.96);transition-duration:.08s}
   .ln-stat b{font-size:20px;line-height:26px}
   .ln-test{align-items:flex-start}
 }
+.ln-tools .ln-opt{gap:6px;height:34px;padding:0 14px}
+.ln-tools .ln-opt svg,.ln-type-head .ln-opt svg{width:15px;height:15px;stroke-width:2.2;flex:none}
+.ln-type-head .ln-opt{height:32px;padding:0 14px;box-shadow:inset 0 0 0 1.5px var(--ln-soft);background:var(--ln-chip)}
+.ln-btn:disabled{opacity:.5;box-shadow:none;transform:none}
+.ln-typebox .ln-btn{flex:none}

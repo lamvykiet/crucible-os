@@ -196,6 +196,7 @@ export default function SentencePractice({
       <TypingRunner
         languageId={languageId} code={langCode} sentences={queue}
         mode={opts.typingMode} level={opts.typingLevel} onFinish={finish} onExit={exit}
+        title={picked?.title} levelTag={picked?.level}
       />
     );
   }

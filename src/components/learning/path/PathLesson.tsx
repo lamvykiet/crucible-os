@@ -115,7 +115,7 @@ export default function PathLesson({
     return kind === "translate" ? (
       <TranslateRunner languageId={languageId} code={langCode} sentences={queue} onFinish={setOutcomes} onExit={exit} />
     ) : (
-      <TypingRunner languageId={languageId} code={langCode} sentences={queue} mode={mode} level="basic" onFinish={setOutcomes} onExit={exit} />
+      <TypingRunner languageId={languageId} code={langCode} sentences={queue} mode={mode} level="basic" onFinish={setOutcomes} onExit={exit} title={data.point.title} levelTag={data.point.level} />
     );
   }
 
