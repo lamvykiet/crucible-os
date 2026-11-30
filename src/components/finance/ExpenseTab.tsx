@@ -178,7 +178,7 @@ export default function ExpenseTab() {
   // --- Bốn con số -----------------------------------------------------------
   const paceHeadline =
     totals.month <= 0
-      ? t(`No spending recorded in ${mm} ${year}`, `${mm}/${year} chưa ghi khoản chi nào`)
+      ? t(`No spending recorded in ${mm} ${year}`, `Tháng ${Number(selectedMonth.slice(5, 7))}/${year} chưa ghi khoản chi nào`)
       : isThisMonth
         ? t(
             `${money(totals.month)} spent in ${mm} so far — on pace for ${money(eomForecast)}`,
@@ -231,7 +231,7 @@ export default function ExpenseTab() {
   const peakDay = argmax(dailySeries.map((d) => d.amount));
   const dailyHeadline =
     peakDay < 0
-      ? t(`No spending recorded in ${mm} yet`, `${mm} chưa ghi khoản chi nào`)
+      ? t(`No spending recorded in ${mm} yet`, `Tháng ${Number(selectedMonth.slice(5, 7))} chưa ghi khoản chi nào`)
       : t(
           `The ${Number(dailySeries[peakDay].name)}${ordinal(Number(dailySeries[peakDay].name))} was the biggest day — ${money(dailySeries[peakDay].amount)}, against ${money(avgDailyExpense)} on an average day`,
           `Ngày ${Number(dailySeries[peakDay].name)} chi nhiều nhất — ${money(dailySeries[peakDay].amount)}, trong khi trung bình ${money(avgDailyExpense)} một ngày`

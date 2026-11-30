@@ -149,7 +149,7 @@ export default function AccountsTab() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      <PageIntro title={t("Accounts", "Tài khoản")} kicker={`${t("As of", "Tính tới")} ${todayLocalIso()}`} lede={lede} />
+      <PageIntro title={t("Accounts", "Tài khoản")} kicker={`${t("As of", "Tính tới")} ${todayLocalIso().split("-").reverse().join("/")}`} lede={lede} />
       <PageActions>
         <button
           type="button"
