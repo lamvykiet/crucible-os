@@ -52,6 +52,7 @@ export function CardHead({
   sum,
   actions,
   wrap,
+  serif,
 }: {
   icon?: LucideIcon;
   tone?: GlassTone;
@@ -62,6 +63,8 @@ export function CardHead({
   sum?: ReactNode;
   actions?: ReactNode;
   wrap?: boolean;
+  /** Tiêu đề là CÂU KẾT LUẬN: serif nghiêng ≥ 26px (`.c-serif`), mũi tên dạt phải. */
+  serif?: boolean;
 }) {
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -74,12 +77,12 @@ export function CardHead({
       {icon && tone && <GlassIcon icon={icon} tone={tone} />}
       <div className="c-hd-grow">
         {onOpen ? (
-          <button type="button" className="c-hd-t" onClick={onOpen} onKeyDown={onKey}>
+          <button type="button" className={`c-hd-t ${serif ? "c-serif" : ""}`} onClick={onOpen} onKeyDown={onKey}>
             {title}
             <ChevronRight aria-hidden />
           </button>
         ) : (
-          <div className="c-hd-t">{title}</div>
+          <div className={`c-hd-t ${serif ? "c-serif" : ""}`}>{title}</div>
         )}
         {subtitle && <div className="c-hd-s">{subtitle}</div>}
       </div>

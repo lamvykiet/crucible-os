@@ -1,56 +1,53 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import {
-  BookOpen, Wallet, Target, TrendingUp, SquareCheck, Layers, CreditCard, Landmark,
-  Plus, ScanLine, Receipt, LayoutGrid,
-} from "lucide-react";
+import { BookOpen, Check, ChevronRight, CreditCard, Landmark, Layers } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { useQuickActions } from "@/components/QuickActions";
 import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import { formatVND } from "@/lib/formatMoney";
 import { groupIcon, rankGroups, OTHER_KEY } from "@/lib/groupViz";
-import { dec, dm, shortMoney, wordMoney } from "@/lib/vizMoney";
+import { dec, dm, wordMoney } from "@/lib/vizMoney";
 import { moneyBig } from "@/components/SceneSummary";
-import GlassIcon from "@/components/GlassIcon";
-import PageIntro from "@/components/PageIntro";
 import { CardHead, GlassCard } from "@/components/charts/GlassCard";
 import SegRing from "@/components/charts/SegRing";
-import AreaLine from "@/components/charts/AreaLine";
+import MiniRing from "@/components/charts/MiniRing";
+import Spark from "@/components/charts/Spark";
 import { en } from "@/lib/plural";
 
 /**
- * Tổng quan — theo demo `demo/clean/demo.html` (hệ Kính, 17/11/2026).
+ * Tổng quan — theo view `tongquan` của demo Apple Glass (30/11/2026).
  *
- * Mọi số là số thật từ API sẵn có; nguồn nào hỏng thì thẻ đó nói "chưa đọc được"
- * chứ không bịa. Bản cũ in "+1.250.000 ₫" viết cứng ngay trong JSX — đừng quay lại.
+ * Từ 1240px là lưới bento: ô lớn khối đặc "Dòng tiền" (kèm đường tài sản ròng nhỏ),
+ * ô dọc Ngân sách, hai ô nhỏ Việc hôm nay / Thẻ cần ôn, rồi Giao dịch gần đây và
+ * Sắp đến hạn. Hẹp hơn thì xếp thường; điện thoại xếp theo độ quan trọng (dòng tiền,
+ * nợ, ngân sách, việc, thẻ, giao dịch, tài sản ròng). Tiêu đề trang và ngày do thanh
+ * công cụ của vỏ vẽ — trang này KHÔNG lặp lại.
  *
- *   dashboard      dòng tiền, ngân sách theo nhóm, chuỗi 12 tháng, kỳ trả nợ sắp tới
- *   habits         việc hôm nay
- *   learning       thẻ ôn đến hạn
- *   history        giao dịch gần đây
- *   accounts       hạn thẻ tín dụng (dueDay + dư nợ)
- *   drive/pending-count, knowledge/summary   việc cần chú ý
+ * Mọi số là số thật từ API sẵn có; nguồn nào hỏng hay thiếu thì ô đó nói rõ chưa có
+ * gì và việc cần làm — không bao giờ in NaN hay số 0 giả (`fin()` chặn mọi giá trị
+ * không phải số hữu hạn).
  *
- * "Tài sản ròng 12 tháng" của demo CHƯA có nguồn: app chỉ biết tài sản ròng hôm
- * nay, không lưu chuỗi theo tháng. Thẻ đó thay bằng tiền giữ lại luỹ kế 12 tháng
- * (thu − tiền ra) tính từ `ytdSeries`.
+ *   finance/dashboard   dòng tiền, ngân sách theo nhóm, kỳ trả nợ sắp tới
+ *   finance/networth    tài sản ròng 12 tháng (bản chụp hàng tháng)
+ *   habits              việc hôm nay
+ *   learning/overview   thẻ ôn đến hạn
+ *   finance/history     giao dịch gần đây
+ *   finance/accounts    hạn thẻ tín dụng (dueDay + dư nợ)
+ *   knowledge/summary   tài liệu bỏ quên
  */
 
 interface Dash {
   monthlyIncome: number;
-  monthlyExpense: number;
   cashOut: number;
   netCashFlow: number;
   transactionCount: number;
   elapsedDays: number;
   daysInMonth: number;
-  hasData: boolean;
   categoryBreakdown: { group: string; amount: number }[];
   budgetVsActual: { group: string; budget: number; actual: number }[];
-  ytdSeries: { name: string; income: number; cashOut: number }[];
   upcoming: { items: { name: string; dueDate: string; payment: number }[] }[];
 }
 interface Habits {
@@ -63,6 +60,7 @@ interface Learn {
   cardCount: number;
   reviewedToday: number;
   domainsDue: number;
+  parts: number[];
 }
 interface Tx {
   id: string;
@@ -73,17 +71,17 @@ interface Tx {
   category: string;
   subGroup: string;
 }
+interface Snap {
+  month: string;
+  netWorth: number;
+}
 interface Due {
   key: string;
-  icon: typeof CreditCard;
+  card: boolean;
   title: string;
-  sub: string;
+  amount: number;
   date: string;
   days: number;
-}
-interface Attention {
-  pending: number;
-  staleDocs: number;
 }
 
 const DAY = 86400000;
@@ -92,6 +90,8 @@ const dayDiff = (iso: string) => {
   const [ty, tm, td] = todayLocalIso().split("-").map(Number);
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / DAY);
 };
+/** Chỉ nhận số hữu hạn: API thiếu trường hay trả chuỗi thì ô đó nói "chưa đọc được", không in NaN. */
+const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 export default function Home() {
   const { t, language } = useLanguage();
@@ -106,7 +106,8 @@ export default function Home() {
   const [learn, setLearn] = useState<Learn | null>(null);
   const [txs, setTxs] = useState<Tx[] | null>(null);
   const [cards, setCards] = useState<Due[]>([]);
-  const [attn, setAttn] = useState<Attention>({ pending: 0, staleDocs: 0 });
+  const [snaps, setSnaps] = useState<Snap[] | null>(null);
+  const [staleDocs, setStaleDocs] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -115,36 +116,50 @@ export default function Home() {
     const get = (url: string) =>
       fetch(url, { signal: controller.signal }).then((r) => r.json()).catch(() => null);
 
-    // Mỗi nguồn hỏng độc lập: một API lỗi thì thẻ của nó nói "chưa đọc được", các thẻ khác vẫn hiện.
+    // Mỗi nguồn hỏng độc lập: một API lỗi thì ô của nó nói "chưa đọc được", các ô khác vẫn hiện.
     Promise.all([
       get(`/api/finance/dashboard?month=${month}`),
       get("/api/habits"),
       get("/api/learning/overview"),
       get(`/api/finance/history?month=${month}`),
       get("/api/finance/accounts"),
-      get("/api/drive/pending-count"),
       get("/api/knowledge/summary"),
-    ]).then(([d, h, l, hist, acc, pend, kn]) => {
+    ]).then(([d, h, l, hist, acc, kn]) => {
       if (controller.signal.aborted) return;
-      if (d?.success) setDash(d.data);
-      if (h?.habits) {
+      const dd = d?.success ? d.data : null;
+      if (dd && fin(dd.netCashFlow) && fin(dd.monthlyIncome) && fin(dd.cashOut) && fin(dd.transactionCount)) {
+        setDash({
+          monthlyIncome: dd.monthlyIncome,
+          cashOut: dd.cashOut,
+          netCashFlow: dd.netCashFlow,
+          transactionCount: dd.transactionCount,
+          elapsedDays: fin(dd.elapsedDays) ? dd.elapsedDays : new Date().getDate(),
+          daysInMonth: fin(dd.daysInMonth) && dd.daysInMonth > 0 ? dd.daysInMonth : 30,
+          categoryBreakdown: Array.isArray(dd.categoryBreakdown) ? dd.categoryBreakdown : [],
+          budgetVsActual: Array.isArray(dd.budgetVsActual) ? dd.budgetVsActual : [],
+          upcoming: Array.isArray(dd.upcoming) ? dd.upcoming : [],
+        });
+      }
+      if (Array.isArray(h?.habits) && fin(h.doneCount) && fin(h.dueCount)) {
         setHabits({
-          doneCount: h.doneCount ?? 0,
-          dueCount: h.dueCount ?? 0,
+          doneCount: h.doneCount,
+          dueCount: h.dueCount,
           left: (h.habits as { name: string; done: boolean; scheduled: boolean; skipped: boolean }[])
             .filter((x) => x.scheduled && !x.done && !x.skipped)
             .map((x) => x.name),
         });
       }
-      if (l?.success) {
+      if (l?.success && fin(l.totals?.dueCount) && fin(l.totals?.cardCount)) {
+        const doms = ((l.domains ?? []) as { dueCount: number }[]).filter((x) => fin(x.dueCount) && x.dueCount > 0);
         setLearn({
-          dueCount: l.totals?.dueCount ?? 0,
-          cardCount: l.totals?.cardCount ?? 0,
-          reviewedToday: l.totals?.reviewedToday ?? 0,
-          domainsDue: (l.domains ?? []).filter((x: { dueCount: number }) => x.dueCount > 0).length,
+          dueCount: l.totals.dueCount,
+          cardCount: l.totals.cardCount,
+          reviewedToday: fin(l.totals.reviewedToday) ? l.totals.reviewedToday : 0,
+          domainsDue: doms.length,
+          parts: doms.map((x) => x.dueCount).sort((a, b) => b - a).slice(0, 3),
         });
       }
-      if (hist?.success) setTxs((hist.data ?? []).slice(0, 5));
+      if (hist?.success && Array.isArray(hist.data)) setTxs(hist.data.slice(0, 5));
       // Hạn thẻ tín dụng: ngày hạn kế tiếp suy từ `dueDay`, chỉ hiện khi đang có dư nợ.
       const now = new Date();
       const list: Due[] = [];
@@ -157,108 +172,149 @@ export default function Home() {
         const dt = new Date(y, m, a.dueDay);
         y = dt.getFullYear(); m = dt.getMonth();
         const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-        list.push({ key: `card-${a.name}`, icon: CreditCard, title: a.name, sub: String(a.balance), date: iso, days: dayDiff(iso) });
+        list.push({ key: `card-${a.name}`, card: true, title: a.name, amount: a.balance, date: iso, days: dayDiff(iso) });
       }
       setCards(list);
-      setAttn({ pending: pend?.count ?? 0, staleDocs: kn?.data?.staleDocuments ?? 0 });
+      setStaleDocs(fin(kn?.data?.staleDocuments) ? kn.data.staleDocuments : 0);
       setLoaded(true);
+    });
+    // Tài sản ròng tải riêng: nó chậm hơn và không được giữ các ô khác lại.
+    get("/api/finance/networth?months=12").then((j) => {
+      if (controller.signal.aborted) return;
+      const rows = j?.success ? (j.data?.snapshots as Snap[] | undefined) : undefined;
+      setSnaps(Array.isArray(rows) ? rows.filter((r) => fin(r.netWorth)) : []);
     });
     return () => controller.abort();
   }, []);
 
-  // ---- Ngày & câu kết luận ---------------------------------------------------
   const now = new Date();
   const mNo = now.getMonth() + 1;
-  const WD_VI = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-  const dateTitle = vi
-    ? `${WD_VI[now.getDay()]}, ${now.getDate()} tháng ${mNo}`
-    : now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const num = (n: number) => n.toLocaleString(vi ? "vi-VN" : "en-US");
+  /** Số tiền ngắn trong dòng phụ: "18,6 tr", "15k", "0 ₫". Dấu âm là "−". */
+  const brief = (n: number) => {
+    const b = moneyBig(n, vi);
+    if (!b) return "—";
+    return b.unit === "k" ? `${b.value}k` : `${b.value} ${b.unit}`;
+  };
 
+  // ---- Ngân sách & nhịp tháng ------------------------------------------------
   const el = dash?.elapsedDays ?? now.getDate();
   const dim = dash?.daysInMonth ?? 30;
   const pace = el / dim;
-  const budgetRows = (dash?.budgetVsActual ?? []).filter((b) => b.budget > 0);
+  const pacePct = Math.round(pace * 100);
+  const budgetRows = (dash?.budgetVsActual ?? []).filter((b) => fin(b.budget) && fin(b.actual) && b.budget > 0);
   const hasBudget = budgetRows.length > 0;
   const budgetTotal = budgetRows.reduce((s, b) => s + b.budget, 0);
   const budgetSpent = budgetRows.reduce((s, b) => s + b.actual, 0);
   const usedPct = hasBudget ? Math.round((budgetSpent / budgetTotal) * 100) : null;
-  const pacePct = Math.round(pace * 100);
+  const few = !!dash && dash.transactionCount < 5;
 
-  const monthSentence = !dash
-    ? null
-    : dash.transactionCount < 5
-      ? t(
-          `Only ${en(dash.transactionCount, "entry", "entries")} recorded in month ${mNo} — not enough to judge the month yet. `,
-          `Mới ghi ${dash.transactionCount} khoản trong tháng ${mNo} — chưa đủ để nhận xét cả tháng. `
-        )
-      : usedPct !== null
-        ? (
-            <>
-              {t(`Month ${mNo} has used `, `Tháng ${mNo} đã tiêu `)}
-              <b>{t(`${usedPct}% of the budget`, `${usedPct}% ngân sách`)}</b>
-              {t(` with ${pacePct}% of the month gone`, ` khi tháng mới đi được ${pacePct}%`)}
-              {usedPct - pacePct > 5
-                ? t(", a little ahead of pace. ", ", nhanh hơn nhịp một chút. ")
-                : usedPct - pacePct < -5
-                  ? t(", slower than pace. ", ", chậm hơn nhịp. ")
-                  : t(", right on pace. ", ", đúng nhịp. ")}
-            </>
+  const budTitle = !dash
+    ? ""
+    : dash.transactionCount === 0
+      ? t(`Nothing spent in month ${mNo} yet`, `Tháng ${mNo} chưa có khoản chi nào`)
+      : few
+        ? t(
+            `Only ${en(dash.transactionCount, "entry", "entries")} so far, too few to judge the pace`,
+            `Mới ghi ${dash.transactionCount} khoản, chưa đủ để so với nhịp tháng`
           )
-        : t(
-            `Month ${mNo}: spent ${wordMoney(dash.monthlyExpense, vi)}, income ${wordMoney(dash.monthlyIncome, vi)} (no budget set). `,
-            `Tháng ${mNo}: chi ${wordMoney(dash.monthlyExpense, vi)}, thu ${wordMoney(dash.monthlyIncome, vi)} (chưa đặt ngân sách). `
-          );
+        : usedPct === null
+          ? t(`No budget set for month ${mNo}`, `Tháng ${mNo} chưa đặt ngân sách`)
+          : usedPct - pacePct > 15
+            ? t("Spending well ahead of pace", "Chi nhanh hơn nhịp khá nhiều")
+            : usedPct - pacePct > 5
+              ? t("Spending a little ahead of pace", "Chi nhanh hơn nhịp một chút")
+              : usedPct - pacePct < -5
+                ? t("Spending slower than pace", "Chi chậm hơn nhịp")
+                : t("Spending right on pace", "Chi đúng nhịp ngân sách");
 
-  const habitsLeft = habits ? habits.dueCount - habits.doneCount : 0;
-  const todaySentence = !loaded
-    ? null
-    : habitsLeft > 0 || (learn?.dueCount ?? 0) > 0 ? (
-        <>
-          {t("Today ", "Hôm nay còn ")}
-          {habitsLeft > 0 && <b>{t(en(habitsLeft, "task"), `${habitsLeft} việc`)}</b>}
-          {habitsLeft > 0 && (learn?.dueCount ?? 0) > 0 && t(" and ", " và ")}
-          {(learn?.dueCount ?? 0) > 0 && <b>{t(en(learn?.dueCount ?? 0, "card"), `${learn?.dueCount} thẻ`)}</b>}
-          {t(" left to do.", " cần làm.")}
-        </>
-      ) : (
-        t("Nothing is left for today.", "Hôm nay không còn việc gì.")
-      );
-
-  // ---- Tiền giữ lại luỹ kế 12 tháng -----------------------------------------
-  const series = dash?.ytdSeries ?? [];
-  const hasSeries = series.some((m) => m.income !== 0 || m.cashOut !== 0);
-  const cum = series.map((m, i) => ({
-    x: `${t("M", "T")}${Number(m.name.slice(5, 7))}`,
-    v: series.slice(0, i + 1).reduce((s2, k) => s2 + k.income - k.cashOut, 0),
-  }));
-  const monthNet = series.length ? series[series.length - 1].income - series[series.length - 1].cashOut : 0;
-  const cumLast = cum.length ? cum[cum.length - 1].v : 0;
-  const minV = Math.min(0, ...cum.map((p) => p.v));
-  const maxV = Math.max(0, ...cum.map((p) => p.v));
-  const tick = (f: number) => minV + (maxV - minV) * f;
-  const cumTitle = !hasSeries
-    ? t("Net retained, last 12 months", "Tiền giữ lại 12 tháng")
-    : cumLast >= 0
-      ? t(`Income stayed ahead of cash out by ${wordMoney(cumLast, vi)} over 12 months`, `12 tháng qua thu hơn tiền ra ${wordMoney(cumLast, vi)}`)
-      : t(`Cash out ran ${wordMoney(-cumLast, vi)} ahead of income over 12 months`, `12 tháng qua tiền ra hơn thu ${wordMoney(-cumLast, vi)}`);
-
-  // ---- Ngân sách tháng (vòng cung rời) ----------------------------------------
   const ringSource = hasBudget
     ? budgetRows.map((b) => ({ name: b.group, value: b.actual }))
     : (dash?.categoryBreakdown ?? []).map((c) => ({ name: c.group, value: c.amount }));
-  const ranked = rankGroups(ringSource, 5);
+  const ranked = rankGroups(ringSource.filter((g) => fin(g.value)), 5);
   const ringSum = ranked.reduce((s, g) => s + g.value, 0);
-  const ringTotal = hasBudget ? budgetTotal : ringSum;
   const ringBig = moneyBig(ringSum, vi);
   const ringUnit = ringBig ? (ringBig.unit === "tr" || ringBig.unit === "m" ? `${ringBig.unit} ₫` : ringBig.unit) : undefined;
+  const colorOf = new Map(
+    rankGroups((dash?.categoryBreakdown ?? []).map((c) => ({ name: c.group, value: c.amount })), 5).map((g) => [g.name, g.color])
+  );
+
+  // ---- Dòng tiền -------------------------------------------------------------
+  const net = dash?.netCashFlow ?? 0;
+  const cashTitle = !dash
+    ? ""
+    : dash.transactionCount === 0
+      ? t(`Month ${mNo} has no entries yet`, `Tháng ${mNo} chưa có khoản nào`)
+      : few
+        ? t(
+            `Only ${en(dash.transactionCount, "entry", "entries")} recorded, too few to judge`,
+            `Mới ghi ${dash.transactionCount} khoản, chưa đủ để nhận xét`
+          )
+        : net > 0
+          ? t("Income is ahead of spending", "Thu đang nhiều hơn chi")
+          : net < 0
+            ? t("Spending is ahead of income", "Chi đang nhiều hơn thu")
+            : t("Income and spending are level", "Thu và chi đang cân bằng");
+  const netText = dash ? `${net > 0 ? "+" : net < 0 ? "−" : ""}${num(Math.abs(net))}` : "";
+
+  // ---- Tài sản ròng ----------------------------------------------------------
+  const nwFirst = snaps && snaps.length > 1 ? snaps[0] : null;
+  const nwLast = snaps && snaps.length > 0 ? snaps[snaps.length - 1] : null;
+  const nwPct = nwFirst && nwLast && nwFirst.netWorth !== 0 ? ((nwLast.netWorth - nwFirst.netWorth) / Math.abs(nwFirst.netWorth)) * 100 : null;
+  const nwDelta = nwFirst && nwLast ? nwLast.netWorth - nwFirst.netWorth : null;
+  const nwMonths = snaps ? snaps.length - 1 : 0;
+  const nwMonthLabel = (m: string) => `${t("M", "T")}${Number(m.slice(5, 7))}`;
+  const nwBig = nwLast ? moneyBig(nwLast.netWorth, vi) : null;
+  const nwBigUnit = nwBig ? (nwBig.unit === "tr" || nwBig.unit === "m" ? `${nwBig.unit} ₫` : nwBig.unit) : "";
+  const nwTitle = !nwLast
+    ? t("Net worth is not saved yet", "Chưa có bản chụp tài sản ròng")
+    : nwPct === null || nwDelta === null
+      ? t("Only one month of net worth saved", "Mới lưu được một tháng tài sản ròng")
+      : Math.abs(nwPct) < 1
+        ? t(`Net worth is flat over ${nwMonths} months`, `Tài sản ròng đi ngang ${nwMonths} tháng`)
+        : nwPct > 0
+          ? t(`Net worth up ${dec(nwPct, false, 1)}% over ${nwMonths} months`, `Tài sản ròng tăng ${dec(nwPct, true, 1)}% sau ${nwMonths} tháng`)
+          : t(`Net worth down ${dec(-nwPct, false, 1)}% over ${nwMonths} months`, `Tài sản ròng giảm ${dec(-nwPct, true, 1)}% sau ${nwMonths} tháng`);
+  const nwDeltaEl =
+    nwPct !== null && nwDelta !== null ? (
+      <b className={nwDelta >= 0 ? "good" : "bad"}>
+        {nwDelta >= 0 ? "▲ +" : "▼ −"}
+        {dec(Math.abs(nwPct), vi, 1)}%
+      </b>
+    ) : null;
+  const sparkVals = (snaps ?? []).map((s) => s.netWorth);
+  const sparkAria = snaps && snaps.length > 1
+    ? t("Net worth per month: ", "Tài sản ròng từng tháng: ") + snaps.map((s) => `${nwMonthLabel(s.month)} ${wordMoney(s.netWorth, vi)}`).join(", ")
+    : "";
 
   // ---- Sắp đến hạn -----------------------------------------------------------
-  const debtDue: Due[] = (dash?.upcoming ?? [])
-    .flatMap((u) => u.items)
-    .map((it, i) => ({
-      key: `debt-${i}-${it.name}`, icon: Landmark, title: it.name, sub: String(it.payment), date: it.dueDate, days: dayDiff(it.dueDate),
-    }));
-  const dueList = [...cards, ...debtDue].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  // Mỗi khoản nợ chỉ lấy kỳ GẦN NHẤT trong cửa sổ [−30, +30] ngày: lịch cũ chưa đánh dấu
+  // đã trả (quá hạn hàng tháng trời) là dữ liệu cũ, không phải việc cần làm hôm nay.
+  const debtDue: Due[] = [];
+  for (const u of dash?.upcoming ?? []) {
+    for (const it of u.items ?? []) {
+      if (!it?.dueDate || !fin(it.payment)) continue;
+      const days = dayDiff(it.dueDate);
+      if (days < -30 || days > 30) continue;
+      const prev = debtDue.findIndex((x) => x.title === it.name);
+      const row: Due = { key: `debt-${it.name}-${it.dueDate}`, card: false, title: it.name, amount: it.payment, date: it.dueDate, days };
+      if (prev === -1) debtDue.push(row);
+      else if (Math.abs(days) < Math.abs(debtDue[prev].days)) debtDue[prev] = row;
+    }
+  }
+  const dueList = [...cards.filter((c) => c.days >= -30 && c.days <= 30), ...debtDue]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 4);
+  const overdue = dueList.filter((d) => d.days < 0);
+  const dueName = (d: Due) => (d.card ? `${t("Card", "Thẻ")} ${d.title}` : d.title);
+  const dueTitle =
+    overdue.length > 0
+      ? t(`${dueName(overdue[0])} is ${en(-overdue[0].days, "day")} overdue`, `${dueName(overdue[0])} quá hạn ${-overdue[0].days} ngày`)
+      : dueList.length > 0
+        ? dueList[0].days === 0
+          ? t(`${dueName(dueList[0])} is due today`, `${dueName(dueList[0])} đến hạn hôm nay`)
+          : t(`Next: ${dueName(dueList[0])} in ${en(dueList[0].days, "day")}`, `Sắp tới: ${dueName(dueList[0])}, còn ${dueList[0].days} ngày`)
+        : t("Nothing due in the next 30 days", "30 ngày tới chưa có khoản nào đến hạn");
 
   const txAmt = (tx: Tx) =>
     tx.type === "Income" || tx.type === "Refund"
@@ -268,174 +324,160 @@ export default function Home() {
         : { text: formatVND(tx.amount), pos: false };
 
   const go = (href: string) => () => router.push(href);
-  const nodata = <span className="c-st-n">{t("Could not load", "Chưa đọc được")}</span>;
-
-  const attention: { key: string; icon: typeof Receipt; tone: "spend" | "learn"; title: string; sub: string; href: string }[] = [];
-  if (attn.pending > 0)
-    attention.push({
-      key: "pending", icon: Receipt, tone: "spend",
-      title: t(`${en(attn.pending, "receipt")} waiting for review`, `${attn.pending} hoá đơn chờ duyệt`),
-      sub: t("Scanned and saved as drafts, not in the ledger yet", "Đã quét và lưu nháp, chưa vào sổ"), href: "/finance",
-    });
-  if (attn.staleDocs > 0)
-    attention.push({
-      key: "stale", icon: BookOpen, tone: "learn",
-      title: t(`${attn.staleDocs} documents untouched for 30+ days`, `${attn.staleDocs} tài liệu bỏ quên trên 30 ngày`),
-      sub: t("Open the knowledge hub to review them", "Mở kho tri thức để xem lại"), href: "/knowledge",
-    });
+  const nodata = <p className="ov-n">{t("Could not load this yet.", "Chưa đọc được số liệu này.")}</p>;
+  const habitsLeft = habits ? habits.dueCount - habits.doneCount : 0;
 
   return (
     <>
-      <PageIntro
-        title={dateTitle}
-        lede={
-          loaded ? (
-            <>
-              {monthSentence}
-              {todaySentence}
-            </>
-          ) : undefined
-        }
-      />
-
-      <div className="c-g12">
-        {/* Ba thẻ số */}
-        <GlassCard className="c-s4" variant="solid" onOpen={go("/finance")}>
-          <GlassIcon icon={Wallet} tone="fin" size={44} className="c-stat-icon" />
-          <div className="c-st-l">{t(`Cash flow, month ${mNo}`, `Dòng tiền tháng ${mNo}`)}</div>
+      <div className="ov">
+        {/* Dòng tiền: khối đặc duy nhất của trang */}
+        <GlassCard variant="solid" className="ov-cash" onOpen={go("/finance")}>
+          <div className="ov-top">
+            <div>
+              <div className="ov-l">{t(`Cash flow, month ${mNo}`, `Dòng tiền tháng ${mNo}`)}</div>
+              {dash ? (
+                <h3 className="ov-h c-serif" style={{ "--fs": "34px" } as CSSProperties}>{cashTitle}</h3>
+              ) : (
+                loaded && <h3 className="ov-h c-serif" style={{ "--fs": "34px" } as CSSProperties}>{t("Cash flow is not available yet", "Chưa đọc được dòng tiền")}</h3>
+              )}
+            </div>
+            <ChevronRight className="ov-chev" aria-hidden />
+          </div>
           {dash && dash.transactionCount === 0 ? (
             <>
-              <div className="c-st-v" style={{ fontSize: 20 }}>{t("No entries yet", "Chưa có giao dịch")}</div>
-              <div className="c-st-n">{t("Add one to see this month's cash flow.", "Ghi một khoản để thấy dòng tiền tháng này.")}</div>
+              <p className="ov-n" style={{ marginTop: 16 }}>{t("Add an entry and the month's cash flow shows up here.", "Ghi một khoản, dòng tiền của tháng sẽ hiện ở đây.")}</p>
+              <div className="ov-act">
+                <button type="button" className="c-btn c-btn-primary" onClick={() => open("expense")}>{t("Add expense", "Thêm khoản chi")}</button>
+              </div>
             </>
           ) : dash ? (
             <>
-              <div className="c-st-v">
-                {dash.netCashFlow > 0 ? "+" : dash.netCashFlow < 0 ? "−" : ""}
-                {Math.abs(dash.netCashFlow).toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small>
-              </div>
-              <div className="c-st-n">
-                {t("Income", "Thu")} {shortMoney(dash.monthlyIncome, vi)} − {t("cash out", "tiền ra")} {shortMoney(dash.cashOut, vi)}
+              <div className={`ov-bnum ${netText.length > 11 ? "xl" : ""}`}>{netText}<small>₫</small></div>
+              <div className="ov-n">
+                {t("Income", "Thu")} {brief(dash.monthlyIncome)} − {t("cash out", "tiền ra")} {brief(dash.cashOut)}
               </div>
             </>
-          ) : (
-            loaded && nodata
-          )}
-        </GlassCard>
-
-        <GlassCard className="c-s4" onOpen={go("/habits")}>
-          <GlassIcon icon={SquareCheck} tone="habit" size={44} className="c-stat-icon" />
-          <div className="c-st-l">{t("Tasks today", "Việc hôm nay")}</div>
-          {habits ? (
-            habits.dueCount > 0 ? (
-              <>
-                <div className="c-st-v">
-                  {habits.doneCount}
-                  <small>/ {habits.dueCount} {t("tasks", "việc")}</small>
-                </div>
-                <div className="c-st-n">
-                  {habits.left.length > 0
-                    ? t(`Left: ${habits.left.slice(0, 3).join(", ")}${habits.left.length > 3 ? "…" : ""}`, `Còn: ${habits.left.slice(0, 3).join(", ")}${habits.left.length > 3 ? "…" : ""}`)
-                    : t("All done for today", "Đã xong hết hôm nay")}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="c-st-v" style={{ fontSize: 20 }}>{t("Nothing scheduled", "Không có việc tới lịch")}</div>
-                <div className="c-st-n">{t("Add a habit and it shows up here.", "Thêm một thói quen, nó sẽ hiện ở đây.")}</div>
-              </>
-            )
-          ) : (
-            loaded && nodata
-          )}
-        </GlassCard>
-
-        <GlassCard className="c-s4" onOpen={go("/learning/flashcards")}>
-          <GlassIcon icon={Layers} tone="learn" size={44} className="c-stat-icon" />
-          <div className="c-st-l">{t("Cards due", "Thẻ ôn đến hạn")}</div>
-          {learn ? (
-            learn.cardCount === 0 ? (
-              <>
-                <div className="c-st-v" style={{ fontSize: 20 }}>{t("No cards yet", "Chưa có thẻ nào")}</div>
-                <div className="c-st-n">{t("Create cards in the learning hub.", "Tạo thẻ trong mục Học tập.")}</div>
-              </>
-            ) : (
-              <>
-                <div className="c-st-v">
-                  {learn.dueCount}
-                  <small>{t("cards", "thẻ")}</small>
-                </div>
-                <div className="c-st-n">
-                  {learn.reviewedToday > 0 ? t(`${learn.reviewedToday} reviewed today`, `Hôm nay đã ôn ${learn.reviewedToday}`) : t("None reviewed yet today", "Hôm nay chưa ôn thẻ nào")}
-                  {learn.domainsDue > 0 && ` · ${learn.domainsDue} ${t("areas", "lĩnh vực")}`}
-                </div>
-              </>
-            )
-          ) : (
-            loaded && nodata
-          )}
-        </GlassCard>
-
-        {/* Tiền giữ lại luỹ kế 12 tháng */}
-        <GlassCard className="c-s8" onOpen={go("/finance")}>
-          <CardHead
-            icon={TrendingUp}
-            tone="fin"
-            title={cumTitle}
-            subtitle={t(
-              "Income minus cash out, running total. Net worth by month is not stored yet.",
-              "Thu trừ tiền ra, cộng dồn. Tài sản ròng theo tháng chưa được lưu."
-            )}
-            onOpen={go("/finance")}
-          />
-          {hasSeries ? (
-            <>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap" }}>
-                <div className="c-big2">
-                  {(() => {
-                    const b = moneyBig(cumLast, vi);
-                    return b ? <>{b.value}<small>{b.unit === "tr" || b.unit === "m" ? `${b.unit} ₫` : b.unit}</small></> : "—";
-                  })()}
-                </div>
-                <span className="c-chg">
-                  <b className={monthNet >= 0 ? "good" : "bad"}>{monthNet >= 0 ? "▲ +" : "▼ −"}{wordMoney(Math.abs(monthNet), vi)}</b>{" "}
-                  {t(`in month ${mNo} so far`, `riêng tháng ${mNo}`)}
-                </span>
+          ) : loaded ? (
+            nodata
+          ) : null}
+          {snaps && nwLast && (
+            <div className="ov-nws">
+              <div className="ov-nwh">
+                <span>{t("Net worth", "Tài sản ròng")}<b>{nwBig ? `${nwBig.value} ${nwBigUnit}` : ""}</b></span>
+                {nwDeltaEl && <span>{nwDeltaEl} {t(`over ${nwMonths} months`, `sau ${nwMonths} tháng`)}</span>}
               </div>
-              <AreaLine
-                points={cum}
-                baseline={minV < 0 && maxV > 0 ? { value: 0, label: t("Zero line", "Mốc 0") } : undefined}
-                yTicks={[tick(1 / 3), tick(2 / 3)].map((v) => ({ value: v, label: shortMoney(v, vi) }))}
-                endLabel={wordMoney(cumLast, vi)}
-                endSub={t("This month", "Tháng này")}
-                ariaLabel={t("Running net retained over 12 months: ", "Tiền giữ lại cộng dồn 12 tháng: ") + cum.map((p) => `${p.x} ${shortMoney(p.v, vi)}`).join(", ")}
-              />
-            </>
-          ) : (
-            <div className="c-empty-box" style={{ padding: "16px 0" }}>
-              <div className="eh">{t("No income or spending recorded in the last 12 months", "12 tháng qua chưa ghi thu hay chi nào")}</div>
-              <div className="ed">{t("Add an entry and the line is drawn here.", "Ghi một khoản, đường này sẽ được vẽ ở đây.")}</div>
+              <Spark values={sparkVals} ariaLabel={sparkAria} />
             </div>
           )}
         </GlassCard>
 
+        {/* Việc hôm nay */}
+        <GlassCard className="ov-mini ov-task" onOpen={go("/habits")}>
+          <div className="ov-mini-t">
+            <div className="ov-l">{t("Tasks today", "Việc hôm nay")}</div>
+            {habits ? (
+              habits.dueCount > 0 ? (
+                <>
+                  <div className="ov-v">{habits.doneCount}<small>/ {habits.dueCount}</small></div>
+                  <div className="ov-n">
+                    {habitsLeft > 0
+                      ? t(`Left: ${habits.left.slice(0, 3).join(", ")}${habits.left.length > 3 ? "…" : ""}`, `Còn: ${habits.left.slice(0, 3).join(", ")}${habits.left.length > 3 ? "…" : ""}`)
+                      : t("All done for today", "Đã xong hết hôm nay")}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="ov-v sm">{t("Nothing scheduled", "Không có việc tới lịch")}</div>
+                  <div className="ov-n">{t("Add a habit and it shows up here.", "Thêm một thói quen, nó sẽ hiện ở đây.")}</div>
+                </>
+              )
+            ) : (
+              loaded && nodata
+            )}
+          </div>
+          {habits && habits.dueCount > 0 && (
+            <MiniRing
+              parts={[{ v: habits.doneCount, color: "var(--rg-3)" }]}
+              total={habits.dueCount}
+              center={<Check aria-hidden />}
+              ariaLabel={t(`${habits.doneCount} of ${habits.dueCount} tasks done`, `Xong ${habits.doneCount} trên ${habits.dueCount} việc`)}
+            />
+          )}
+        </GlassCard>
+
+        {/* Thẻ cần ôn */}
+        <GlassCard className="ov-mini ov-cards" onOpen={go("/learning/flashcards")}>
+          <div className="ov-mini-t">
+            <div className="ov-l">{t("Cards due", "Thẻ cần ôn")}</div>
+            {learn ? (
+              learn.cardCount === 0 ? (
+                <>
+                  <div className="ov-v sm">{t("No cards yet", "Chưa có thẻ nào")}</div>
+                  <div className="ov-n">{t("Create cards in the learning hub.", "Tạo thẻ trong mục Học tập.")}</div>
+                </>
+              ) : (
+                <>
+                  <div className="ov-v">{learn.dueCount}<small>{t("cards", "thẻ")}</small></div>
+                  <div className="ov-n">
+                    {learn.dueCount === 0
+                      ? t("Nothing due right now", "Chưa có thẻ nào tới hạn")
+                      : `${t(`${learn.reviewedToday} reviewed today`, `Hôm nay đã ôn ${learn.reviewedToday}`)}${learn.domainsDue > 0 ? ` · ${learn.domainsDue} ${t("areas", "lĩnh vực")}` : ""}`}
+                  </div>
+                </>
+              )
+            ) : (
+              loaded && nodata
+            )}
+          </div>
+          {learn && learn.dueCount > 0 && (
+            <MiniRing
+              parts={learn.parts.map((v, i) => ({ v, color: `var(--rg-${[1, 2, 3][i]})` }))}
+              total={learn.dueCount}
+              center={<Layers aria-hidden />}
+              ariaLabel={t(`${learn.dueCount} cards due`, `${learn.dueCount} thẻ cần ôn`)}
+            />
+          )}
+        </GlassCard>
+
+        {/* Tài sản ròng (chỉ hiện khi hẹp hơn 1240px; rộng hơn nó nằm trong ô Dòng tiền) */}
+        <GlassCard className="ov-nw" onOpen={go("/finance?tab=assets")}>
+          <CardHead serif title={nwTitle} onOpen={go("/finance?tab=assets")} />
+          {nwLast ? (
+            <>
+              <div className="ov-dl">
+                <div className="ov-big">{nwBig?.value}<small>{nwBigUnit}</small></div>
+                {nwDeltaEl && (
+                  <span className="ov-delta">
+                    {nwDeltaEl} {t(`since ${nwMonthLabel(nwFirst!.month)}`, `so với ${nwMonthLabel(nwFirst!.month)}`)}
+                  </span>
+                )}
+              </div>
+              {snaps && snaps.length > 1 ? (
+                <div className="ov-nwchart"><Spark values={sparkVals} ariaLabel={sparkAria} /></div>
+              ) : (
+                <p className="ov-n">{t("Rebuild past months in Finance › Assets to draw the line.", "Dựng lại các tháng trước ở Tài chính › Tài sản để vẽ đường.")}</p>
+              )}
+            </>
+          ) : snaps ? (
+            <div className="c-empty-box" style={{ padding: "4px 0 0" }}>
+              <div className="ed">{t("Each month's assets minus debts is saved as one row. Rebuild them from your data in Finance › Assets.", "Mỗi tháng lưu một dòng: tài sản trừ nợ. Dựng lại từ dữ liệu của bạn ở Tài chính › Tài sản.")}</div>
+            </div>
+          ) : (
+            <p className="ov-n">{t("Loading…", "Đang tải…")}</p>
+          )}
+        </GlassCard>
+
         {/* Ngân sách tháng */}
-        <GlassCard className="c-s4">
-          <CardHead
-            icon={Target}
-            tone="spend"
-            title={hasBudget ? t(`Budget, month ${mNo}`, `Ngân sách tháng ${mNo}`) : t(`Spending, month ${mNo}`, `Chi tiêu tháng ${mNo}`)}
-            subtitle={hasBudget ? t("Spent per group", "Phần đã chi của từng nhóm") : t("No budget set — showing spending by group", "Chưa đặt ngân sách — hiện chi theo nhóm")}
-            onOpen={go("/finance")}
-          />
+        <GlassCard className="ov-bud" onOpen={go("/finance")}>
+          <CardHead serif title={budTitle || (loaded ? t("Budget is not available yet", "Chưa đọc được ngân sách") : "")} onOpen={go("/finance")} />
           {ranked.length > 0 ? (
             <>
               <SegRing
-                groups={ranked.map((g) => ({ key: g.key, name: g.name, value: g.value, color: g.color, icon: g.key === OTHER_KEY ? LayoutGrid : groupIcon(g.name) }))}
+                groups={ranked.map((g) => ({ key: g.key, name: g.name, value: g.value, color: g.color, icon: groupIcon(g.name) }))}
                 total={hasBudget ? budgetTotal : ringSum}
                 centerNum={hasBudget && usedPct !== null ? String(usedPct) : (ringBig?.value ?? "0")}
                 centerUnit={hasBudget ? "%" : ringUnit}
-                caption={hasBudget ? t("of budget used", "ngân sách đã dùng") : t(`spent in month ${mNo}`, `đã chi tháng ${mNo}`)}
+                caption={hasBudget ? t("of budget used", "đã dùng") : t(`spent in month ${mNo}`, `đã chi tháng ${mNo}`)}
                 pace={hasBudget ? pace : null}
                 ariaLabel={
                   (hasBudget
@@ -445,128 +487,98 @@ export default function Home() {
                 }
               />
               <div className="c-ringnote">
-                <b className="num">{dec(ringSum / 1e6, vi, 1)}</b>
-                {hasBudget ? ` / ${dec(ringTotal / 1e6, vi, 0)} ${t("m ₫", "triệu ₫")} · ${t(`black tick = day ${el}/${dim}`, `vạch đen = ngày ${el}/${dim}`)}` : ` ${t("m ₫", "triệu ₫")}`}
-              </div>
-              <div className="c-ringact">
-                <button type="button" className="c-btn c-btn-primary" onClick={go("/finance")}>{t("See details", "Xem chi tiết")}</button>
-                <button type="button" className="c-rb" aria-label={t("Add expense", "Thêm khoản chi")} title={t("Add expense", "Thêm khoản chi")} onClick={() => open("expense")}><Plus /></button>
-                <button type="button" className="c-rb" aria-label={t("Scan a receipt", "Quét hoá đơn")} title={t("Scan a receipt", "Quét hoá đơn")} onClick={() => open("scan")}><ScanLine /></button>
+                {hasBudget ? (
+                  <>
+                    {t("Budget", "Ngân sách")} <b className="num">{dec(budgetTotal / 1e6, vi, 0)}</b> {t("m ₫", "triệu ₫")}
+                    <span className="xtra"> · {t(`tick = day ${el}/${dim}`, `vạch = ngày ${el}/${dim}`)}</span>
+                  </>
+                ) : (
+                  <>{t("No budget set", "Chưa đặt ngân sách")} · {t("spent", "đã chi")} <b className="num">{wordMoney(ringSum, vi)}</b></>
+                )}
               </div>
             </>
-          ) : (
+          ) : dash ? (
             <div className="c-empty-box">
-              <div className="eh">{t("Nothing spent this month yet", "Tháng này chưa có khoản chi nào")}</div>
               <div className="ed">{t("Add an expense or scan a receipt to start the month.", "Ghi một khoản chi hoặc quét hoá đơn để bắt đầu tháng.")}</div>
-              <div className="c-ringact" style={{ justifyContent: "flex-start" }}>
-                <button type="button" className="c-btn c-btn-primary" onClick={() => open("expense")}>{t("Add expense", "Thêm khoản chi")}</button>
-                <button type="button" className="c-rb" aria-label={t("Scan a receipt", "Quét hoá đơn")} onClick={() => open("scan")}><ScanLine /></button>
-              </div>
+              <button type="button" className="c-btn c-btn-primary" onClick={() => open("expense")}>{t("Add expense", "Thêm khoản chi")}</button>
             </div>
+          ) : (
+            loaded && nodata
           )}
         </GlassCard>
 
         {/* Giao dịch gần đây */}
-        <GlassCard className="c-s7" onOpen={go("/finance?tab=history")}>
-          <CardHead
-            title={t("Recent transactions", "Giao dịch gần đây")}
-            subtitle={t("Latest entries this month", "Khoản mới nhất tháng này")}
-            onOpen={go("/finance?tab=history")}
-          />
+        <GlassCard className="ov-recent" onOpen={go("/finance?tab=history")}>
+          <CardHead title={t("Recent transactions", "Giao dịch gần đây")} onOpen={go("/finance?tab=history")} />
           {txs === null ? (
-            loaded && <p className="c-st-n">{t("Could not load", "Chưa đọc được")}</p>
+            loaded && nodata
           ) : txs.length === 0 ? (
             <div className="c-empty-box">
-              <div className="eh" style={{ fontSize: 16, lineHeight: "24px" }}>{t("No transactions this month", "Tháng này chưa có giao dịch")}</div>
+              <div className="eh" style={{ fontSize: 17, lineHeight: "24px", fontWeight: 600 }}>{t("No transactions this month", "Tháng này chưa có giao dịch")}</div>
               <div className="ed">{t("They appear here as soon as you add one.", "Ghi một khoản, nó sẽ hiện ở đây.")}</div>
             </div>
           ) : (
-            <div className="c-tbl-scroll">
-              <table className="c-tbl">
-                <thead>
-                  <tr>
-                    <th>{t("Merchant / source", "Nơi chi / nguồn")}</th>
-                    <th className="c-hide-m">{t("Group", "Nhóm")}</th>
-                    <th>{t("Date", "Ngày")}</th>
-                    <th className="r">{t("Amount", "Số tiền")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {txs.map((tx) => {
-                    const a = txAmt(tx);
-                    return (
-                      <tr key={tx.id}>
-                        <td>
-                          <div className="c-who">
-                            <GlassIcon icon={groupIcon(tx.category)} tone={tx.type === "Income" ? "fin" : "spend"} />
-                            <span className="p">{tx.supplier === "Unknown" ? t("Unknown", "Chưa rõ") : tx.supplier}</span>
-                          </div>
-                        </td>
-                        <td className="c-hide-m">{catLabel(tx.category)}</td>
-                        <td className="num">{dm(tx.date)}</td>
-                        <td className={`r ${a.pos ? "text-[var(--good-t)]" : ""}`}>{a.text}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="ov-list">
+              {txs.map((tx) => {
+                const a = txAmt(tx);
+                const Icon = groupIcon(tx.category);
+                const income = tx.type === "Income";
+                return (
+                  <div key={tx.id} className="ov-li">
+                    <span className={`c-tile lg ${income ? "c-tile-solid" : `c-tc${colorOf.get(tx.category) ?? 5}`}`}><Icon aria-hidden /></span>
+                    <div className="g">
+                      <div className="p">{tx.supplier === "Unknown" ? t("Unknown", "Chưa rõ") : tx.supplier}</div>
+                      <div className="s">{catLabel(tx.category)} · {dm(tx.date)}</div>
+                    </div>
+                    <div className={`r ${a.pos ? "pos" : ""}`}>{a.text}</div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </GlassCard>
 
-        {/* Sắp đến hạn */}
-        <GlassCard className="c-s5" onOpen={go("/finance?tab=debts")}>
-          <CardHead
-            title={t("Coming due", "Sắp đến hạn")}
-            subtitle={t("Debt instalments and credit card due dates", "Kỳ trả nợ và hạn thẻ tín dụng")}
-            onOpen={go("/finance?tab=debts")}
-          />
+        {/* Sắp đến hạn: tint wine khi có khoản quá hạn */}
+        <GlassCard className={`ov-due ${overdue.length > 0 ? "late" : ""}`} onOpen={go("/finance?tab=debts")}>
+          <CardHead serif title={loaded || dash ? dueTitle : ""} onOpen={go("/finance?tab=debts")} />
           {dueList.length === 0 ? (
             <div className="c-empty-box">
-              <div className="eh" style={{ fontSize: 16, lineHeight: "24px" }}>{t("Nothing due soon", "Chưa có khoản nào sắp đến hạn")}</div>
-              <div className="ed">{t("Debt schedules and cards with a balance show up here.", "Lịch trả nợ và thẻ đang có dư nợ sẽ hiện ở đây.")}</div>
+              <div className="ed">{t("Debt instalments and cards with a balance show up here.", "Kỳ trả nợ và thẻ tín dụng đang có dư nợ sẽ hiện ở đây.")}</div>
             </div>
           ) : (
-            <div>
-              {dueList.map((d) => (
-                <div key={d.key} className="c-li">
-                  <GlassIcon icon={d.icon} tone="fin" />
-                  <div className="c-li-grow">
-                    <div className="c-li-p">{d.icon === CreditCard ? `${t("Card due", "Hạn thẻ")} ${d.title}` : d.title}</div>
-                    <div className="c-li-s">{dm(d.date)} · {formatVND(Number(d.sub))}{d.icon === CreditCard ? ` · ${t("balance owed", "dư nợ")}` : ""}</div>
+            <div className="ov-list">
+              {dueList.map((d) => {
+                const Icon = d.card ? CreditCard : Landmark;
+                return (
+                  <div key={d.key} className="ov-li ni">
+                    <span className={`c-tile lg ${d.card ? "c-tc2" : "c-tc3"}`}><Icon aria-hidden /></span>
+                    <div className="g">
+                      <div className="p">{d.card ? `${t("Card due", "Hạn thẻ")} ${d.title}` : d.title}</div>
+                      <div className="s">{dm(d.date)} · {formatVND(d.amount)}{d.card ? ` · ${t("balance owed", "dư nợ")}` : ""}</div>
+                    </div>
+                    <span className={`ov-pill ${d.days < 0 ? "bad" : ""}`}>
+                      {d.days < 0
+                        ? t(`${en(-d.days, "day")} overdue`, `Quá hạn ${-d.days} ngày`)
+                        : d.days === 0
+                          ? t("Due today", "Hôm nay")
+                          : t(`${en(d.days, "day")} left`, `Còn ${d.days} ngày`)}
+                    </span>
                   </div>
-                  <span className={`c-stx ${d.days < 0 ? "late" : ""}`}>
-                    <i />
-                    {d.days < 0
-                      ? t(`${en(-d.days, "day")} overdue`, `Quá hạn ${-d.days} ngày`)
-                      : d.days === 0
-                        ? t("Due today", "Hôm nay")
-                        : t(`${en(d.days, "day")} left`, `Còn ${d.days} ngày`)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </GlassCard>
-
-        {/* Việc cần chú ý: hoá đơn chờ duyệt, tài liệu bỏ quên */}
-        {attention.length > 0 && (
-          <GlassCard className="c-s12">
-            <CardHead title={t("Worth a look", "Cần chú ý")} />
-            <div>
-              {attention.map((a) => (
-                <button key={a.key} type="button" className="c-li" onClick={go(a.href)}>
-                  <GlassIcon icon={a.icon} tone={a.tone} />
-                  <div className="c-li-grow">
-                    <div className="c-li-p">{a.title}</div>
-                    <div className="c-li-s">{a.sub}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </GlassCard>
-        )}
       </div>
+
+      {/* Tài liệu bỏ quên: không có ô riêng trong bento, nên chỉ là một dòng khi có */}
+      {staleDocs > 0 && (
+        <button type="button" className="ov-note" onClick={go("/knowledge")}>
+          <BookOpen aria-hidden />
+          <span>{t(`${staleDocs} documents untouched for 30+ days`, `${staleDocs} tài liệu bỏ quên trên 30 ngày`)}</span>
+          <ChevronRight aria-hidden />
+        </button>
+      )}
     </>
   );
 }
