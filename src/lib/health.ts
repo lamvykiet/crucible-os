@@ -361,6 +361,8 @@ export interface SetPr {
   exerciseIndex: number;
   setIndex: number;
   types: PrType[];
+  /** Mức tốt nhất của TỪNG loại ngay trước buổi này — để hiện "tăng bao nhiêu". */
+  prev: Partial<Record<PrType, number>>;
 }
 
 export interface ExerciseRecord {
@@ -419,14 +421,18 @@ export function computeRecords(workouts: WorkoutLike[]) {
       if (kind === "weight" && lastWorking >= 0) consider("sessionVolume", exerciseVolume(ex), lastWorking);
 
       const bySet = new Map<number, PrType[]>();
+      const prevBySet = new Map<number, Partial<Record<PrType, number>>>();
       for (const type of Object.keys(top) as PrType[]) {
         const hit = top[type]!;
         if (hit.value <= best[type]) continue;
-        if (prev && best[type] > 0) bySet.set(hit.setIndex, [...(bySet.get(hit.setIndex) ?? []), type]);
+        if (prev && best[type] > 0) {
+          bySet.set(hit.setIndex, [...(bySet.get(hit.setIndex) ?? []), type]);
+          prevBySet.set(hit.setIndex, { ...(prevBySet.get(hit.setIndex) ?? {}), [type]: best[type] });
+        }
         best[type] = hit.value;
         at[type] = iso;
       }
-      for (const [setIndex, types] of bySet) prs.push({ workoutId, exerciseIndex, setIndex, types });
+      for (const [setIndex, types] of bySet) prs.push({ workoutId, exerciseIndex, setIndex, types, prev: prevBySet.get(setIndex) ?? {} });
 
       bests.set(key, {
         name: ex.name.trim(),

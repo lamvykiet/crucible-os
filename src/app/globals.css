@@ -2666,3 +2666,51 @@ button.ov-li { width: 100%; text-align: left; background: none; border: 0; color
 .hleg .sp { width: 12px; }
 @media (max-width: 767px) { .hb-rate, .hb-heat { padding: 20px; } }
 .hb-empty { padding: 32px 24px; }
+
+/* =====================================================================
+ * P5 — SỨC KHOẺ. Nguồn: view `suckhoe` của demo. `hl-*` là của trang; khối đặc dùng lại
+ * `hb-l/hb-t/hb-big/hb-n/hb-foot/hb-btns` của Thói quen. Thẻ là `GlassCard`.
+ * ===================================================================== */
+.hl-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hl-seg { max-width: 100%; }
+.hl-seg .c-seg-opt { min-height: 40px; padding: 0 18px; justify-content: center; }
+.hl-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--grid-gap, 16px); align-items: stretch; }
+.hl-hero { order: -1; }
+@media (min-width: 1024px) {
+  .hl-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .hl-hero { grid-column: span 5; order: 0; } .hl-trend { grid-column: span 7; }
+  .hl-sets { grid-column: span 7; } .hl-work { grid-column: span 5; } .hl-pr { grid-column: span 12; }
+}
+.hl-hero { padding: 24px; display: flex; flex-direction: column; }
+.hl-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 24px; padding-top: 16px; border-top: .5px solid var(--sep); }
+.hl-split .l { font: 400 13px/16px var(--font-sans); color: var(--label2); }
+.hl-split .v { font: 600 17px/24px var(--font-sans); margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hl-split .d { font: 400 13px/18px var(--font-sans); color: var(--label2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.c-trend { position: relative; width: 100%; touch-action: pan-y; margin-top: 4px; }
+.c-trend svg { display: block; overflow: visible; }
+.c-trend .tt { font: 400 13px/16px var(--font-sans); fill: var(--label2); font-variant-numeric: tabular-nums; }
+.c-trend .tt.b { font-weight: 600; fill: var(--label); }
+.hl-trend, .hl-sets, .hl-work, .hl-pr { padding: 24px; }
+.hl-log { height: 36px; flex: none; }
+.hl-list { margin-bottom: calc(-1 * var(--card-pad) + 4px); }
+.hl-sets .c-vb-x span { font-size: 13px; }
+@media (max-width: 760px) {
+  .hl-sets .c-vb { --gut: 0px; min-width: 0; }
+  .hl-sets .c-vb-yl { display: none; }
+  .hl-sets .c-vb-ref, .hl-sets .c-vb-rl { left: 0; }
+  .hl-sets .c-vb-rl { transform: translateY(calc(100% + 2px)); }
+  .hl-sets .c-vb-cols, .hl-sets .c-vb-x { gap: 4px; }
+}
+.hl-list:has(+ .hb-note) { margin-bottom: 0; }
+.hl-r { flex: none; text-align: right; font: 600 15px/20px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hl-r small { display: block; font: 500 13px/18px var(--font-sans); color: var(--label2); }
+.hl-r small.good { color: var(--good-t); }
+.hl-ty { height: 26px; font-size: 13px; }
+.hl-more { margin-top: var(--section-gap, 48px); display: flex; flex-direction: column; gap: var(--grid-gap, 16px); }
+@media (max-width: 767px) {
+  .hl-ty { display: none; }
+  .hl-hero, .hl-trend, .hl-sets, .hl-work, .hl-pr { padding: 20px; }
+  .hl-split .v { font-size: 16px; white-space: normal; }
+  .hl-who { width: 100%; }
+  .hl-who .hl-seg { flex: 1; } .hl-who .hl-seg .c-seg-opt { flex: 1; }
+}

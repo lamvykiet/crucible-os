@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { AlertCircle, Loader2, Pencil, UserPlus } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useTodayLabel } from "@/components/TopBar";
 import { useHealth } from "@/components/health/HealthContext";
 import ProfileModal from "@/components/health/ProfileModal";
 import PageIntro from "@/components/PageIntro";
@@ -17,26 +18,30 @@ import type { HealthProfile } from "@/components/health/types";
 export default function HealthShell({
   actions,
   intro,
+  datePill,
   children,
 }: {
+  /** Viên ngày hôm nay bên trái hàng chọn người (chỉ trang Tổng quan; thanh trên đã bỏ viên ngày ở đó). */
+  datePill?: boolean;
   actions?: ReactNode;
-  /** Đầu trang cho màn không có HealthScene (lịch sử đo, buổi tập). */
+  /** Đầu trang cho màn lịch sử đo, buổi tập. */
   intro?: { title: string; lede?: string };
   children: ReactNode;
 }) {
   const { t } = useLanguage();
+  const today = useTodayLabel();
   const { profiles, profile, selectProfile, error, reloadProfiles } = useHealth();
   const [editing, setEditing] = useState<HealthProfile | null | "new">(null);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 pb-28">
+    <div className={`hl-page pb-28 ${datePill ? "" : "space-y-5"}`}>
       {/* Tên function và tab con nằm trên thanh trên + phông cảnh; ở đây chỉ
           còn nút hành động. */}
       {intro && <PageIntro title={intro.title} kicker={profile?.name} lede={intro.lede} />}
       {profile && actions && <PageActions>{actions}</PageActions>}
 
       {error && (
-        <div className="c-alert c-alert-error">
+        <div className="c-alert c-alert-error" style={{ marginBottom: 16 }}>
           <AlertCircle size={16} className="icon" />
           <span>{error}</span>
         </div>
@@ -60,39 +65,31 @@ export default function HealthShell({
         </section>
       ) : (
         <>
-          <div className="flex items-center gap-2">
-            <div className="c-seg flex-1 min-w-0 overflow-x-auto hide-scrollbar" role="tablist" aria-label={t("Person", "Người")}>
-              {profiles.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={p.id === profile?.id}
-                  onClick={() => selectProfile(p.id)}
-                  className={`c-seg-opt flex-1 min-w-0 truncate ${p.id === profile?.id ? "active" : ""}`}
-                >
-                  {p.name}
+          <div className="fin-pghd">
+            {datePill && today ? <p className="fin-sub">{today}</p> : <span />}
+            <div className="hl-who">
+              <div className="c-seg hl-seg min-w-0 overflow-x-auto hide-scrollbar" role="group" aria-label={t("Person", "Người")}>
+                {profiles.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={p.id === profile?.id}
+                    onClick={() => selectProfile(p.id)}
+                    className={`c-seg-opt min-w-0 truncate ${p.id === profile?.id ? "active" : ""}`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+              {profile && (
+                <button type="button" onClick={() => setEditing(profile)} aria-label={t("Edit person", "Sửa thông tin người")} className="c-btn c-btn-secondary c-btn-icon flex-none">
+                  <Pencil size={16} />
                 </button>
-              ))}
-            </div>
-            {profile && (
-              <button
-                type="button"
-                onClick={() => setEditing(profile)}
-                aria-label={t("Edit person", "Sửa thông tin người")}
-                className="c-btn c-btn-secondary c-btn-icon flex-none"
-              >
-                <Pencil size={16} />
+              )}
+              <button type="button" onClick={() => setEditing("new")} aria-label={t("Add a person", "Thêm người")} className="c-btn c-btn-secondary c-btn-icon flex-none">
+                <UserPlus size={16} />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditing("new")}
-              aria-label={t("Add a person", "Thêm người")}
-              className="c-btn c-btn-secondary c-btn-icon flex-none"
-            >
-              <UserPlus size={16} />
-            </button>
+            </div>
           </div>
           {children}
         </>
