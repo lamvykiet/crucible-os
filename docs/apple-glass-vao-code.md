@@ -70,6 +70,6 @@ số thì hiện trạng thái trống.
 | P1 | Nền tảng: token màu/kính/nền mesh sáng-tối trong `globals.css` (tên demo + alias cho tên cũ), font (Cormorant 600 nghiêng + hệ thống; Lexend/Nunito chỉ khu ngôn ngữ, nạp ở P4), `.c-solid`, `.c-serif`, `.c-gl`, `.c-thick`, `.c-tile`, bộ máy lò xo `src/lib/spring.ts`, màu biểu đồ, cập nhật `AGENTS.md` + `docs/huong-thiet-ke-2026.md` + `docs/bieu-do.md` | **xong** (30/11) |
 | P2 | Vỏ: Sidebar, TopBar, ⌘K, tab bar + nút + điện thoại, thẻ ngữ cảnh (số thật), menu avatar; bỏ QuickDock khỏi khung | **xong** (30/11) |
 | P3 | Tổng quan (bento) + Tài chính | chờ |
-| P4 | Học tập + khu ngôn ngữ (phối hợp luồng hoc-tieng: tính năng/API là của họ) | chờ |
+| P4 | Học tập + khu ngôn ngữ (phối hợp luồng hoc-tieng: tính năng/API là của họ) | **xong** (30/11) — Trang Tiếng Anh, Lộ trình, Gõ câu, Học tập; Lexend + Nunito nạp ở `languages/[id]/layout.tsx`. Chưa có API phút học theo ngày / phút theo kỹ năng theo tuần (Học tập hiện dùng số thẻ đã ôn mỗi ngày và band ước lượng) |
 | P5 | Thói quen (gộp) + Sức khoẻ | chờ |
 | P6 | Rà các trang còn lại tự nhận token (Knowledge, Cài đặt, Đăng nhập, modal), soát toàn bộ trên Dia | chờ |

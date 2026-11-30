@@ -163,7 +163,7 @@ thân bài là font HỆ THỐNG (`--font-sans`: `-apple-system, "SF Pro Text",
 system-ui…`) — không nạp font; số đều bề rộng bằng `font-variant-numeric:
 tabular-nums` (`.num`, `.tabular-nums`, `--font-fig` = font thân). (c) **Ngoại lệ có
 chủ ý: khu ngôn ngữ (các màn Tiếng Anh) dùng Lexend (tiêu đề) + Nunito (thân)** —
-chỉ trong khu đó, P4 nạp riêng; đừng mang ra ngoài. `font-mono` (JetBrains Mono)
+chỉ trong khu đó, nạp bằng `next/font` ở `src/app/learning/languages/[id]/layout.tsx` (bọc `.lang`; CSS `.lang`/`.ln-*` ở cuối `globals.css`, thang `--text-*` được đặt lại trong `.lang`); đừng mang ra ngoài. `.ln` (container-query) chỉ bọc phần KHÔNG có modal `fixed` — `container-type` tạo khối chứa cho `fixed`. `font-mono` (JetBrains Mono)
 CHỈ cho IPA/mã. Thang: thân 15/1,4 · tiêu đề thẻ `.c-h4` 17 · 600 · chữ phụ ≥ 13px,
 12px chỉ cho nhãn trục. `.c-italic` còn để JSX cũ không vỡ nhưng KHÔNG nghiêng; nhãn
 `uppercase` của JSX bị CSS trả về chữ thường.
