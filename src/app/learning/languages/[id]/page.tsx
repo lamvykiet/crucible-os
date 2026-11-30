@@ -7,6 +7,7 @@ import DeckManager from "@/components/learning/DeckManager";
 import SkillsBoard from "@/components/learning/SkillsBoard";
 import TodayHub from "@/components/learning/TodayHub";
 import MistakeBookLink from "@/components/learning/MistakeBookLink";
+import EnglishHome from "@/components/learning/english/EnglishHome";
 import { useLanguage } from "@/lib/LanguageContext";
 import {
   presetByCode, READING_LABEL, needsWritingPractice,
@@ -23,6 +24,7 @@ interface LanguageRow {
   hasTones: boolean;
   toneCount: number;
   levelScale: string;
+  streak?: number;
 }
 
 /**
@@ -80,6 +82,55 @@ export default function LanguagePage({ params }: { params: Promise<{ id: string 
 
   const levels = presetByCode(lang.code)?.levels ?? [];
   const reading = READING_LABEL[lang.phoneticSystem];
+
+  // Tiếng Anh: trang theo mẫu AIO dựng bằng kính (hero + kế hoạch hôm nay, bảy thẻ chế độ
+  // học, kỹ năng thi IELTS). Phần còn lại của trang cũ (kỹ năng luyện thêm, thi thử,
+  // thư mục bộ thẻ) nằm bên dưới để không mất lối vào nào.
+  if (lang.code === "en") {
+    return (
+      <div className="max-w-7xl mx-auto pb-24">
+        <EnglishHome languageId={lang.id} streak={lang.streak ?? 0} name={lang.name} />
+        <div className="ln">
+          <section className="ln-sec" aria-labelledby="lnMore">
+            <div className="ln-card ln-sh">
+              <h2 id="lnMore">{t("More practice", "Luyện thêm")}</h2>
+              <p>
+                {t(
+                  "Dictation, collocations, books, pronunciation — and a full mock test on the clock.",
+                  "Chép chính tả, cụm từ đi cùng nhau, sách, phát âm — và thi thử đủ bốn phần có bấm giờ."
+                )}
+              </p>
+            </div>
+            <div className="ln-more">
+              <SkillsBoard
+                languageId={lang.id}
+                heading={false}
+                exclude={["vocabulary", "grammar", "typing", "listening", "reading", "writing", "speaking"]}
+              />
+              <Link href={`/learning/languages/${lang.id}/mock-exam`} className="ln-card ln-test">
+                <span className="ln-ico" style={{ width: 56, height: 56, borderRadius: 16, color: "var(--lw)" }}>
+                  <ClipboardCheck style={{ width: 28, height: 28 }} />
+                </span>
+                <div className="tx">
+                  <h3>{t("Mock test", "Thi thử")}</h3>
+                  <p>
+                    {t(
+                      "All four sections in order, on the clock, with a band estimate at the end.",
+                      "Đủ bốn phần theo đúng thứ tự, có bấm giờ, và ước lượng band ở cuối."
+                    )}
+                  </p>
+                </div>
+                <span className="ln-btn ghost">{t("Start", "Làm bài")}</span>
+              </Link>
+            </div>
+          </section>
+        </div>
+        <div className="ln-sec">
+          <DeckManager languageId={lang.id} levels={levels} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto pb-24 space-y-8">

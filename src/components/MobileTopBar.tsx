@@ -73,7 +73,7 @@ export default function MobileTopBar() {
           <BellMenu />
         </div>
       </header>
-      <div ref={bigRef} className="c-mlarge">
+      <div ref={bigRef} className="c-mlarge" data-lang={pathname.startsWith("/learning/languages/") ? "" : undefined}>
         <h2 className="c-page-title">{title}</h2>
         {today && <span className="c-datepill">{today}</span>}
       </div>

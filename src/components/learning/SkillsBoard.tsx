@@ -49,7 +49,17 @@ const ICONS: Record<SkillId, typeof BookMarked> = {
  * ngay mình đang lệch: đọc tốt mà nói bỏ bê thì nhìn bảng là rõ, thay vì chỉ có
  * một con số tổng che mất điều đó.
  */
-export default function SkillsBoard({ languageId }: { languageId: string }) {
+export default function SkillsBoard({
+  languageId,
+  exclude = [],
+  heading = true,
+}: {
+  languageId: string;
+  /** Kỹ năng đã có thẻ riêng ở nơi gọi (Trang Tiếng Anh) — khỏi hiện hai lần. */
+  exclude?: SkillId[];
+  /** Tắt tiêu đề khi nơi gọi tự đặt tiêu đề. */
+  heading?: boolean;
+}) {
   const { t } = useLanguage();
 
   const [skills, setSkills] = useState<SkillRow[]>([]);
@@ -90,7 +100,7 @@ export default function SkillsBoard({ languageId }: { languageId: string }) {
 
   return (
     <section className="space-y-5">
-      <div>
+      {heading && <div>
         <h2 className="c-h2">{t("Skills", "Kỹ năng")}</h2>
         <p className="c-card-body mt-1">
           {t(
@@ -98,7 +108,7 @@ export default function SkillsBoard({ languageId }: { languageId: string }) {
             "Mỗi kỹ năng lên cấp riêng, nên nhìn là biết mình đang né kỹ năng nào."
           )}
         </p>
-      </div>
+      </div>}
 
       {error && (
         <div className="c-alert c-alert-error">
@@ -108,7 +118,7 @@ export default function SkillsBoard({ languageId }: { languageId: string }) {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {skills.map((s) => {
+        {skills.filter((s) => !exclude.includes(s.id)).map((s) => {
           const Icon = ICONS[s.id] ?? BookMarked;
           const { level, percent } = skillLevel(s.progress.xp);
           const started = s.progress.xp > 0;
