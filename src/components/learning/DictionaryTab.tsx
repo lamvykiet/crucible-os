@@ -144,8 +144,8 @@ export default function DictionaryTab() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="c-h2 text-[var(--color-text)]">
-            {t("Dictionary", "Từ Điển")}
+          <h2 className="c-h1 text-[var(--color-text)]">
+            {t("Dictionary", "Từ điển")}
           </h2>
           <p className="text-[var(--color-text-muted)] text-sm mt-1">
             {t(

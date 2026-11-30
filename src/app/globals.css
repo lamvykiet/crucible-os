@@ -2745,3 +2745,7 @@ button.ov-li { width: 100%; text-align: left; background: none; border: 0; color
 .hl-lede { margin: 0; flex: 1 1 220px; min-width: 0; font: 500 17px/24px var(--font-sans); color: var(--ink); text-wrap: pretty; }
 .hl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; flex: none; }
 @media (max-width: 767px) { .hl-acts { width: 100%; } .hl-acts .c-btn { flex: 1; justify-content: center; } }
+
+/* Chọn người ở 375px: tên dài cắt bằng dấu … thay vì bị cắt cụt không dấu. */
+.hl-seg .c-seg-opt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 767px) { .hl-seg .c-seg-opt { padding: 0 12px; } }

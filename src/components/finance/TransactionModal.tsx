@@ -339,7 +339,7 @@ export default function TransactionModal({ isOpen, onClose, onSuccess, defaultTy
 
             {/* Category */}
             <div className="space-y-2">
-              <label className={labelClass}>{t("Category", "Nhóm chi tiêu")}</label>
+              <label className={labelClass}>{formData.type === "Income" ? t("Income category", "Nhóm thu nhập") : formData.type === "Transfer" ? t("Category", "Nhóm") : t("Category", "Nhóm chi tiêu")}</label>
               <div className="relative">
                 <select name="categoryGroup" value={formData.categoryGroup} onChange={handleChange} className={`${inputClass} appearance-none pr-10`}>
                   <option value="">{t("— Select —", "— Chọn nhóm —")}</option>

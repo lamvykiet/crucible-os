@@ -165,7 +165,7 @@ export default function IdeaTrackerTab() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
           <h2 className="c-h2 text-[var(--color-text)]">
-            {t("Idea & Project Tracker", "Quản lý Dự án & Ý tưởng")}
+            {t("Idea & Project Tracker", "Quản lý dự án & ý tưởng")}
           </h2>
           <p className="text-[var(--color-text-muted)] text-sm mt-1">
             {t("Track projects, revive stale ideas, and generate AI blueprints.",

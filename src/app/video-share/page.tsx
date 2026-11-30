@@ -128,7 +128,7 @@ export default function VideoSharePage() {
     <div className="mx-auto w-full max-w-[480px] px-4 py-6 space-y-4">
       <div>
         <p className="c-overline">Crucible</p>
-        <h1 className="c-h3 text-[var(--color-text)] mt-1">{t("Save a video", "Lưu một video")}</h1>
+        <h1 className="c-h1 text-[var(--color-text)] mt-1">{t("Save a video", "Lưu một video")}</h1>
         {data && (
           <p className="text-sm text-[var(--color-text-muted)] mt-1 truncate" title={data.sourceUrl}>
             {data.platformLabel} · {data.sourceUrl.replace(/^https?:\/\/(www\.)?/, "")}

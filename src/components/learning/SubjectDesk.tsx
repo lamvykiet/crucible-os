@@ -110,7 +110,7 @@ export default function SubjectDesk({ subjectId }: { subjectId: string }) {
           <span className="flex-1">{error ?? t("Not found", "Không tìm thấy")}</span>
         </div>
         <Link href="/learning" className="c-btn c-btn-secondary c-btn-sm">
-          {t("Back to Learning Hub", "Về Learning Hub")}
+          {t("Back to Learning", "Về Học tập")}
         </Link>
       </div>
     );

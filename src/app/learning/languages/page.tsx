@@ -13,7 +13,7 @@ export default function LanguagesPage() {
     <div className="max-w-7xl mx-auto pb-24 space-y-6">
       <Link href="/learning" className="c-btn c-btn-tertiary c-btn-sm -ml-3">
         <ArrowLeft size={16} />
-        {t("Learning Hub", "Learning Hub")}
+        {t("Learning", "Học tập")}
       </Link>
       <LanguagesManager />
     </div>

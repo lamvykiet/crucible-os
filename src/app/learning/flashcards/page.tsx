@@ -281,7 +281,7 @@ function FlashcardSession() {
       <div className="space-y-4 mb-8">
         <Link href="/learning" className="c-btn c-btn-tertiary c-btn-sm -ml-3">
           <ArrowLeft size={16} />
-          {t("Learning Hub", "Learning Hub")}
+          {t("Learning", "Học tập")}
         </Link>
 
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -386,7 +386,7 @@ function FlashcardSession() {
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/learning" className="c-btn c-btn-primary c-btn-sm">
-              {t("Back to Hub", "Về Learning Hub")}
+              {t("Back to Learning", "Về Học tập")}
             </Link>
             {(domain || deckId) && (
               <button onClick={() => pickDomain(null)} className="c-btn c-btn-secondary c-btn-sm">
