@@ -240,7 +240,7 @@ export default function Sidebar() {
               onClick={(e) => openUm(e.currentTarget)}
             >
               <span className="c-avatar" aria-hidden>{name.charAt(0).toUpperCase()}</span>
-              <span className="c-who">
+              <span className="c-sbwho">
                 <b>{name}</b>
                 <small>{mail}</small>
               </span>

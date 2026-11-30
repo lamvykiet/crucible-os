@@ -1196,7 +1196,7 @@ html { background: var(--bg); }
 /* Hàng người dùng (mở menu avatar). */
 .c-sbf { display: flex; align-items: center; gap: 10px; width: 100%; height: 52px; padding: 0 0 0 1px; border: 0; background: none; border-radius: 26px; overflow: hidden; text-align: left; cursor: pointer; color: var(--label); transition: background-color .15s; }
 .c-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--acc); color: var(--on-acc); display: grid; place-items: center; font: 600 16px/1 var(--font-sans); flex: none; }
-.c-sbf .c-who { min-width: 0; flex: 1; opacity: var(--lo); white-space: nowrap; }
+.c-sbf .c-sbwho { min-width: 0; flex: 1; opacity: var(--lo); white-space: nowrap; }
 .c-sbf b { display: block; font: 600 15px/19px var(--font-sans); overflow: hidden; text-overflow: ellipsis; }
 .c-sbf small { display: block; font-size: 13px; line-height: 16px; color: var(--sb-mute); overflow: hidden; text-overflow: ellipsis; }
 .c-sbf .c-ud { width: 20px; height: 20px; margin-right: 12px; flex: none; stroke-width: 1.8; color: var(--label2); opacity: var(--lo); }
@@ -1219,13 +1219,12 @@ html { background: var(--bg); }
 .c-fly button.out { color: var(--bad-t); }
 @media (hover: hover) and (pointer: fine) { .c-fly a:not(.on):hover, .c-fly button:hover { background: var(--sb-hov); } }
 
-/* Máy tính thấp (≤ 860px): nhỏ lại để sidebar vừa 1280×800 mà không phải cuộn. */
+/* Máy tính thấp (≤ 860px, demo): hàng 40px, bỏ dòng mô tả của thẻ ngữ cảnh để sidebar vừa
+   1280×800 mà không phải cuộn. */
 @media (min-width: 768px) and (max-height: 860px) {
   .c-nv { height: 40px; } .c-nvw { margin-bottom: 4px; }
   .c-chv { top: 6px; }
   .c-pd { display: none; } .c-pwrap { --cx: 76px; }
-  .c-sbrand { margin-bottom: 6px; } .c-sq { height: 40px; margin-bottom: 2px; }
-  .c-gh { height: calc(2px + 18px * var(--pc)); }
 }
 
 /* ---- Nút "+" nổi (máy tính): kính, pha Pine; mở menu thao tác nhanh. ---- */
@@ -1363,9 +1362,9 @@ html { background: var(--bg); }
   }
   .c-tbar > * { pointer-events: auto; }
   .c-tclip { position: absolute; inset: 0; overflow: hidden; border-radius: 999px; }
-  .c-tabs { position: relative; flex: none; border-radius: 999px; height: calc(62px - 14px * var(--tm)); width: calc(var(--full) * (1 - var(--tm)) + 48px * var(--tm)); }
-  .c-tabs::before { box-shadow: inset 0 .5px 0 var(--g-hi), inset 0 0 0 .5px var(--g-edge), 0 0 0 .5px rgba(0, 0, 0, .12), 0 8px 28px rgba(0, 0, 0, .16); }
-  [data-theme="dark"] .c-tabs::before { background: var(--sheet-bg); }
+  .c-tbtabs { position: relative; flex: none; border-radius: 999px; height: calc(62px - 14px * var(--tm)); width: calc(var(--full) * (1 - var(--tm)) + 48px * var(--tm)); }
+  .c-tbtabs::before { box-shadow: inset 0 .5px 0 var(--g-hi), inset 0 0 0 .5px var(--g-edge), 0 0 0 .5px rgba(0, 0, 0, .12), 0 8px 28px rgba(0, 0, 0, .16); }
+  [data-theme="dark"] .c-tbtabs::before { background: var(--sheet-bg); }
   .c-ttrack { position: absolute; left: 2px; top: 4px; bottom: 4px; display: flex; }
   .c-ti { position: relative; z-index: 1; height: 100%; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 999px; color: var(--label2); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; --a: 0; touch-action: manipulation; }
   .c-ti:hover { color: var(--label2); text-decoration: none; }
@@ -1398,6 +1397,7 @@ html { background: var(--bg); }
   .c-cin .c-cx b { display: block; }
   .c-cinner { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   .c-cr { min-height: 48px; }
+  .c-cr:not(.c-cq) .c-ck { display: none; }
   .c-toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 370px) {

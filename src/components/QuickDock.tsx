@@ -7,6 +7,10 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { QUICK_ACTIONS, useQuickActions, type QuickKey } from "@/components/QuickActions";
 
 /**
+ * KHÔNG CÒN ĐƯỢC RENDER (Apple Glass P2, 30/11/2026): `MainLayoutWrapper` dùng nút "+" nổi
+ * (`QuickFab`) / nút "+" cạnh tab bar và `QuickMenu`; CSS `.c-dock`/`.c-dk` đã gỡ khỏi
+ * globals.css. File giữ lại theo yêu cầu, chỉ để tham khảo — muốn dùng lại phải viết lại CSS.
+ *
  * Dock thao tác nhanh + menu "+" (demo `.dock` / `.qmenu`, quyết định 17/11/2026
  * — thay quyết định gỡ dock đáy 23/10/2026).
  *

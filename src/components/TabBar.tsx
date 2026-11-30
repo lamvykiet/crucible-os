@@ -235,7 +235,7 @@ export default function TabBar() {
   return (
     <>
       <nav ref={barRef} className={`c-tbar ${plusOpen || moreOpen ? "qopen" : ""}`} aria-label={t("Main navigation", "Điều hướng chính")}>
-        <div className="c-tabs c-gl">
+        <div className="c-tbtabs c-gl">
           <div className="c-tclip">
             <div className="c-ttrack">
               <i ref={indRef} className="c-tind" aria-hidden />
