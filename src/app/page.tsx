@@ -194,7 +194,7 @@ export default function Home() {
   const brief = (n: number) => {
     const b = moneyBig(n, vi);
     if (!b) return "—";
-    return b.unit === "k" ? `${b.value}k` : `${b.value} ${b.unit}`;
+    return b.unit === "k" ? `${b.value}k ₫` : `${b.value} ${b.unit}`;
   };
 
   // ---- Ngân sách & nhịp tháng ------------------------------------------------
@@ -214,10 +214,7 @@ export default function Home() {
     : dash.transactionCount === 0
       ? t(`Nothing spent in month ${mNo} yet`, `Tháng ${mNo} chưa có khoản chi nào`)
       : few
-        ? t(
-            `Only ${en(dash.transactionCount, "entry", "entries")} so far, too few to judge the pace`,
-            `Mới ghi ${dash.transactionCount} khoản, chưa đủ để so với nhịp tháng`
-          )
+        ? t("Too few entries to judge the pace", "Chưa đủ khoản để xét nhịp chi")
         : usedPct === null
           ? t(`No budget set for month ${mNo}`, `Tháng ${mNo} chưa đặt ngân sách`)
           : usedPct - pacePct > 15
@@ -336,7 +333,9 @@ export default function Home() {
             <div>
               <div className="ov-l">{t(`Cash flow, month ${mNo}`, `Dòng tiền tháng ${mNo}`)}</div>
               {dash ? (
-                <h3 className="ov-h c-serif" style={{ "--fs": "34px" } as CSSProperties}>{cashTitle}</h3>
+                <h3 className="ov-h c-serif" style={{ "--fs": "34px" } as CSSProperties}>
+                  <button type="button" className="ov-tb" onClick={go("/finance")}>{cashTitle}</button>
+                </h3>
               ) : (
                 loaded && <h3 className="ov-h c-serif" style={{ "--fs": "34px" } as CSSProperties}>{t("Cash flow is not available yet", "Chưa đọc được dòng tiền")}</h3>
               )}
