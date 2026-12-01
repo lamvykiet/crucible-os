@@ -43,6 +43,13 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Crucible OS",
   description: "Personal Second Brain & Financial OS",
+  // Tên + kiểu mở khi "Thêm vào Màn hình chính" trên iPhone. Icon do
+  // src/app/apple-icon.png lo; manifest ở src/app/manifest.ts.
+  appleWebApp: {
+    capable: true,
+    title: "Crucible",
+    statusBarStyle: "default",
+  },
 };
 
 // Next tự chèn thẻ viewport mặc định, nhưng mặc định đó KHÔNG có
