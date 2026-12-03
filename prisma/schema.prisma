@@ -1327,6 +1327,29 @@ model GrammarLesson {
   practiceCount Int       @default(0)
   correctCount  Int       @default(0)
 
+  /// Bài học theo bậc (kiểu AIO): JSON GrammarCourse — quy tắc, làm mẫu, kho câu
+  /// và hai bộ luyện. Soạn theo từng phần (lesson → items → sets), nên có thể dở.
+  course        String?
+  /// Bậc 0–3: Chưa học / Làm quen / Đã nắm / Thuần thục. Tính ở grammarProgress.ts.
+  rung          Int       @default(0)
+  /// JSON GuidedState: đang ở thẻ nào của bài hướng dẫn, để vào lại tiếp đúng chỗ.
+  guidedState   String?
+  guidedDone    Boolean   @default(false)
+  /// % kiểm tra cuối của bài hướng dẫn.
+  guidedPct     Int?
+  /// % tốt nhất của bộ có gợi ý / bộ không gợi ý.
+  hintBest      Int?
+  hardBest      Int?
+  /// JSON string[]: id câu hay sai, được ưu tiên ra lại khi luyện và ôn.
+  weakItems     String?
+  lastReviewAt  DateTime?
+  lastReviewPct Int?
+  /// Ôn tụt dưới 50% thì phải học lại bài hướng dẫn.
+  needsRelearn  Boolean   @default(false)
+  /// Người học tự đánh dấu "Đã biết" — tính như bậc 3 trừ khi needsRelearn.
+  knownAt       DateTime?
+  docReadAt     DateTime?
+
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
