@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ngôn ngữ — bản redesign</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700;800&family=Nunito:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@1,600&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+:root{--wine:#842C35;--pine:#354F46;--linen:#EADCC9;--ginger:#B28C72;--clay:#A3655B;--ink:#1F2A26;--ink2:rgba(31,42,38,.70);--glass:rgba(250,244,236,.60);--edge:rgba(255,255,255,.75)}
+*{box-sizing:border-box;margin:0}
+body{font-family:Nunito,system-ui,sans-serif;color:var(--ink);min-height:100vh;background:#E9DCCB}
+body::before{content:"";position:fixed;inset:-80px;z-index:-1;filter:blur(60px);background:
+ radial-gradient(40% 50% at 6% 10%,rgba(132,44,53,.85),transparent 70%),
+ radial-gradient(38% 55% at 98% 30%,rgba(53,79,70,.85),transparent 70%),
+ radial-gradient(45% 40% at 85% 100%,rgba(163,101,91,.8),transparent 70%),
+ radial-gradient(45% 45% at 15% 95%,rgba(178,140,114,.75),transparent 70%),#E6D6C2}
+.g{position:relative;border-radius:28px;isolation:isolate}
+.g::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;background:var(--glass);backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--edge),0 24px 60px -20px rgba(60,35,25,.35)}
+.rail{position:fixed;left:12px;top:12px;bottom:12px;width:76px}
+.rail i{display:block;width:44px;height:44px;margin:16px auto 0;border-radius:14px;background:rgba(255,255,255,.45)}
+.rail i.a{background:var(--pine)}
+main{margin-left:112px;padding:20px 40px 48px 8px;max-width:1240px}
+.top{display:flex;align-items:center;gap:12px}
+.top h1{font:italic 600 40px/1.1 "Cormorant Garamond",serif}
+.pill{font:600 13px Nunito;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.55)}
+.crumb{margin:14px 0 22px;font:700 14px Nunito;color:var(--ink2)}.crumb b{color:var(--ink)}
+/* hero */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;padding:36px 40px}
+.hero::after{content:"";position:absolute;inset:12px -12px -12px 12px;border-radius:inherit;z-index:-2;background:rgba(214,190,166,.75);box-shadow:inset 0 0 0 1.5px rgba(178,140,114,.7)}
+.chip{display:inline-flex;gap:8px;align-items:center;font:800 13px Lexend;background:#fff;border-radius:99px;padding:7px 14px;box-shadow:0 0 0 1.5px rgba(178,140,114,.45)}
+.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px}
+h2{font:800 52px/1.04 Lexend;letter-spacing:-.04em;margin:18px 0 14px}
+h2 em{font-style:normal;color:var(--wine)}
+.lead{font:500 17px/1.6 Nunito;color:var(--ink2);max-width:520px}.lead b{color:var(--ink)}
+.btns{display:flex;gap:12px;margin-top:22px}
+.btn{font:800 16px Lexend;border:0;border-radius:99px;padding:14px 26px;cursor:pointer}
+.btn.p{background:var(--wine);color:#fff;box-shadow:0 5px 0 #5E1E26}
+.btn.s{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(178,140,114,.6)}
+/* streak panel */
+.sp{background:rgba(255,253,249,.88);border-radius:24px;padding:22px 24px;box-shadow:0 0 0 1.5px rgba(178,140,114,.35)}
+.sp h4{font:800 17px Lexend;display:flex;justify-content:space-between}
+.sp small{font:600 13px Nunito;color:var(--ink2)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:18px 0 16px}
+.d{text-align:center;font:700 12px Nunito;color:var(--ink2)}
+.d span{display:grid;place-items:center;width:38px;height:38px;margin:0 auto 6px;border-radius:50%;background:rgba(53,79,70,.08);font:800 13px Lexend;color:var(--ink2)}
+.d.on span{background:var(--pine);color:#fff}.d.today span{box-shadow:0 0 0 2px var(--wine);background:#fff;color:var(--wine)}
+.note{font:600 14px/1.5 Nunito;background:rgba(132,44,53,.07);border-radius:14px;padding:12px 14px;color:var(--ink)}
+.note b{color:var(--wine)}
+/* section */
+.sec{display:flex;align-items:baseline;gap:18px;margin:52px 0 22px}
+.sec h3{font:800 34px Lexend;letter-spacing:-.03em}
+.sec p{font:500 15px Nunito;color:var(--ink2)}
+.sec a{margin-left:auto;font:800 14px Lexend;color:var(--ink);text-decoration:none;background:rgba(255,255,255,.55);padding:9px 16px;border-radius:99px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{padding:30px 24px 22px;min-height:230px;display:flex;flex-direction:column}
+.card::before{background:var(--t)}
+.tape{position:absolute;top:-9px;left:50%;width:86px;height:22px;margin-left:-43px;border-radius:4px;background:var(--tp);transform:rotate(-2deg);opacity:.9}
+.card .top2{display:flex;justify-content:space-between;align-items:flex-start}
+.glyph{font:800 34px/1 Lexend;color:var(--gc);opacity:.9}
+.tag{font:800 11px Lexend;letter-spacing:.06em;text-transform:uppercase;background:#fff;border-radius:99px;padding:6px 10px}
+.card h5{font:800 24px Lexend;letter-spacing:-.02em;margin-top:16px}
+.card .sub{font:600 14px Nunito;color:var(--ink2);margin-top:4px}
+.bar{height:8px;border-radius:99px;background:rgba(31,42,38,.08);margin-top:18px;overflow:hidden}.bar i{display:block;height:100%;background:var(--wine);border-radius:99px}
+.foot{margin-top:auto;padding-top:16px;display:flex;justify-content:space-between;align-items:center;font:700 13px Nunito;color:var(--ink2)}
+.go{font:800 13px Lexend;color:var(--ink);background:#fff;border-radius:99px;padding:8px 14px;box-shadow:0 3px 0 rgba(178,140,114,.55)}
+.card.add{align-items:center;justify-content:center;text-align:center;border:2px dashed rgba(53,79,70,.3);border-radius:28px}
+.card.add::before{background:rgba(250,244,236,.32)}
+.plus{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font:800 28px Lexend;color:var(--pine);box-shadow:0 4px 0 rgba(178,140,114,.55)}
+.tagdemo{position:fixed;right:16px;bottom:14px;font:700 12px Nunito;background:rgba(255,255,255,.7);padding:6px 12px;border-radius:99px}
+</style></head><body>
+<nav class="rail g"><i class="a"></i><i></i><i></i><i style="background:rgba(53,79,70,.25)"></i><i></i><i></i></nav>
+<main>
+ <div class="top"><h1>Học tập · Ngôn ngữ</h1><span class="pill">Thứ Tư, 2 tháng 12</span></div>
+ <div class="crumb">Học tập › <b>Ngôn ngữ</b></div>
+
+ <section class="hero g">
+  <div>
+   <span class="chip"><span class="dots"><i style="background:var(--wine)"></i><i style="background:var(--pine)"></i><i style="background:var(--ginger)"></i><i style="background:var(--clay)"></i></span>2 thứ tiếng đã học · 4 chưa bắt đầu</span>
+   <h2>Đã 14 ngày,<br>quay lại với <em>tiếng Anh</em>.</h2>
+   <p class="lead">Lần cuối bạn học tiếng Anh là <b>18/11</b>, tiếng Trung là <b>25/09</b>. Chỉ cần <b>10 phút</b> hôm nay là bắt đầu lại chuỗi ngày.</p>
+   <div class="btns"><button class="btn p">Học tiếng Anh →</button><button class="btn s">Chọn thứ tiếng khác</button></div>
+  </div>
+  <div class="sp">
+   <h4>Tuần này <small>0/7 ngày</small></h4>
+   <div class="week">
+    <div class="d"><span>30</span>T2</div><div class="d"><span>1</span>T3</div><div class="d today"><span>2</span>T4</div><div class="d"><span>3</span>T5</div><div class="d"><span>4</span>T6</div><div class="d"><span>5</span>T7</div><div class="d"><span>6</span>CN</div>
+   </div>
+   <div class="note">Chuỗi cũ <b>1 ngày</b> đã dừng. Không sao, học một bài hôm nay là có chuỗi mới.</div>
+  </div>
+ </section>
+
+ <div class="sec"><h3>Đang học</h3><p>Sắp theo lần học gần nhất.</p><a href="#">✎ Sửa danh sách</a></div>
+ <div class="grid">
+  <article class="card g" style="--t:rgba(222,234,227,.62);--tp:#9DB8AC;--gc:var(--pine)">
+   <i class="tape"></i>
+   <div class="top2"><span class="glyph">Aa</span><span class="tag">Cấp A2 · IELTS 6.0</span></div>
+   <h5>Tiếng Anh</h5><div class="sub">English · 31/98 bài lộ trình</div>
+   <div class="bar"><i style="width:32%"></i></div>
+   <div class="foot"><span>Học lần cuối 14 ngày trước</span><span class="go">Học tiếp →</span></div>
+  </article>
+  <article class="card g" style="--t:rgba(242,221,221,.62);--tp:#D7A3A8;--gc:var(--wine)">
+   <i class="tape"></i>
+   <div class="top2"><span class="glyph">你好</span><span class="tag">HSK 2</span></div>
+   <h5>Tiếng Trung</h5><div class="sub">中文 · Pinyin, 4 thanh điệu</div>
+   <div class="bar"><i style="width:12%"></i></div>
+   <div class="foot"><span>Học lần cuối 25/09</span><span class="go">Học tiếp →</span></div>
+  </article>
+  <article class="card add g">
+   <div class="plus">+</div><h5 style="font-size:20px;margin-top:14px">Thêm thứ tiếng</h5><div class="sub">Chọn từ 40+ ngôn ngữ có sẵn</div>
+  </article>
+ </div>
+
+ <div class="sec"><h3>Chưa bắt đầu</h3><p>Mỗi thứ tiếng có hệ chữ và cách đọc riêng, Crucible tự đặt sẵn.</p></div>
+ <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+  <article class="card g" style="--t:rgba(238,226,212,.6);--tp:#CDB49C;--gc:var(--ginger);min-height:200px">
+   <i class="tape"></i><span class="glyph">Bonjour</span><h5>Tiếng Pháp</h5><div class="sub">Français · IPA</div><div class="foot"><span>Chưa bắt đầu</span><span class="go">Bắt đầu</span></div></article>
+  <article class="card g" style="--t:rgba(242,224,218,.6);--tp:#C99085;--gc:var(--clay);min-height:200px">
+   <i class="tape"></i><span class="glyph">廣東話</span><h5>Tiếng Quảng Đông</h5><div class="sub">粵語 · Jyutping, 6 thanh</div><div class="foot"><span>Chưa bắt đầu</span><span class="go">Bắt đầu</span></div></article>
+  <article class="card g" style="--t:rgba(222,232,236,.6);--tp:#9CB0BD;--gc:#53667E;min-height:200px">
+   <i class="tape"></i><span class="glyph">안녕</span><h5>Tiếng Hàn</h5><div class="sub">한국어 · Hangul, Romaja</div><div class="foot"><span>Chưa bắt đầu</span><span class="go">Bắt đầu</span></div></article>
+  <article class="card g" style="--t:rgba(228,232,220,.6);--tp:#A9B494;--gc:#5B7149;min-height:200px">
+   <i class="tape"></i><span class="glyph">Hallo</span><h5>Tiếng Đức</h5><div class="sub">Deutsch · IPA</div><div class="foot"><span>Chưa bắt đầu</span><span class="go">Bắt đầu</span></div></article>
+ </div>
+</main>
+<span class="tagdemo">Bản redesign chờ duyệt · dữ liệu mẫu</span>
+</body></html>
