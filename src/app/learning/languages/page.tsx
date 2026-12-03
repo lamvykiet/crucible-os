@@ -1,21 +1,18 @@
-"use client";
-
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { Lexend, Nunito } from "next/font/google";
 import LanguagesManager from "@/components/learning/LanguagesManager";
-import { useLanguage } from "@/lib/LanguageContext";
 
-/** Chọn và quản lý các thứ tiếng đang học. */
+// Cùng ngoại lệ phông của khu ngôn ngữ như `languages/[id]/layout.tsx` (Lexend + Nunito,
+// chủ dự án chốt 30/11/2026). Trang danh sách nằm NGOÀI layout `[id]` nên tự nạp ở đây.
+const lexend = Lexend({ subsets: ["vietnamese", "latin"], variable: "--font-lexend-src", display: "swap" });
+const nunito = Nunito({ subsets: ["vietnamese", "latin"], variable: "--font-nunito-src", display: "swap" });
+
+/** Chọn và quản lý các thứ tiếng đang học. `.lang` không có contain/transform nên modal `fixed` vẫn phủ cả màn. */
 export default function LanguagesPage() {
-  const { t } = useLanguage();
-
   return (
-    <div className="max-w-7xl mx-auto pb-24 space-y-6">
-      <Link href="/learning" className="c-btn c-btn-tertiary c-btn-sm -ml-3">
-        <ArrowLeft size={16} />
-        {t("Learning", "Học tập")}
-      </Link>
-      <LanguagesManager />
+    <div className={`lang ${lexend.variable} ${nunito.variable}`}>
+      <div className="pb-24">
+        <LanguagesManager />
+      </div>
     </div>
   );
 }
