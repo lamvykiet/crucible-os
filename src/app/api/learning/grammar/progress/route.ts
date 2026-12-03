@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * Ghi tiến độ một điểm ngữ pháp. Trả bậc trước/sau để màn học báo "Bạn đã nắm…".
  *
  * Sự kiện:
- *   guided-step {state}            lưu chỗ đang học (gửi thưa, ≤ 1 lần/15 s, và khi rời trang)
+ *   guided-step {state, restart?}  lưu chỗ đang học (gửi thưa, ≤ 1 lần/15 s, và khi rời trang)
  *   guided-done {pct}              xong bài hướng dẫn (% kiểm tra cuối)
  *   set-done {set, pct, partial, items[{id, ok}]}
  *                                  xong bộ luyện ("hint" | "hard") hoặc lượt ôn ("review");
@@ -50,8 +50,9 @@ export async function POST(req: Request) {
       if (row?.guidedDone && event.restart !== true) {
         return NextResponse.json({ success: true, progress: shapeProgress(row), rungBefore, rungAfter: rungBefore });
       }
+      // restart = đang học lại một bài đã xong: lưu chỗ dở nhưng KHÔNG gỡ guidedDone —
+      // học lại không làm tụt bậc.
       data.guidedState = state;
-      if (event.restart === true) data.guidedDone = false;
     } else if (type === "guided-done") {
       data.guidedDone = true;
       data.guidedPct = clampPct(event.pct);

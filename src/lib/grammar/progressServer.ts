@@ -103,8 +103,9 @@ export function shapeProgress(r: ProgressRow | null): PointProgress {
     known: Boolean(r.knownAt) && !r.needsRelearn,
     guidedDone: r.guidedDone,
     guidedPct: r.guidedPct,
-    inProgress: Boolean(state) && !r.guidedDone,
-    inExit: Boolean(state) && !r.guidedDone && state?.phase === "exit",
+    // Có chỗ dở là đang học — kể cả đang HỌC LẠI một bài đã xong (guidedDone vẫn true).
+    inProgress: Boolean(state),
+    inExit: Boolean(state) && state?.phase === "exit",
     hintBest: r.hintBest,
     hardBest: r.hardBest,
     weakCount: parseJson<string[]>(r.weakItems, []).length,
