@@ -107,7 +107,8 @@ export async function POST(req: Request) {
 
     if (!refresh) {
       const cached = await prisma.grammarLesson.findUnique({ where: key });
-      if (cached) {
+      // Dòng có summary rỗng là dòng tạo ra chỉ để ghi tiến độ (đánh dấu "Đã biết"…), chưa có bài.
+      if (cached?.summary) {
         // Đánh dấu đã xem, nhưng chỉ lần đầu — không cần ghi lại mỗi lượt mở.
         if (!cached.viewedAt) {
           await prisma.grammarLesson.update({ where: key, data: { viewedAt: new Date() } });
