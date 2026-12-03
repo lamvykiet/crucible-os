@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { compareLine } from "@/lib/dictation/types";
+import { normWord } from "@/lib/sentences";
 import { listenOnce, speechInputSupported } from "@/lib/speechInput";
 import type { Segment } from "@/lib/videoLesson";
 import VideoLibrary from "./VideoLibrary";
@@ -14,9 +15,30 @@ import { useYouTube } from "./useYouTube";
 interface ListItem { id: string; youtubeId: string; title: string; total: number; done: number; complete: boolean }
 interface Full {
   id: string; youtubeId: string; title: string; lastIndex: number; until: number; complete: boolean;
-  items: Segment[]; progress: Record<string, { dictation?: boolean; shadowing?: boolean }>;
+  items: Segment[]; progress: Record<string, { dictation?: boolean; shadowing?: boolean; cloze?: boolean }>;
 }
-type Mode = "watch" | "dictation" | "shadowing";
+type Mode = "watch" | "dictation" | "shadowing" | "cloze";
+type DrillMode = Exclude<Mode, "watch">;
+
+/**
+ * "Điền từ" — cách học thứ tư (aioenglish.com: "một video, bốn cách học"): che
+ * MỘT từ nội dung của câu (từ dài nhất ≥ 4 chữ cái, cố định theo câu), người học
+ * nghe rồi gõ từ đó. Không tốn lượt AI — dùng phụ đề đã chép.
+ */
+function clozeOf(sentence: string) {
+  const tokens = sentence.split(/\s+/).filter(Boolean);
+  let best = -1;
+  tokens.forEach((tok, i) => {
+    const core = tok.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "");
+    // Bỏ dạng rút gọn (don't, it's) — che chúng là đố chính tả dấu nháy, không phải từ.
+    if (core.length >= 4 && !core.includes("'") && (best < 0 || core.length > tokens[best].replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "").length)) best = i;
+  });
+  if (best < 0) return null;
+  const tok = tokens[best];
+  const core = tok.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "");
+  const masked = tokens.map((t, i) => (i === best ? t.replace(core, "_".repeat(Math.max(4, core.length))) : t)).join(" ");
+  return { answer: core, masked };
+}
 
 /** Nói nhại tính là đạt khi máy nghe ra từ 85% số chữ trở lên. */
 const SHADOW_PASS = 85;
@@ -202,7 +224,7 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
     setError(null);
   };
 
-  const record = async (perfect: boolean, typedText: string, m: "dictation" | "shadowing") => {
+  const record = async (perfect: boolean, typedText: string, m: DrillMode) => {
     setProgress((p) => ({ ...p, [at]: { ...(p[at] ?? {}), [m]: Boolean(p[at]?.[m]) || perfect } }));
     await fetch("/api/learning/video", {
       method: "PATCH",
@@ -216,6 +238,14 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
     const r = compareLine(typed, seg.en);
     setResult({ accuracy: r.accuracy, perfect: r.perfect, marks: r.marks });
     void record(r.perfect, typed, "dictation");
+  };
+
+  const cloze = seg ? clozeOf(seg.en) : null;
+  const checkCloze = () => {
+    if (!cloze || !typed.trim() || result) return;
+    const perfect = normWord(typed) === normWord(cloze.answer);
+    setResult({ accuracy: perfect ? 100 : 0, perfect, marks: [{ unit: typed.trim(), correct: perfect }] });
+    void record(perfect, typed, "cloze");
   };
 
   const shadow = () => {
@@ -262,7 +292,8 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
 
   useEffect(() => () => stopMic.current?.(), []);
 
-  const doneCount = Object.values(progress).filter((p) => p[mode === "shadowing" ? "shadowing" : "dictation"]).length;
+  const drillKey: DrillMode = mode === "watch" ? "dictation" : mode;
+  const doneCount = Object.values(progress).filter((p) => p[drillKey]).length;
 
   return (
     <div className="space-y-5">
@@ -278,6 +309,7 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
             <button onClick={() => { setMode("watch"); pause(); }} className={`c-seg-opt ${mode === "watch" ? "active" : ""}`}>{t("Watch bilingual", "Xem song ngữ")}</button>
             <button onClick={() => { setMode("dictation"); pause(); go(at); }} className={`c-seg-opt ${mode === "dictation" ? "active" : ""}`}>{t("Dictation", "Chép chính tả")}</button>
             <button onClick={() => { setMode("shadowing"); pause(); go(at); }} className={`c-seg-opt ${mode === "shadowing" ? "active" : ""}`}>{t("Shadowing", "Nói nhại")}</button>
+            <button onClick={() => { setMode("cloze"); pause(); go(at); }} className={`c-seg-opt ${mode === "cloze" ? "active" : ""}`}>{t("Fill the gap", "Điền từ")}</button>
           </div>
         </div>
 
@@ -312,7 +344,7 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
             <>
               <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
                 {v.items.map((_, i) => {
-                  const ok = progress[i]?.[mode === "shadowing" ? "shadowing" : "dictation"];
+                  const ok = progress[i]?.[drillKey];
                   return (
                     <button
                       key={i}
@@ -335,7 +367,26 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
                 <button onClick={() => playRange(seg.start, seg.end, 0.75)} disabled={!ready} className="c-btn c-btn-secondary"><Gauge size={16} />{t("Slower", "Chậm")}</button>
               </div>
 
-              {mode === "dictation" ? (
+              {mode === "cloze" ? (
+                cloze ? (
+                  <>
+                    <p className="text-[17px] leading-relaxed font-mono">{cloze.masked}</p>
+                    {seg.vi && showVi && <p className="c-help">{seg.vi}</p>}
+                    <input
+                      value={typed}
+                      disabled={Boolean(result)}
+                      onChange={(e) => setTyped(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (result) { if (at < v.items.length - 1) go(at + 1); } else checkCloze(); } }}
+                      placeholder={t("The missing word", "Từ còn thiếu")}
+                      className="c-input w-full text-[16px]"
+                      autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+                    />
+                    {!result && <button onClick={checkCloze} disabled={!typed.trim()} className="c-btn c-btn-primary"><Check size={16} />{t("Check", "Chấm")}</button>}
+                  </>
+                ) : (
+                  <p className="c-help">{t("This sentence is too short to blank a word — go to the next one.", "Câu này quá ngắn để che từ — sang câu tiếp.")}</p>
+                )
+              ) : mode === "dictation" ? (
                 <>
                   <input
                     value={typed}

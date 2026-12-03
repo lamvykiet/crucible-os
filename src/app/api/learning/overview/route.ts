@@ -85,7 +85,7 @@ export async function GET() {
         select: {
           state: true,
           dueDate: true,
-          dictionaryItem: { select: { domain: true } },
+          dictionaryItem: { select: { domain: true, deck: { select: { id: true, name: true, languageId: true } } } },
         },
       }),
       prisma.dictionaryItem.findMany({
@@ -142,10 +142,20 @@ export async function GET() {
 
     let dueCount = 0;
     let newCount = 0;
+    // Thẻ theo BỘ (giao diện Học tập: "thẻ ôn theo bộ"). Thẻ không thuộc bộ nào
+    // không vào danh sách này — vẫn được đếm ở `domains` và `totals`.
+    const byDeck = new Map<string, { id: string; name: string; languageId: string | null; cardCount: number; dueCount: number }>();
 
     for (const card of cards) {
       const stat = bucket(card.dictionaryItem?.domain);
       stat.cardCount += 1;
+      const deck = card.dictionaryItem?.deck;
+      if (deck) {
+        const d = byDeck.get(deck.id) ?? { ...deck, cardCount: 0, dueCount: 0 };
+        d.cardCount += 1;
+        if (card.dueDate <= now) d.dueCount += 1;
+        byDeck.set(deck.id, d);
+      }
 
       if (card.dueDate <= now) {
         stat.dueCount += 1;
@@ -174,6 +184,8 @@ export async function GET() {
         streak: computeStreak(days, now),
       },
       domains: [...byDomain.values()].sort((a, b) => b.dueCount - a.dueCount),
+      /** Thẻ tới hạn theo bộ thẻ, nhiều nhất trước. */
+      decks: [...byDeck.values()].sort((a, b) => b.dueCount - a.dueCount || a.name.localeCompare(b.name, "vi")),
       attempts: attempts.map((a) => ({
         id: a.id,
         sourceName: a.sourceName,

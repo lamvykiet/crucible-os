@@ -102,7 +102,7 @@ async function progressOf(userId: string, langCode: string, setId: string) {
     where: { userId, langCode, setId },
     select: { index: true, mode: true, cleared: true },
   });
-  const out: Record<string, { dictation?: boolean; shadowing?: boolean }> = {};
+  const out: Record<string, { dictation?: boolean; shadowing?: boolean; cloze?: boolean }> = {};
   for (const l of logs) {
     out[l.index] = { ...(out[l.index] ?? {}), [l.mode]: l.cleared };
   }
@@ -204,7 +204,8 @@ export async function PATCH(req: Request) {
     if (body.action === "result") {
       const index = Number(body.index);
       const seg = store.items[index];
-      const mode = body.mode === "shadowing" ? "shadowing" : "dictation";
+      // cloze = "Điền từ" (cách học thứ tư): nghe câu, gõ từ bị che — tính vào Nghe.
+      const mode = body.mode === "shadowing" ? "shadowing" : body.mode === "cloze" ? "cloze" : "dictation";
       if (!seg) return NextResponse.json({ success: false, error: "Không có câu này" }, { status: 400 });
       const perfect = Boolean(body.perfect);
       const setId = `video:${v.id}`;
@@ -223,7 +224,7 @@ export async function PATCH(req: Request) {
         });
       }
       if (v.languageId) {
-        const skill = mode === "dictation" ? "listening" : "speaking";
+        const skill = mode === "shadowing" ? "speaking" : "listening";
         await prisma.skillProgress.upsert({
           where: { userId_languageId_skill: { userId: user.id, languageId: v.languageId, skill } },
           create: { userId: user.id, languageId: v.languageId, skill, xp: perfect ? 3 : 1, lessonsDone: 0, lastPracticedAt: new Date() },
