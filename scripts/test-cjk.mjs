@@ -72,3 +72,18 @@ test("chép chính tả: chữ Hán/kana so từng chữ, tiếng Hàn theo cụ
   assert.equal(r.correct, 9);
   assert.ok(compareLine("I am here", "I am here.").perfect);
 });
+
+test("bộ gõ pinyin: khớp trọn, gõ dở, gõ liền, sửa lỗi mờ, phồn thể", async () => {
+  const { candidates } = await import("../src/lib/cjk/pinyinIme.ts");
+  const cmn = JSON.parse(fs.readFileSync(new URL("../public/ime/pinyin-cmn.json", import.meta.url), "utf8"));
+  const tw = JSON.parse(fs.readFileSync(new URL("../public/ime/pinyin-cmn-TW.json", import.meta.url), "utf8"));
+  assert.equal(candidates(cmn, "wo")[0].text, "我");
+  assert.equal(candidates(cmn, "xuesheng")[0].text, "学生");
+  assert.ok(candidates(cmn, "xuesh").some((c) => c.text === "学生"));
+  const ni = candidates(cmn, "nihao");
+  assert.ok(ni.some((c) => c.text === "你" && c.consumed === 2));
+  assert.ok(candidates(cmn, "zongguo").some((c) => c.text === "中国"));
+  assert.equal(candidates(tw, "xuesheng")[0].text, "學生");
+  assert.ok(candidates(cmn, "lv").some((c) => c.text === "绿"));
+  assert.deepEqual(candidates(cmn, ""), []);
+});

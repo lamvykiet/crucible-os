@@ -8,6 +8,8 @@ import { speak } from "@/lib/speech";
 import Crumbs from "@/components/learning/Crumbs";
 import { itemCorrect, type ExamDef, type ExamItem, type ExamPaper, type gradeExam } from "@/lib/cjk/exams";
 import { CJK_FONT, langAttr } from "./shared";
+import PinyinInput from "./PinyinInput";
+import { imeCodeOf } from "@/lib/cjk/pinyinIme";
 
 type Result = ReturnType<typeof gradeExam>;
 interface Attempt {
@@ -309,7 +311,17 @@ function TakeItem({
           </div>
         </div>
       )}
-      {it.kind === "fill" && (
+      {it.kind === "fill" && imeCodeOf(code) && (
+        <PinyinInput
+          code={imeCodeOf(code)!}
+          className="c-input w-full text-lg"
+          lang={lang}
+          value={value ?? ""}
+          onChange={(v) => onChange(v || null)}
+          placeholder={t("Type your answer", "Gõ câu trả lời")}
+        />
+      )}
+      {it.kind === "fill" && !imeCodeOf(code) && (
         <input
           className="c-input w-full text-lg"
           lang={lang}

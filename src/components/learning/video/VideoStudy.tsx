@@ -10,6 +10,8 @@ import { normWord } from "@/lib/sentences";
 import { listenOnce, speechInputSupported } from "@/lib/speechInput";
 import type { Segment } from "@/lib/videoLesson";
 import VideoLibrary from "./VideoLibrary";
+import PinyinInput from "@/components/learning/cjk/PinyinInput";
+import { imeCodeOf } from "@/lib/cjk/pinyinIme";
 import { useYouTube } from "./useYouTube";
 
 interface ListItem { id: string; youtubeId: string; title: string; total: number; done: number; complete: boolean }
@@ -428,6 +430,17 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
                   {!result && hintOf(seg.en, at, level) && (
                     <p className="text-[17px] leading-relaxed tracking-wide">{hintOf(seg.en, at, level)}</p>
                   )}
+                  {imeCodeOf(langCode) ? (
+                    <PinyinInput
+                      code={imeCodeOf(langCode)!}
+                      value={typed}
+                      disabled={Boolean(result)}
+                      onChange={setTyped}
+                      onEnter={() => { if (result) { if (at < v.items.length - 1) go(at + 1); } else check(); }}
+                      placeholder={t("Type what you hear", "Gõ lại điều nghe được")}
+                      className="c-input w-full text-[16px]"
+                    />
+                  ) : (
                   <input
                     value={typed}
                     disabled={Boolean(result)}
@@ -437,6 +450,7 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
                     className="c-input w-full text-[16px]"
                     autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
                   />
+                  )}
                   {!result && <button onClick={check} disabled={!typed.trim()} className="c-btn c-btn-primary"><Check size={16} />{t("Check", "Chấm")}</button>}
                 </>
               ) : (

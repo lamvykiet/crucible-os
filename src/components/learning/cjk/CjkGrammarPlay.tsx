@@ -8,6 +8,8 @@ import Crumbs from "@/components/learning/Crumbs";
 import type { PublicItem, Response } from "@/lib/cjk/grammarSets";
 import { pieceJoiner } from "@/lib/cjk/grammarSets";
 import { CJK_FONT, langAttr } from "./shared";
+import PinyinInput from "./PinyinInput";
+import { imeCodeOf } from "@/lib/cjk/pinyinIme";
 import { grammarSetPaths } from "./CjkGrammarHome";
 
 interface SetData {
@@ -371,7 +373,21 @@ export default function CjkGrammarPlay({ languageId, pointId, setNumber }: { lan
           </div>
         )}
 
-        {item.kind === "text" && (
+        {item.kind === "text" && imeCodeOf(code) && (
+          <PinyinInput
+            code={imeCodeOf(code)!}
+            autoFocus
+            value={text}
+            disabled={!!feedback}
+            onChange={setText}
+            onEnter={() => !feedback && submit()}
+            className="c-input w-full text-lg"
+            style={CJK_FONT}
+            lang={langAttr(code)}
+            placeholder={t("Your answer", "Đáp án của bạn")}
+          />
+        )}
+        {item.kind === "text" && !imeCodeOf(code) && (
           <input
             autoFocus
             value={text}
