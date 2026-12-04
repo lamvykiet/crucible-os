@@ -7,6 +7,8 @@ import MarkedWords from "@/components/learning/MarkedWords";
 import SkillShell from "@/components/learning/SkillShell";
 import Crumbs from "@/components/learning/Crumbs";
 import { useLanguage } from "@/lib/LanguageContext";
+import CjkVocabHome from "@/components/learning/cjk/CjkVocabHome";
+import { isCjk } from "@/lib/cjk/codes";
 
 /**
  * Ngân hàng từ vựng có HAI đường vào, và chúng đếm ngày từ hai mốc khác nhau:
@@ -37,6 +39,15 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       .catch(() => setLangCode("en"));
     return () => controller.abort();
   }, [id]);
+
+  // Trung / Đài / Nhật / Hàn: kho từ theo cấp thi kiểu VocaPy (xem `CjkVocabHome`).
+  if (isCjk(langCode)) {
+    return (
+      <div className="max-w-6xl mx-auto pb-24">
+        <CjkVocabHome languageId={id} />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto pb-24 space-y-6">

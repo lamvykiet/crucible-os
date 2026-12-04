@@ -71,11 +71,13 @@ const SAMPLE: Record<string, { glyph: string; tone: string }> = {
   cmn: { glyph: "你好", tone: "t-wine" },
   yue: { glyph: "廣東話", tone: "t-clay" },
   ko: { glyph: "안녕", tone: "t-slate" },
+  "cmn-TW": { glyph: "華語", tone: "t-wine" },
+  ja: { glyph: "日本語", tone: "t-pine" },
   fr: { glyph: "Bonjour", tone: "t-ginger" },
   de: { glyph: "Hallo", tone: "t-moss" },
 };
 const TONES = ["t-pine", "t-wine", "t-ginger", "t-clay", "t-slate", "t-moss"];
-const PHONETIC: Record<PhoneticSystem, string> = { ipa: "IPA", pinyin: "Pinyin", jyutping: "Jyutping", romaja: "Romaja" };
+const PHONETIC: Record<PhoneticSystem, string> = { ipa: "IPA", pinyin: "Pinyin", jyutping: "Jyutping", romaja: "Romaja", zhuyin: "Chú âm", kana: "Kana" };
 
 interface PathInfo { level: string; percent: number; done: number; total: number }
 

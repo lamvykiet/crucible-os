@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { staticSetsFor } from "@/lib/sentences";
 import { syllabusFor, countPoints } from "@/lib/grammarSyllabus";
-import { buildChapters, allLessons, isPathLevel } from "@/lib/learningPath";
+import { buildChapters, allLessons, isPathLevel, syllabusLevel } from "@/lib/learningPath";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
 
     const level = pref && isPathLevel(pref.level) ? pref.level : null;
     const pathLessons = syllabus && level
-      ? allLessons(buildChapters(syllabus.families, level, lang.script === "latin")).length
+      ? allLessons(buildChapters(syllabus.families, syllabusLevel(syllabus.levels, level), lang.script === "latin")).length
       : null;
 
     return NextResponse.json({

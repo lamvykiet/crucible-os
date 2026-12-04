@@ -2,6 +2,7 @@ import { EN_SYLLABUS } from "./grammar/en";
 import { FR_SYLLABUS } from "./grammar/fr";
 import { DE_SYLLABUS } from "./grammar/de";
 import { CMN_SYLLABUS } from "./grammar/cmn";
+import { JA_SYLLABUS } from "./grammar/ja";
 import { YUE_SYLLABUS } from "./grammar/yue";
 import { KO_SYLLABUS } from "./grammar/ko";
 import type { GrammarFamily, GrammarSyllabus } from "./grammar/types";
@@ -25,8 +26,11 @@ const SYLLABUSES: Record<string, GrammarSyllabus> = {
   fr: FR_SYLLABUS,
   de: DE_SYLLABUS,
   cmn: CMN_SYLLABUS,
+  // Đài Loan: cùng ngữ pháp Quan Thoại, chỉ khác chữ viết (phồn thể) và từ vựng.
+  "cmn-TW": CMN_SYLLABUS,
   yue: YUE_SYLLABUS,
   ko: KO_SYLLABUS,
+  ja: JA_SYLLABUS,
 };
 
 /** Khung của một thứ tiếng. Chưa có khung riêng thì trả `null`. */

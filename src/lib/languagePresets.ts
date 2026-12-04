@@ -12,7 +12,7 @@
  */
 
 export type Script = "latin" | "hanzi" | "hangul";
-export type PhoneticSystem = "ipa" | "pinyin" | "jyutping" | "romaja";
+export type PhoneticSystem = "ipa" | "pinyin" | "jyutping" | "romaja" | "zhuyin" | "kana";
 
 export interface LanguagePreset {
   code: string;
@@ -105,7 +105,39 @@ export const LANGUAGE_PRESETS: LanguagePreset[] = [
     levelScale: "TOPIK",
     levels: ["TOPIK1", "TOPIK2", "TOPIK3", "TOPIK4", "TOPIK5", "TOPIK6"],
   },
+  {
+    // Thêm 04/12/2026 (kiểu VocaPy "Đài"). Quan Thoại của Đài Loan: chữ PHỒN THỂ,
+    // cách đọc bằng chú âm (ㄅㄆㄇㄈ) kèm pinyin, thang TOCFL. Ngữ pháp dùng chung
+    // khung của "cmn" — khác nhau ở chữ viết và từ vựng, không ở ngữ pháp.
+    code: "cmn-TW",
+    name: "Tiếng Trung (Đài Loan)",
+    nameEn: "Taiwanese Mandarin",
+    nativeName: "華語（臺灣）",
+    script: "hanzi",
+    phoneticSystem: "zhuyin",
+    hasTones: true,
+    toneCount: 5,
+    levelScale: "TOCFL",
+    levels: ["TOCFL1", "TOCFL2", "TOCFL3", "TOCFL4", "TOCFL5", "TOCFL6", "TOCFL7"],
+  },
+  {
+    // Thêm 04/12/2026. Kanji xếp chung nhóm "hanzi" (cần luyện viết như chữ Hán),
+    // cách đọc là kana; romaji chỉ hiện phụ.
+    code: "ja",
+    name: "Tiếng Nhật",
+    nameEn: "Japanese",
+    nativeName: "日本語",
+    script: "hanzi",
+    phoneticSystem: "kana",
+    hasTones: false,
+    toneCount: 0,
+    levelScale: "JLPT",
+    levels: ["N5", "N4", "N3", "N2", "N1"],
+  },
 ];
+
+/** Mã dùng chung bảng của thứ tiếng gốc (ngữ pháp, thanh điệu, phát âm). */
+export const baseLangCode = (code: string) => (code === "cmn-TW" ? "cmn" : code);
 
 export const presetByCode = (code: string) =>
   LANGUAGE_PRESETS.find((p) => p.code === code) ?? null;
@@ -116,6 +148,8 @@ export const READING_LABEL: Record<PhoneticSystem, { en: string; vi: string; hin
   pinyin: { en: "Pinyin", vi: "Pinyin", hint: "shuǐ" },
   jyutping: { en: "Jyutping", vi: "Jyutping", hint: "seoi2" },
   romaja: { en: "Romaja", vi: "Phiên âm La-tinh", hint: "mul" },
+  zhuyin: { en: "Zhuyin", vi: "Chú âm", hint: "ㄕㄨㄟˇ" },
+  kana: { en: "Kana", vi: "Cách đọc (kana)", hint: "みず" },
 };
 
 /** Chữ tượng hình và Hangul cần luyện viết; chữ Latin thì không. */
@@ -126,7 +160,7 @@ export const needsWritingPractice = (script: Script) => script !== "latin";
  * Quan Thoại đánh số 1–4 rồi tới thanh nhẹ; Quảng Đông đánh số 1–6.
  */
 export const toneLabels = (code: string): string[] => {
-  if (code === "cmn") return ["1 ˉ", "2 ˊ", "3 ˇ", "4 ˋ", "nhẹ"];
+  if (code === "cmn" || code === "cmn-TW") return ["1 ˉ", "2 ˊ", "3 ˇ", "4 ˋ", "nhẹ"];
   if (code === "yue") return ["1", "2", "3", "4", "5", "6"];
   return [];
 };

@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { syllabusFor } from "@/lib/grammarSyllabus";
 import { parseDeckSentences } from "@/lib/sentenceSources";
 import {
-  buildChapters, allLessons, planToday, lessonsMinutes, bandToLevel, etaDays, nextLevel, startOfTodayVN,
+  buildChapters, syllabusLevel, allLessons, planToday, lessonsMinutes, bandToLevel, etaDays, nextLevel, startOfTodayVN,
   weekdayVN, ROTATION, LEVEL_BAND, PATH_LEVELS, typingDoneAt, translateDoneAt, cooldownHours,
   isPathLevel, type PathLesson, type PathLevel, type ExtraKind,
 } from "@/lib/learningPath";
@@ -182,7 +182,7 @@ export async function loadPathView(userId: string, lang: LanguageLite) {
 
   const withSentences = lang.script === "latin";
   const level: PathLevel = pref && isPathLevel(pref.level) ? pref.level : "B1";
-  const chapters = buildChapters(syllabus.families, level, withSentences);
+  const chapters = buildChapters(syllabus.families, syllabusLevel(syllabus.levels, level), withSentences);
   const lessons = allLessons(chapters);
   const status = await lessonProgress(userId, lang.code, [...new Set(lessons.map((l) => l.pointId))]);
   const st = new Map(lessons.map((l) => [l.key, status(l)]));
@@ -200,7 +200,7 @@ export async function loadPathView(userId: string, lang: LanguageLite) {
   const li = PATH_LEVELS.indexOf(level);
   const ti = PATH_LEVELS.indexOf(targetLevel);
   for (let i = li + 1; i <= ti; i++) {
-    finalMin += lessonsMinutes(allLessons(buildChapters(syllabus.families, PATH_LEVELS[i], withSentences)));
+    finalMin += lessonsMinutes(allLessons(buildChapters(syllabus.families, syllabusLevel(syllabus.levels, PATH_LEVELS[i]), withSentences)));
   }
 
   const vocab = await vocabInfo(userId, lang.code, level);

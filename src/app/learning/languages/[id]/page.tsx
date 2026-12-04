@@ -8,6 +8,8 @@ import SkillsBoard from "@/components/learning/SkillsBoard";
 import TodayHub from "@/components/learning/TodayHub";
 import MistakeBookLink from "@/components/learning/MistakeBookLink";
 import EnglishHome from "@/components/learning/english/EnglishHome";
+import CjkQuickLinks from "@/components/learning/cjk/CjkQuickLinks";
+import { isCjk } from "@/lib/cjk/codes";
 import { useLanguage } from "@/lib/LanguageContext";
 import {
   presetByCode, READING_LABEL, needsWritingPractice,
@@ -164,12 +166,16 @@ export default function LanguagePage({ params }: { params: Promise<{ id: string 
           không phải toàn bộ việc học một thứ tiếng. */}
       {/* Hàng chức năng kiểu trang chủ AIO đứng đầu: Lộ trình là lối vào chính,
           bảng kỹ năng bên dưới để thấy kỹ năng nào đang bị bỏ quên. */}
+      {isCjk(lang.code) && <CjkQuickLinks languageId={lang.id} code={lang.code} />}
+
       <TodayHub languageId={lang.id} />
 
       <SkillsBoard languageId={lang.id} />
 
       {/* Thi thử đứng riêng, không nằm trong bảng kỹ năng: nó không phải một kỹ
           năng để luyện mà là một phép đo, và nó ngốn gần ba tiếng liền. */}
+      {/* Thi thử hiện chỉ có đề IELTS — ẩn ở Trung/Đài/Nhật/Hàn để khỏi mở ra đề tiếng Anh. */}
+      {!isCjk(lang.code) && (
       <Link
         href={`/learning/languages/${lang.id}/mock-exam`}
         className="c-card c-elev-md p-6 flex items-center gap-4 hover:border-[var(--color-primary)] transition-colors"
@@ -188,6 +194,7 @@ export default function LanguagePage({ params }: { params: Promise<{ id: string 
         </div>
         <ArrowRight size={18} className="flex-none text-[var(--color-text-faint)]" />
       </Link>
+      )}
 
       <MistakeBookLink languageId={lang.id} />
 

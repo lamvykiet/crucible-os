@@ -37,7 +37,7 @@ function ctor(): RecognitionCtor | null {
 export const speechInputSupported = () => ctor() !== null;
 
 const LOCALE: Record<string, string> = {
-  en: "en-GB", fr: "fr-FR", de: "de-DE", cmn: "zh-CN", yue: "zh-HK", ko: "ko-KR",
+  en: "en-GB", fr: "fr-FR", de: "de-DE", cmn: "zh-CN", yue: "zh-HK", ko: "ko-KR", "cmn-TW": "zh-TW", ja: "ja-JP",
 };
 
 /**

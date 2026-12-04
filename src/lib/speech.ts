@@ -16,6 +16,8 @@ const BCP47: Record<string, string> = {
   cmn: "zh-CN",
   yue: "zh-HK",
   ko: "ko-KR",
+  "cmn-TW": "zh-TW",
+  ja: "ja-JP",
 };
 
 export const toBcp47 = (code: string) => BCP47[code] ?? code;

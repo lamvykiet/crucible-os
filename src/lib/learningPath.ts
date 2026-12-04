@@ -49,6 +49,20 @@ export const lessonKey = (pointId: string, kind: LessonKind) => `${pointId}:${ki
  * Dựng chương cho một cấp. `withSentences` = thứ tiếng gõ được bằng chữ Latin
  * (Gõ câu/Dịch câu chỉ có ở đó); không thì mỗi điểm chỉ còn bài ngữ pháp.
  */
+/**
+ * Cấp của lộ trình (A1…C1) → cấp trong khung ngữ pháp của chính thứ tiếng đó.
+ *
+ * Khung tiếng Anh/Pháp/Đức dùng thẳng CEFR. Khung HSK / TOPIK / JLPT đặt tên cấp
+ * khác ("1".."6", "N5".."N1"), nên trước đây lọc `p.level === "B1"` ra RỖNG và lộ
+ * trình của mọi thứ tiếng không theo CEFR không có chương nào. Quy đổi theo thứ tự:
+ * cấp thứ i của lộ trình = cấp thứ i của khung (cấp cuối gộp phần dư).
+ */
+export function syllabusLevel(levels: string[], pathLevel: string): string {
+  if (levels.includes(pathLevel)) return pathLevel;
+  const i = PATH_LEVELS.indexOf(pathLevel as PathLevel);
+  return levels[Math.max(0, Math.min(i < 0 ? 0 : i, levels.length - 1))] ?? pathLevel;
+}
+
 export function buildChapters(families: GrammarFamily[], level: string, withSentences: boolean): PathChapter[] {
   const chapters: PathChapter[] = [];
   for (const family of families) {
