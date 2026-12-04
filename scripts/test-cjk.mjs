@@ -35,3 +35,29 @@ test("kho từ: mọi lộ trình trỏ đúng từ, bộ không rỗng, từ c�
     assert.ok(d.words.filter((w) => w.vi || w.en).length / d.words.length > 0.95, `${code} thiếu nghĩa`);
   }
 });
+
+test("bộ luyện ngữ pháp: chia bộ kiểu VocaPy và chấm bốn dạng", async () => {
+  const { setRanges, gradeItem } = await import("../src/lib/cjk/grammarSets.ts");
+  const { cleanItem } = await import("../src/lib/cjk/grammarCompose.ts");
+  assert.deepEqual(setRanges(20), [[0, 10], [10, 20]]);
+  assert.deepEqual(setRanges(23), [[0, 10], [10, 23]]);
+  assert.deepEqual(setRanges(25), [[0, 10], [10, 20], [20, 25]]);
+  assert.deepEqual(setRanges(7), [[0, 7]]);
+  assert.deepEqual(setRanges(0), []);
+
+  const choice = cleanItem({ kind: "choice", prompt: "我____老师。", options: ["是", "在", "有"], answer: ["是"], explanation: "" });
+  assert.ok(gradeItem(choice, "是") && !gradeItem(choice, "在"));
+  assert.equal(cleanItem({ kind: "choice", prompt: "x", options: ["a", "b"], answer: ["c"] }), null);
+
+  const order = cleanItem({ kind: "reorder", prompt: "Đây là sách của tôi.", pieces: ["这", "是", "我的", "书"], explanation: "" });
+  assert.deepEqual(order.answer, ["这", "是", "我的", "书"]);
+  assert.notDeepEqual(order.pieces, order.answer);
+  assert.ok(gradeItem(order, ["这", "是", "我的", "书"]) && !gradeItem(order, ["是", "这", "我的", "书"]));
+
+  const match = cleanItem({ kind: "match", prompt: "Nối", pairs: [{ left: "a", right: "1" }, { left: "b", right: "2" }, { left: "c", right: "3" }] });
+  assert.ok(gradeItem(match, ["1", "2", "3"]) && !gradeItem(match, ["2", "1", "3"]));
+  assert.equal(cleanItem({ kind: "match", prompt: "x", pairs: [{ left: "a", right: "1" }, { left: "b", right: "1" }, { left: "c", right: "3" }] }), null);
+
+  const text = cleanItem({ kind: "text", prompt: "これ____本です。", answer: ["は"] });
+  assert.ok(gradeItem(text, " は。") && !gradeItem(text, "が") && !gradeItem(text, ""));
+});

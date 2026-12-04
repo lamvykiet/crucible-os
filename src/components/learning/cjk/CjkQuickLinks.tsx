@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, RotateCcw, Languages, Headphones, ArrowRight, ClipboardCheck } from "lucide-react";
+import { BookOpen, RotateCcw, Languages, Headphones, ArrowRight, ClipboardCheck, ListChecks } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { vocabPaths } from "./shared";
 
@@ -44,6 +44,12 @@ export default function CjkQuickLinks({ languageId, code }: { languageId: string
       sub: code === "ja" ? "JLPT N5–N1" : code === "ko" ? "TOPIK 1–6" : "HSK 1–6",
     },
     {
+      href: `/learning/languages/${languageId}/grammar-sets`,
+      icon: ListChecks,
+      title: t("Grammar practice", "Luyện ngữ pháp"),
+      sub: t("Sets of 10 questions", "Bộ 10 câu, 4 dạng"),
+    },
+    {
       href: `/learning/languages/${languageId}/exam`,
       icon: ClipboardCheck,
       title: t("Practice tests", "Luyện đề"),
@@ -60,7 +66,7 @@ export default function CjkQuickLinks({ languageId, code }: { languageId: string
   ];
 
   return (
-    <section aria-label={t("Quick access", "Truy cập nhanh")} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+    <section aria-label={t("Quick access", "Truy cập nhanh")} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
       {items.map(({ href, icon: Icon, title, sub }) => (
         <Link key={href} href={href} className="c-card p-5 flex items-center gap-4 hover:-translate-y-0.5 transition-transform">
           <span className="w-11 h-11 rounded-2xl bg-[var(--color-surface-2)] grid place-content-center flex-none">

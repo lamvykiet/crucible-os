@@ -584,7 +584,12 @@ export async function GET(req: Request) {
   }
 
   const exams = await prisma.mockExam.findMany({
-    where: { userId: user.id, ...(params.get("languageId") ? { languageId: params.get("languageId") } : {}) },
+    where: {
+      userId: user.id,
+      ...(params.get("languageId") ? { languageId: params.get("languageId") } : {}),
+      // Đề HSK/JLPT/TOPIK (api/learning/cjk/exam) dùng chung bảng này — đừng hiện như đề IELTS dở.
+      NOT: { sections: { startsWith: '{"kind":"cjk-exam"' } },
+    },
     orderBy: { startedAt: "desc" },
     take: 10,
     select: {
