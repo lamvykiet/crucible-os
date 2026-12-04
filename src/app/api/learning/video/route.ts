@@ -7,6 +7,7 @@ import { FAST_MODEL as VIDEO_MODEL, FAST_FALLBACKS as VIDEO_FALLBACKS } from "@/
 import { generateWithRetry, aiErrorMessage, isTransientAiError } from "@/lib/aiRetry";
 import { parseYouTubeId, parseStore, mergeChunk, CHUNK_SECONDS, type Segment, type SegmentStore } from "@/lib/videoLesson";
 import { recordMistake, recordRight } from "@/lib/mistakes";
+import { presetByCode } from "@/lib/languagePresets";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -55,7 +56,22 @@ async function oembed(youtubeId: string) {
 class VideoError extends Error {}
 
 /** Gemini chép phụ đề cho một đoạn [from, from + CHUNK_SECONDS). */
-async function transcribe(youtubeId: string, prev: SegmentStore): Promise<SegmentStore> {
+/**
+ * Tên thứ tiếng đưa vào lời nhắc chép phụ đề. Từ 04/12 video dùng được cho mọi thứ tiếng
+ * (Trung/Đài/Nhật/Hàn kiểu VocaPy), không chỉ tiếng Anh; chữ viết phải đúng như người bản
+ * ngữ viết, vì chép chính tả chấm từng chữ.
+ */
+function speechOf(code: string) {
+  if (code === "cmn") return { name: "tiếng Trung (Quan Thoại)", script: " Viết bằng CHỮ HÁN GIẢN THỂ, không kèm pinyin.", unit: "~30 chữ" };
+  if (code === "cmn-TW") return { name: "tiếng Trung (Đài Loan)", script: " Viết bằng CHỮ HÁN PHỒN THỂ như ở Đài Loan, không kèm chú âm hay pinyin.", unit: "~30 chữ" };
+  if (code === "ja") return { name: "tiếng Nhật", script: " Viết kanji và kana như người Nhật viết bình thường, không kèm romaji.", unit: "~35 chữ" };
+  if (code === "ko") return { name: "tiếng Hàn", script: " Viết bằng Hangul, cách chữ như văn viết chuẩn.", unit: "~12 cụm từ" };
+  if (code === "en") return { name: "tiếng Anh", script: "", unit: "~25 từ" };
+  return { name: presetByCode(code)?.name?.toLowerCase() ?? "trong video", script: "", unit: "~25 từ" };
+}
+
+async function transcribe(youtubeId: string, prev: SegmentStore, langCode = "en"): Promise<SegmentStore> {
+  const sp = speechOf(langCode);
   const from = Math.floor(prev.until);
   const to = from + CHUNK_SECONDS;
   const model = modelsWithFallback({
@@ -76,7 +92,7 @@ async function transcribe(youtubeId: string, prev: SegmentStore): Promise<Segmen
     model,
     [
       videoPart,
-      `Chép lại NGUYÊN VĂN lời nói tiếng Anh trong đoạn video này (từ giây ${from} tới giây ${to} của video gốc), mỗi câu một mục, kèm thời điểm bắt đầu và kết thúc tính bằng GIÂY TÍNH TỪ ĐẦU VIDEO GỐC, và bản dịch tiếng Việt tự nhiên của từng câu. Câu quá dài (trên ~25 từ) thì tách ở chỗ ngắt tự nhiên. Chép TRỌN đoạn tới giây ${to}, đừng dừng giữa chừng. Không thêm lời bình, không chép chữ trên màn hình. "ended" = true chỉ khi video gốc kết thúc trước giây ${to}.`,
+      `Chép lại NGUYÊN VĂN lời nói ${sp.name} trong đoạn video này (từ giây ${from} tới giây ${to} của video gốc), mỗi câu một mục, kèm thời điểm bắt đầu và kết thúc tính bằng GIÂY TÍNH TỪ ĐẦU VIDEO GỐC, và bản dịch tiếng Việt tự nhiên của từng câu. Câu quá dài (trên ${sp.unit}) thì tách ở chỗ ngắt tự nhiên.${sp.script} Chép TRỌN đoạn tới giây ${to}, đừng dừng giữa chừng. Không thêm lời bình, không chép chữ trên màn hình. "ended" = true chỉ khi video gốc kết thúc trước giây ${to}.`,
     ],
     { timeoutMs: 50_000, totalBudgetMs: 55_000 }
   );
@@ -161,9 +177,9 @@ export async function POST(req: Request) {
     if (existing) return NextResponse.json({ success: true, id: existing.id });
 
     const meta = await oembed(youtubeId);
-    const store = await transcribe(youtubeId, { until: 0, complete: false, items: [] });
+    const store = await transcribe(youtubeId, { until: 0, complete: false, items: [] }, lang.code);
     if (store.items.length === 0) {
-      return NextResponse.json({ success: false, error: "Không nghe ra lời nói tiếng Anh trong 2 phút đầu video." }, { status: 422 });
+      return NextResponse.json({ success: false, error: `Không nghe ra lời nói ${speechOf(lang.code).name} trong 2 phút đầu video.` }, { status: 422 });
     }
     const v = await prisma.videoLesson.create({
       data: {
@@ -196,7 +212,7 @@ export async function PATCH(req: Request) {
 
     if (body.action === "more") {
       if (store.complete) return NextResponse.json({ success: true, added: 0, complete: true });
-      const next = await transcribe(v.youtubeId, store);
+      const next = await transcribe(v.youtubeId, store, v.langCode);
       await prisma.videoLesson.update({ where: { id: v.id }, data: { segments: JSON.stringify(next) } });
       return NextResponse.json({ success: true, added: next.items.length - store.items.length, complete: next.complete });
     }

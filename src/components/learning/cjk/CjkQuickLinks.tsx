@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, RotateCcw, Languages, Headphones, ArrowRight, ClipboardCheck, ListChecks } from "lucide-react";
+import { BookOpen, RotateCcw, Languages, Headphones, ArrowRight, ClipboardCheck, ListChecks, MonitorPlay } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { vocabPaths } from "./shared";
 
 /**
  * Hàng "Truy cập nhanh" đầu trang một thứ tiếng Á Đông (kiểu trang chủ VocaPy):
- * bộ từ vựng, ôn tập hôm nay (kèm số từ tới hạn), ngữ pháp, chép chính tả.
+ * bộ từ vựng, ôn tập hôm nay (kèm số từ tới hạn), ngữ pháp, luyện đề, video YouTube, chép chính tả.
  */
 export default function CjkQuickLinks({ languageId, code }: { languageId: string; code: string }) {
   const { t } = useLanguage();
@@ -54,6 +54,12 @@ export default function CjkQuickLinks({ languageId, code }: { languageId: string
       icon: ClipboardCheck,
       title: t("Practice tests", "Luyện đề"),
       sub: code === "ja" ? "JLPT N5–N1" : code === "ko" ? "TOPIK I · II" : code === "cmn-TW" ? "TOCFL" : "HSK 1–6",
+    },
+    {
+      href: `/learning/languages/${languageId}/video`,
+      icon: MonitorPlay,
+      title: t("YouTube video", "Video YouTube"),
+      sub: t("Dictation & shadowing", "Chép chính tả & nói nhại"),
     },
     ...(code !== "cmn" && code !== "ko"
       ? []

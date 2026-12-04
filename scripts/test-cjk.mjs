@@ -61,3 +61,14 @@ test("bộ luyện ngữ pháp: chia bộ kiểu VocaPy và chấm bốn dạng"
   const text = cleanItem({ kind: "text", prompt: "これ____本です。", answer: ["は"] });
   assert.ok(gradeItem(text, " は。") && !gradeItem(text, "が") && !gradeItem(text, ""));
 });
+
+test("chép chính tả: chữ Hán/kana so từng chữ, tiếng Hàn theo cụm", async () => {
+  const { lineUnits, compareLine } = await import("../src/lib/dictation/types.ts");
+  assert.deepEqual(lineUnits("我是学生。"), { units: ["我", "是", "学", "生"], char: true });
+  assert.equal(lineUnits("ありがとう ございます").units.length, 10);
+  assert.deepEqual(lineUnits("저는 학생입니다.").units, ["저는", "학생입니다"]);
+  const r = compareLine("ありがとうございまず", "ありがとう ございます。");
+  assert.equal(r.total, 10);
+  assert.equal(r.correct, 9);
+  assert.ok(compareLine("I am here", "I am here.").perfect);
+});

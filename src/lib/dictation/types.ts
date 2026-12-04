@@ -58,6 +58,16 @@ export interface DictationPack {
  * Với chữ Hán thì mỗi chữ là một đơn vị; với chữ Latin thì tách theo từ. So
  * từng chữ Hán một thì mới chỉ ra được đúng chữ nào nghe hụt.
  */
+/**
+ * Các đơn vị của một câu mẫu để hiện gợi ý (giữ nguyên hoa/thường): chữ Hán/kana thì
+ * từng chữ, còn lại theo từ. `char` cho biết cách ghép lại khi hiển thị.
+ */
+export function lineUnits(expected: string): { units: string[]; char: boolean } {
+  const s = expected.normalize("NFC").replace(/[.,!?;:"'。，！？；：、""''《》…—\-()（）「」]/g, "").replace(/\s+/g, " ").trim();
+  const char = /[\u3040-\u30ff\u3400-\u9fff]/.test(expected);
+  return { units: char ? Array.from(s.replace(/\s/g, "")) : s.split(" ").filter(Boolean), char };
+}
+
 export function compareLine(input: string, expected: string) {
   const strip = (s: string) =>
     s
@@ -66,7 +76,8 @@ export function compareLine(input: string, expected: string) {
       .replace(/\s+/g, " ")
       .trim();
 
-  const hasHan = /[㐀-鿿]/.test(expected);
+  // Chữ Hán hoặc kana (tiếng Nhật viết toàn kana cũng không cách chữ) → so từng chữ.
+  const hasHan = /[\u3040-\u30ff\u3400-\u9fff]/.test(expected);
   const split = (s: string) =>
     hasHan ? Array.from(strip(s).replace(/\s/g, "")) : strip(s).toLowerCase().split(" ").filter(Boolean);
 

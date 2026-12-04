@@ -5,7 +5,7 @@ import {
   AlertCircle, ArrowLeft, ArrowRight, Check, Eye, EyeOff, Gauge, Loader2, Mic, MicOff, Play, Plus, Trash2, Volume2,
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
-import { compareLine } from "@/lib/dictation/types";
+import { compareLine, lineUnits } from "@/lib/dictation/types";
 import { normWord } from "@/lib/sentences";
 import { listenOnce, speechInputSupported } from "@/lib/speechInput";
 import type { Segment } from "@/lib/videoLesson";
@@ -39,6 +39,29 @@ function clozeOf(sentence: string) {
   const masked = tokens.map((t, i) => (i === best ? t.replace(core, "_".repeat(Math.max(4, core.length))) : t)).join(" ");
   return { answer: core, masked };
 }
+
+/**
+ * Độ khó chép chính tả (kiểu VocaPy): Dễ lộ sẵn 70% số chữ, Vừa 30%, Khó không lộ gì.
+ * Chữ nào lộ cố định theo câu (không nhảy mỗi lần bấm) để làm lại vẫn cùng một gợi ý.
+ */
+type Level = "easy" | "medium" | "hard";
+const REVEAL: Record<Level, number> = { easy: 0.7, medium: 0.3, hard: 0 };
+
+function hintOf(sentence: string, index: number, level: Level) {
+  const ratio = REVEAL[level];
+  if (!ratio) return null;
+  const { units, char } = lineUnits(sentence);
+  // Băm ổn định theo (câu, vị trí chữ) → [0,1).
+  const rank = (k: number) => {
+    let h = 2166136261 ^ (index * 31 + k);
+    for (const c of units[k]) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return ((h >>> 0) % 1000) / 1000;
+  };
+  return units.map((u, k) => (rank(k) < ratio ? u : char ? "＿" : "_".repeat(u.length))).join(char ? "" : " ");
+}
+
+/** Thứ tiếng không viết bằng chữ Latin: "Điền từ" (che một từ tiếng Anh dài) không dùng được. */
+const NON_LATIN = new Set(["cmn", "cmn-TW", "yue", "ja", "ko"]);
 
 /** Nói nhại tính là đạt khi máy nghe ra từ 85% số chữ trở lên. */
 const SHADOW_PASS = 85;
@@ -195,6 +218,7 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
   // chép chưa tới cuối video theo trình phát).
   const hasMore = !v.complete && (duration === 0 || v.until < duration - 3);
   const [mode, setMode] = useState<Mode>("watch");
+  const [level, setLevel] = useState<Level>("hard");
   const [showVi, setShowVi] = useState(true);
   const [at, setAt] = useState(Math.min(v.lastIndex, Math.max(0, v.items.length - 1)));
   const [typed, setTyped] = useState("");
@@ -309,7 +333,9 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
             <button onClick={() => { setMode("watch"); pause(); }} className={`c-seg-opt ${mode === "watch" ? "active" : ""}`}>{t("Watch bilingual", "Xem song ngữ")}</button>
             <button onClick={() => { setMode("dictation"); pause(); go(at); }} className={`c-seg-opt ${mode === "dictation" ? "active" : ""}`}>{t("Dictation", "Chép chính tả")}</button>
             <button onClick={() => { setMode("shadowing"); pause(); go(at); }} className={`c-seg-opt ${mode === "shadowing" ? "active" : ""}`}>{t("Shadowing", "Nói nhại")}</button>
-            <button onClick={() => { setMode("cloze"); pause(); go(at); }} className={`c-seg-opt ${mode === "cloze" ? "active" : ""}`}>{t("Fill the gap", "Điền từ")}</button>
+            {!NON_LATIN.has(langCode) && (
+              <button onClick={() => { setMode("cloze"); pause(); go(at); }} className={`c-seg-opt ${mode === "cloze" ? "active" : ""}`}>{t("Fill the gap", "Điền từ")}</button>
+            )}
           </div>
         </div>
 
@@ -388,6 +414,20 @@ function Study({ initial, langCode, onBack, reload }: { initial: Full; langCode:
                 )
               ) : mode === "dictation" ? (
                 <>
+                  <div className="c-seg w-fit">
+                    {(
+                      [
+                        ["easy", t("Easy · 70% shown", "Dễ · lộ 70%")],
+                        ["medium", t("Medium · 30%", "Vừa · lộ 30%")],
+                        ["hard", t("Hard", "Khó")],
+                      ] as [Level, string][]
+                    ).map(([l, label]) => (
+                      <button key={l} onClick={() => setLevel(l)} className={`c-seg-opt ${level === l ? "active" : ""}`}>{label}</button>
+                    ))}
+                  </div>
+                  {!result && hintOf(seg.en, at, level) && (
+                    <p className="text-[17px] leading-relaxed tracking-wide">{hintOf(seg.en, at, level)}</p>
+                  )}
                   <input
                     value={typed}
                     disabled={Boolean(result)}
