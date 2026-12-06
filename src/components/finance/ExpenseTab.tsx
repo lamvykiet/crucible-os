@@ -12,11 +12,12 @@ import ScanInvoiceModal from "./ScanInvoiceModal";
 import WeekPanel from "./WeekPanel";
 import PendingReviewButton from "./PendingReviewButton";
 import DayTransactionsCard from "./DayTransactionsCard";
+import TodaySpendingShare from "./TodaySpendingShare";
 import IncompleteDataModal from "./IncompleteDataModal";
 import PeriodComparison from "./PeriodComparison";
 import ExpenseGroupAnalysis from "./ExpenseGroupAnalysis";
 import StackedMonthTooltip from "./StackedMonthTooltip";
-import { thisMonthLocalIso } from "@/lib/localDate";
+import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import { compactMoney } from "@/lib/formatMoney";
 import { formatVND } from "@/lib/formatMoney";
 import { VIZ, GRID, yAxis, BAR, STACK_GAP, TOOLTIP, pctChange, catColor, drawnIndex, stackTotalAt } from "@/lib/viz";
@@ -173,6 +174,10 @@ export default function ExpenseTab() {
   const mm = monthShort(selectedMonth, vi);
   const year = selectedMonth.slice(0, 4);
   const isThisMonth = selectedMonth === thisMonthLocalIso();
+  // Ngày của khối "Hôm nay" đầu trang: hôm nay nếu đang xem tháng này, tháng cũ thì
+  // ngày cuối cùng có chi (giống Tổng quan) — mở tháng 6 mà hiện "hôm nay" là vô nghĩa.
+  const lastSpendDay = [...dailySeries].reverse().find((d) => d.amount > 0)?.name ?? null;
+  const focusDate = isThisMonth ? todayLocalIso() : lastSpendDay ? `${selectedMonth}-${lastSpendDay}` : null;
   const groupName = (k: string) => (k === OTHER_KEY ? t("Other", "Khác") : label(k));
 
   // --- Bốn con số -----------------------------------------------------------
@@ -357,6 +362,19 @@ export default function ExpenseTab() {
         }
       />
       {/* Nút Quét hoá đơn / Thêm chi phí đã bỏ khỏi khe hành động (chủ dự án 17/11/2026): dock đáy lo. */}
+
+      {/* Mục ĐẦU TIÊN (chủ dự án 06/12): hôm nay chi gì + tỷ trọng theo nhóm, như Tổng quan. */}
+      {!isLoading && focusDate && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <DayTransactionsCard
+            date={focusDate}
+            refreshKey={refreshKey}
+            title={isThisMonth ? t("Today", "Hôm nay") : undefined}
+            onAddTransaction={() => setIsModalOpen(true)}
+          />
+          <TodaySpendingShare date={focusDate} refreshKey={refreshKey} title={isThisMonth ? t("Today", "Hôm nay") : undefined} />
+        </div>
+      )}
 
       <TransactionModal
         isOpen={isModalOpen}

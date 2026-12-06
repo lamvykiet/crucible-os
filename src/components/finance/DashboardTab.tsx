@@ -686,29 +686,31 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
         monthPicker={monthPicker}
         onNavigate={onNavigate}
         onReview={() => setIsReviewOpen(true)}
+        today={
+          /* Mục ĐẦU TIÊN (chủ dự án 06/12): hôm nay chi gì (trái) và tỷ trọng theo nhóm (phải),
+             nằm ngay dưới hàng chọn kỳ, trước khối đặc Chi tiêu tháng. Xem tháng đã qua thì
+             hai thẻ theo ngày cuối cùng có ghi sổ. */
+          focusDate ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <DayTransactionsCard
+                date={focusDate}
+                refreshKey={refreshKey}
+                title={isCurrentMonth ? t("Today", "Hôm nay") : undefined}
+                onAddTransaction={() => openAdd("Expense")}
+              />
+              <TodaySpendingShare
+                date={focusDate}
+                refreshKey={refreshKey}
+                title={isCurrentMonth ? t("Today", "Hôm nay") : undefined}
+              />
+            </div>
+          ) : (
+            <ChartCard title={t("Daily detail", "Chi tiết theo ngày")}>
+              <p className={EMPTY_NOTE}>{t("No transactions in this month at all.", "Tháng này chưa có giao dịch nào.")}</p>
+            </ChartCard>
+          )
+        }
       />
-
-      {/* Mục đầu tiên: hôm nay chi gì (trái) và tỷ trọng theo nhóm (phải).
-          Xem tháng đã qua thì hai thẻ theo ngày cuối cùng có ghi sổ. */}
-      {focusDate ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <DayTransactionsCard
-            date={focusDate}
-            refreshKey={refreshKey}
-            title={isCurrentMonth ? t("Today", "Hôm nay") : undefined}
-            onAddTransaction={() => openAdd("Expense")}
-          />
-          <TodaySpendingShare
-            date={focusDate}
-            refreshKey={refreshKey}
-            title={isCurrentMonth ? t("Today", "Hôm nay") : undefined}
-          />
-        </div>
-      ) : (
-        <ChartCard title={t("Daily detail", "Chi tiết theo ngày")}>
-          <p className={EMPTY_NOTE}>{t("No transactions in this month at all.", "Tháng này chưa có giao dịch nào.")}</p>
-        </ChartCard>
-      )}
 
       {/* Tuần này. Nằm giữa thẻ "Hôm nay" và khối tháng vì sổ thường được ghi
           vào buổi tối: lúc đó cái cần là hôm nay tiêu gì, hôm qua tiêu gì, tuần

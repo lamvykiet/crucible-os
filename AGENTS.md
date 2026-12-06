@@ -305,6 +305,13 @@ nhóm, nhãn nằm ngang, `interval={0}`. Nó suy bề rộng một cột từ `
 `visibleTicksCount` mà recharts truyền vào tick — dưới 24px/cột thì rút tên
 tháng về số, nên đừng truyền `tick` khác đè lên.
 
+**Class trạng thái trong vỏ phải có tiền tố riêng.** globals.css là MỘT file
+toàn cục: 06/12 sidebar gắn class `ov` khi danh sách tràn, trùng `.ov` (lưới bento
+12 cột của Tài chính › Tổng quan) ⇒ cả danh sách bị ép vào cột 11px, sidebar mở ra
+trống trơn. Đặt tên dạng `c-sb…`, và `grep` tên mới trong globals.css trước khi dùng.
+Cũng trong sidebar: phần tử `opacity: 0` vẫn nhận click — nút ⌄ khi thu từng đè lên
+icon làm bấm icon không vào trang; ẩn bằng `visibility`/`pointer-events`.
+
 **Đặt cỡ chữ** → dùng thang `.c-display / .c-h1….c-h5`, đừng dùng `text-*` của
 Tailwind cho heading. Mặc định thẻ nằm trong `@layer base`, thang chữ nằm trong
 `@layer components`. Viết mặc định thẻ **ngoài** mọi `@layer` sẽ nuốt sạch utility

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, LayoutGrid, Receipt, Wallet } from "lucide-react";
+import { ChevronRight, LayoutGrid, Pencil, Receipt, Wallet } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { useAccounts } from "@/lib/useAccounts";
@@ -90,6 +90,7 @@ export default function FinanceOverview({
   focusDate,
   refreshKey,
   monthPicker,
+  today,
   onNavigate,
   onReview,
 }: {
@@ -99,6 +100,8 @@ export default function FinanceOverview({
   focusDate: string | null;
   refreshKey: number;
   monthPicker: ReactNode;
+  /** Khối "Hôm nay" — vẽ ngay dưới hàng chọn kỳ, trước lưới thẻ tháng. */
+  today?: ReactNode;
   onNavigate?: (tab: string) => void;
   onReview: () => void;
 }) {
@@ -520,6 +523,8 @@ export default function FinanceOverview({
         </div>
       </div>
 
+      {today}
+
       <div className="fin">
         {/* Chi tiêu: khối đặc duy nhất của trang */}
         <GlassCard variant="solid" className="fin-hero" onOpen={onNavigate ? () => onNavigate("expense") : undefined}>
@@ -680,15 +685,24 @@ export default function FinanceOverview({
             title={budgetTitle}
             wrap
             actions={
-              <Segmented<"cost" | "revenue">
-                value={bmode}
-                onChange={setBmode}
-                label={t("Budget view", "Chế độ xem")}
-                options={[
-                  { value: "cost", label: t("Cost", "Chi phí") },
-                  { value: "revenue", label: t("Revenue", "Doanh thu") },
-                ]}
-              />
+              <>
+                <Segmented<"cost" | "revenue">
+                  value={bmode}
+                  onChange={setBmode}
+                  label={t("Budget view", "Chế độ xem")}
+                  options={[
+                    { value: "cost", label: t("Cost", "Chi phí") },
+                    { value: "revenue", label: t("Revenue", "Doanh thu") },
+                  ]}
+                />
+                {/* Lối vào thẳng tab Ngân sách (đặt/sửa số từng nhóm) — chủ dự án 06/12 không tìm ra chỗ đặt lại ngân sách. */}
+                {onNavigate && (
+                  <button type="button" className="c-btn c-btn-secondary c-btn-sm" onClick={() => onNavigate("budget")}>
+                    <Pencil size={14} aria-hidden />
+                    {pHas ? t("Edit budget", "Sửa ngân sách") : t("Set budget", "Đặt ngân sách")}
+                  </button>
+                )}
+              </>
             }
           />
           <p className="fin-subline">{budgetSub}</p>

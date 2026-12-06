@@ -1144,7 +1144,7 @@ html { background: var(--bg); }
 .c-sq kbd { font: 500 12px var(--font-sans); color: var(--label2); padding-right: 14px; opacity: var(--lo); }
 .c-sbnav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .c-sbnav::-webkit-scrollbar { display: none; }
-.c-sbnav.ov { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.c-sbnav.c-sbfade { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .c-gh { height: calc(4px + 24px * var(--pc)); display: flex; align-items: flex-end; padding: 0 0 5px 12px; font: 600 13px/16px var(--font-sans); color: var(--sb-mute); opacity: var(--lo); white-space: nowrap; overflow: hidden; }
 .c-nvw { position: relative; margin-bottom: 6px; }
 .c-nv {
@@ -1161,6 +1161,8 @@ html { background: var(--bg); }
 .c-chv { position: absolute; right: 8px; top: 8px; z-index: 1; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 50%; background: none; cursor: pointer; color: var(--label2); opacity: var(--lo); transition: transform .4s var(--sp-ui), background-color .15s; }
 .c-chv svg { width: 16px; height: 16px; stroke-width: 2; display: block; }
 .c-chv.exp { transform: rotate(90deg); }
+/* Khi thu, nút ⌄ (vô hình) nằm ĐÈ lên icon 44px — phải gỡ hẳn, nếu không bấm icon là bấm nút này chứ không vào trang. */
+.c-sb:not([data-open]) .c-chv { visibility: hidden; pointer-events: none; }
 @media (hover: hover) and (pointer: fine) { .c-chv:hover { background: var(--fill); } }
 .c-tree { --n: 5; --tx: 0; overflow: hidden; height: calc(var(--n) * 32px * var(--tx) * var(--tf)); opacity: clamp(0, calc(var(--tx) * 1.3 * var(--tf)), 1); }
 .c-sbs { position: relative; display: flex; align-items: center; width: 100%; height: 32px; padding: 0 10px 0 50px; border-radius: 16px; font: 500 14px/18px var(--font-sans); color: var(--label); text-align: left; white-space: nowrap; text-decoration: none; }

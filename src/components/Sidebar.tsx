@@ -183,6 +183,7 @@ export default function Sidebar() {
       <aside
         ref={asideRef}
         className="c-sb"
+        data-open={open ? "" : undefined}
         aria-label={t("Navigation", "Điều hướng")}
         onPointerOver={onOver}
         onPointerOut={onOut}
@@ -210,7 +211,7 @@ export default function Sidebar() {
             <kbd>⌘K</kbd>
           </button>
 
-          <nav ref={navRef} className={`c-sbnav ${ov ? "ov" : ""}`} aria-label={t("Spaces", "Không gian")}>
+          <nav ref={navRef} className={`c-sbnav ${ov ? "c-sbfade" : ""}`} aria-label={t("Spaces", "Không gian")}>
             <div ref={navInRef}>
               <div className="c-gh">{t("Spaces", "Không gian")}</div>
               {MODULES.map((m) => (
