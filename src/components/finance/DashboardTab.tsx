@@ -17,8 +17,7 @@ import ScanInvoiceModal from "./ScanInvoiceModal";
 import ReviewQueueModal from "./ReviewQueueModal";
 import FinanceOverview from "./FinanceOverview";
 import PageIntro from "@/components/PageIntro";
-import DayTransactionsCard from "./DayTransactionsCard";
-import TodaySpendingShare from "./TodaySpendingShare";
+import TodayAndWeek from "./TodayAndWeek";
 import IncompleteDataModal from "./IncompleteDataModal";
 import PeriodComparison from "./PeriodComparison";
 import { ArrowUpRight, Store } from "lucide-react";
@@ -27,7 +26,6 @@ import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import { compactMoney } from "@/lib/formatMoney";
 import { formatVND } from "@/lib/formatMoney";
 import { monthAxis } from "./MonthAxisTick";
-import WeekPanel from "./WeekPanel";
 import { VIZ, GRID, BAR, STACK_GAP, LINE, TOOLTIP, TOOLTIP_LINE, xAxis, yAxis, labelAt, pctChange, soft, refLabel } from "@/lib/viz";
 import ChartCard from "@/components/charts/ChartCard";
 import MetricCard, { type MetricTone } from "@/components/charts/MetricCard";
@@ -687,42 +685,22 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
         onNavigate={onNavigate}
         onReview={() => setIsReviewOpen(true)}
         today={
-          /* Mục ĐẦU TIÊN (chủ dự án 06/12): hôm nay chi gì (trái) và tỷ trọng theo nhóm (phải),
-             nằm ngay dưới hàng chọn kỳ, trước khối đặc Chi tiêu tháng. Xem tháng đã qua thì
-             hai thẻ theo ngày cuối cùng có ghi sổ. */
-          focusDate ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <DayTransactionsCard
-                date={focusDate}
-                refreshKey={refreshKey}
-                title={isCurrentMonth ? t("Today", "Hôm nay") : undefined}
-                onAddTransaction={() => openAdd("Expense")}
-              />
-              <TodaySpendingShare
-                date={focusDate}
-                refreshKey={refreshKey}
-                title={isCurrentMonth ? t("Today", "Hôm nay") : undefined}
-              />
-            </div>
-          ) : (
-            <ChartCard title={t("Daily detail", "Chi tiết theo ngày")}>
-              <p className={EMPTY_NOTE}>{t("No transactions in this month at all.", "Tháng này chưa có giao dịch nào.")}</p>
-            </ChartCard>
-          )
+          /* Hai khối ĐẦU TIÊN (chủ dự án 06–07/12): ngày (danh sách + so cùng ngày tháng
+             trước) rồi tuần (so cùng kỳ tháng trước), trước khối đặc Chi tiêu tháng. */
+          <TodayAndWeek
+            date={focusDate}
+            isCurrent={isCurrentMonth}
+            refreshKey={refreshKey}
+            onAdd={() => openAdd("Expense")}
+            weekActions={onNavigate && navBtn("history", t("All transactions", "Toàn bộ giao dịch"))}
+            empty={
+              <ChartCard title={t("Daily detail", "Chi tiết theo ngày")}>
+                <p className={EMPTY_NOTE}>{t("No transactions in this month at all.", "Tháng này chưa có giao dịch nào.")}</p>
+              </ChartCard>
+            }
+          />
         }
       />
-
-      {/* Tuần này. Nằm giữa thẻ "Hôm nay" và khối tháng vì sổ thường được ghi
-          vào buổi tối: lúc đó cái cần là hôm nay tiêu gì, hôm qua tiêu gì, tuần
-          này đang đi về đâu — chứ chưa phải cả tháng. */}
-      <section className={SECTION}>
-        <SectionHeader
-          icon={<CalendarDays size={20} />}
-          title={t("This week", "Tuần này")}
-          actions={onNavigate && navBtn("history", t("All transactions", "Toàn bộ giao dịch"))}
-        />
-        <WeekPanel refreshKey={refreshKey} />
-      </section>
 
       {/* Tháng này. Mỗi mục lớn của trang đều có lối đi tiếp sang tab con:
           trang này để NẮM, tab con để ĐÀO. */}

@@ -9,10 +9,9 @@ import { useState, useEffect } from "react";
 import { CalendarDays, CalendarRange, CalendarCheck } from "lucide-react";
 import TransactionModal from "./TransactionModal";
 import ScanInvoiceModal from "./ScanInvoiceModal";
-import WeekPanel from "./WeekPanel";
 import PendingReviewButton from "./PendingReviewButton";
 import DayTransactionsCard from "./DayTransactionsCard";
-import TodaySpendingShare from "./TodaySpendingShare";
+import TodayAndWeek from "./TodayAndWeek";
 import IncompleteDataModal from "./IncompleteDataModal";
 import PeriodComparison from "./PeriodComparison";
 import ExpenseGroupAnalysis from "./ExpenseGroupAnalysis";
@@ -363,17 +362,9 @@ export default function ExpenseTab() {
       />
       {/* Nút Quét hoá đơn / Thêm chi phí đã bỏ khỏi khe hành động (chủ dự án 17/11/2026): dock đáy lo. */}
 
-      {/* Mục ĐẦU TIÊN (chủ dự án 06/12): hôm nay chi gì + tỷ trọng theo nhóm, như Tổng quan. */}
-      {!isLoading && focusDate && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <DayTransactionsCard
-            date={focusDate}
-            refreshKey={refreshKey}
-            title={isThisMonth ? t("Today", "Hôm nay") : undefined}
-            onAddTransaction={() => setIsModalOpen(true)}
-          />
-          <TodaySpendingShare date={focusDate} refreshKey={refreshKey} title={isThisMonth ? t("Today", "Hôm nay") : undefined} />
-        </div>
+      {/* Hai khối ĐẦU TIÊN (chủ dự án 06–07/12): ngày + tuần, cả hai so cùng kỳ tháng trước. */}
+      {!isLoading && (
+        <TodayAndWeek date={focusDate} isCurrent={isThisMonth} refreshKey={refreshKey} onAdd={() => setIsModalOpen(true)} />
       )}
 
       <TransactionModal
@@ -622,12 +613,6 @@ export default function ExpenseTab() {
                 ariaLabel={t("Spending by day of the month, last 12 months", "Chi theo ngày trong tháng, 12 tháng qua") + (peakDom >= 0 ? `: ${t("peak", "cao nhất")} ${t("day", "ngày")} ${Number(dayOfMonth[peakDom].name)} ${money(dayOfMonth[peakDom].amount)}` : "")}
               />
             </GlassCard>
-          </div>
-
-          <div className="flex flex-col gap-5">
-            <SectionHeader icon={<CalendarRange size={20} />} title={t("By week", "Theo tuần")} />
-
-            <WeekPanel refreshKey={refreshKey} compact />
           </div>
 
           <div className="flex flex-col gap-5">

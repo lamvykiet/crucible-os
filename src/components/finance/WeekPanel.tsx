@@ -13,7 +13,7 @@ import { todayLocalIso } from "@/lib/localDate";
 import { VIZ, GRID, BAR, TOOLTIP, xAxis, yAxis, pctChange, refLabel, barLabelAt } from "@/lib/viz";
 import ChartCard, { Delta } from "@/components/charts/ChartCard";
 import MetricCard from "@/components/charts/MetricCard";
-import { RankList } from "@/components/charts/RankBar";
+import SamePeriodCard from "./SamePeriodCard";
 
 // Hôm nay, hôm qua, cả tuần.
 //
@@ -190,17 +190,6 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
               `${money(soFar)} out so far this week — ${Math.abs(likePct)}% ${likePct < 0 ? "less" : "more"} than last week by this day`,
               `Tuần này đã chi ${money(soFar)} — ${likePct < 0 ? "ít" : "nhiều"} hơn cùng kỳ tuần trước ${Math.abs(likePct)}%`
             );
-
-  const spendBase = week.expense > 0 ? week.expense : week.cashOut;
-  const topGroup = week.topGroups[0];
-  const maxGroup = Math.max(1, ...week.topGroups.map((g) => g.amount));
-  const groupShare = (n: number) => (spendBase > 0 ? Math.round((n / spendBase) * 100) : 0);
-  const groupsHeadline = topGroup
-    ? t(
-        `${label(topGroup.name)} took ${groupShare(topGroup.amount)}% of this week's spending`,
-        `${label(topGroup.name)} chiếm ${groupShare(topGroup.amount)}% chi tiêu tuần này`
-      )
-    : t("Where this week went", "Tuần này tiêu vào đâu");
 
   const curWeekIdx = weeks.findIndex((w) => w.current);
   const curWeek = curWeekIdx >= 0 ? weeks[curWeekIdx] : null;
@@ -387,28 +376,9 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
           )}
         </ChartCard>
 
-        {/* --- Tuần này tiêu vào nhóm nào --- */}
-        <ChartCard
-          title={groupsHeadline}
-          subtitle={t("Spending by category, the six largest groups", "Chi theo nhóm, sáu nhóm lớn nhất")}
-        >
-          {week.topGroups.length === 0 ? (
-            <p className={EMPTY}>{t("Nothing recorded this week.", "Tuần này chưa ghi khoản chi nào.")}</p>
-          ) : (
-            <RankList
-              format={formatVND}
-              scale={maxGroup}
-              rows={week.topGroups.map((g, i) => ({
-                key: g.name,
-                name: label(g.name),
-                amount: g.amount,
-                note: `${groupShare(g.amount)}%`,
-                strong: i === 0,
-                color: i === 0 ? VIZ.accent : VIZ.muted,
-              }))}
-            />
-          )}
-        </ChartCard>
+        {/* --- Tuần này tiêu vào nhóm nào, so với CÙNG KỲ THÁNG TRƯỚC (chủ dự án 07/12):
+            thứ Hai → hôm nay đặt cạnh đúng những ngày đó lùi một tháng. --- */}
+        {today.date && <SamePeriodCard kind="week" from={week.from} to={today.date} refreshKey={refreshKey} />}
       </div>
 
       {/* --- Hai danh sách: hôm nay và hôm qua --- */}
