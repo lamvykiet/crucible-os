@@ -137,16 +137,18 @@ export default function Sidebar() {
       if (el) {
         if (e.type === "focus" && !el.matches(":focus-visible")) return;
         const r = el.getBoundingClientRect();
+        // Bám MÉP NGOÀI của tấm (không phải mép icon): tính từ icon thì menu đè lên mép sidebar.
+        const edge = (asideRef.current?.getBoundingClientRect().right ?? r.right) + 10;
         clearTimeout(flyTimer.current);
         const key = el.dataset.fly;
         if (key) {
           const m = MODULES.find((x) => x.key === key);
-          const h = (m?.tabs.length ?? 0) * 36 + 46;
+          const h = (m?.tabs.length ?? 0) * 34 + 42;
           setTip((v) => ({ ...v, on: false }));
-          setFly({ key, x: r.right + 12, y: Math.max(8, Math.min(r.top - 8, window.innerHeight - h - 8)), on: true });
+          setFly({ key, x: edge, y: Math.max(12, Math.min(r.top - 8, window.innerHeight - h - 12)), on: true });
         } else {
           setFly((v) => ({ ...v, on: false }));
-          setTip({ label: el.dataset.tip ?? "", x: r.right + 12, y: r.top + (r.height - 34) / 2, on: true });
+          setTip({ label: el.dataset.tip ?? "", x: edge, y: r.top + (r.height - 34) / 2, on: true });
         }
         return;
       }

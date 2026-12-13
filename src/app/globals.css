@@ -155,6 +155,7 @@
   --sb-sh: inset 0 .5px 0 rgba(255, 255, 255, .95), inset 0 0 0 .5px rgba(255, 255, 255, .55), 0 0 0 .5px rgba(53, 79, 70, .10), 0 16px 48px rgba(60, 45, 30, .12);
   --gd1: #354F46; --gd2: #426055; --gd-ink: #354F46; --done-ink: #354F46;
   --tip-bg: rgba(31, 42, 38, .94);
+  --fly-bg: rgba(250, 244, 236, .88);
   --tool-fade: rgba(226, 211, 191, .82);   /* dải mờ dưới thanh công cụ / thanh trên điện thoại */
   --ctx-bill: #354F46; --ctx-cards: #8A6044; --ctx-debt: #842C35;
 
@@ -252,6 +253,7 @@
   --sb-sh: inset 0 .5px 0 rgba(234, 220, 201, .16), inset 0 0 0 .5px rgba(234, 220, 201, .08), 0 0 0 .5px rgba(0, 0, 0, .4), 0 16px 48px rgba(0, 0, 0, .5);
   --gd1: #3A5A4D; --gd2: #4A6E60; --gd-ink: #2C4A3E; --done-ink: #A6C6B9;
   --tip-bg: rgba(70, 84, 78, .97);
+  --fly-bg: rgba(30, 25, 23, .86);
   --tool-fade: rgba(21, 19, 18, .7);
   --ctx-bill: #4F7566; --ctx-cards: #8A6044; --ctx-debt: #A33A45;
 
@@ -487,6 +489,7 @@
     --glass-blur: none;
     --thick-blur: none;
     --sb-bg: var(--card);
+    --fly-bg: var(--card);
     --sb-blur: none;
     --sheet-bg: var(--card2);
     --cp-m: var(--card);
@@ -1211,13 +1214,20 @@ html { background: var(--bg); }
    màn hình (toạ độ tính từ getBoundingClientRect); không chứa modal nào. */
 .c-tip { position: fixed; z-index: 60; left: 0; top: 0; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--tip-bg); color: #fff; font: 600 14px/34px var(--font-sans); white-space: nowrap; pointer-events: none; opacity: 0; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(.9); transform-origin: left center; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); transition: opacity .14s, transform var(--sp-pop-d) var(--sp-pop); }
 .c-tip.on { opacity: 1; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(1); }
-.c-fly { position: fixed; z-index: 61; left: 0; top: 0; width: 224px; padding: 8px; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 .5px var(--sep), 0 16px 48px rgba(0, 0, 0, .2); opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(.95); transform-origin: left top; transition: opacity .14s, transform var(--sp-pop-d) var(--sp-pop), visibility 0s .2s; }
-.c-fly.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(1); transition: opacity .14s, transform var(--sp-pop-d) var(--sp-pop), visibility 0s; }
-.c-fly::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 16px; }
-.c-fly h4 { padding: 6px 12px; font: 600 13px/16px var(--font-sans); color: var(--sb-mute); }
-.c-fly a, .c-fly button { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 12px; border: 0; background: none; border-radius: 18px; font: 600 14px/18px var(--font-sans); text-align: left; color: var(--label); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.c-fly { position: fixed; z-index: 61; left: 0; top: 0; width: 212px; padding: 8px; border-radius: 24px; isolation: isolate; opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(calc(var(--tx, 0px) - 6px), var(--ty, 0), 0) scale(.97); transform-origin: left top; transition: opacity .16s, transform var(--sp-pop-d) var(--sp-pop), visibility 0s .2s; }
+.c-fly.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(1); transition: opacity .16s, transform var(--sp-pop-d) var(--sp-pop), visibility 0s; }
+/* CÙNG vật liệu với tấm sidebar (kính ấm, viền sáng trong, bóng rộng mềm) — 07/12 chủ dự án:
+   menu kem đặc + bóng đậm "không đồng nhất". Tint đục hơn tấm (.88) vì menu đè lên nội dung. */
+.c-fly::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--fly-bg); -webkit-backdrop-filter: var(--sb-blur); backdrop-filter: var(--sb-blur); box-shadow: var(--sb-sh); }
+/* Cầu nối vô hình qua khe giữa sidebar và menu, để rê chuột sang không bị đóng. */
+.c-fly::after { content: ""; position: absolute; left: -14px; top: 0; bottom: 0; width: 14px; }
+.c-fly h4 { padding: 6px 12px 4px; font: 600 13px/16px var(--font-sans); color: var(--sb-mute); }
+.c-fly a, .c-fly button { position: relative; display: flex; align-items: center; width: 100%; height: 34px; padding: 0 12px 0 28px; border: 0; background: none; border-radius: 17px; font: 500 14px/18px var(--font-sans); text-align: left; color: var(--label); cursor: pointer; text-decoration: none; white-space: nowrap; transition: background-color .15s; }
 .c-fly a:hover, .c-fly button:hover { text-decoration: none; color: var(--label); }
-.c-fly a.on { color: var(--acc-t); background: var(--acc-soft); }
+/* Mục đang chọn: giống cây tab trong sidebar (chữ đậm màu nhấn + chấm), không phải viên xám. */
+.c-fly a.on { color: var(--acc-t); font-weight: 600; }
+.c-fly a.on::before { content: ""; position: absolute; left: 12px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--acc); }
+.c-fly[data-um] a, .c-fly[data-um] button { padding-left: 12px; }
 .c-fly svg { width: 18px; height: 18px; margin-right: 10px; flex: none; stroke-width: 1.7; }
 .c-fly .c-mdiv { display: block; height: .5px; margin: 6px 8px; background: var(--sep); }
 .c-fly button.out { color: var(--bad-t); }
