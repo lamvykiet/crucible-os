@@ -292,11 +292,16 @@ export default function HabitsToday() {
           <Loader2 size={20} className="animate-spin" />
         </div>
       ) : empty ? (
-        <GlassCard className="hb-empty">
-          <h3 className="c-serif hb-h">{t("No habits yet", "Chưa có thói quen nào")}</h3>
-          <p className="hb-sub">{t("Start with one, small enough that a bad day cannot break it.", "Bắt đầu bằng đúng một thói quen, nhỏ tới mức một ngày tệ cũng không phá được.")}</p>
-          <div><button type="button" onClick={() => setFormFor(null)} className="c-btn c-btn-primary c-btn-lg"><Plus size={16} />{t("Create the first one", "Tạo thói quen đầu tiên")}</button></div>
-        </GlassCard>
+        // Việc cần làm không phụ thuộc thói quen: chưa có thói quen nào vẫn
+        // phải thấy danh sách việc, nếu không việc đã ghi biến mất không lời.
+        <div className="space-y-4">
+          <GlassCard className="hb-empty">
+            <h3 className="c-serif hb-h">{t("No habits yet", "Chưa có thói quen nào")}</h3>
+            <p className="hb-sub">{t("Start with one, small enough that a bad day cannot break it.", "Bắt đầu bằng đúng một thói quen, nhỏ tới mức một ngày tệ cũng không phá được.")}</p>
+            <div><button type="button" onClick={() => setFormFor(null)} className="c-btn c-btn-primary c-btn-lg"><Plus size={16} />{t("Create the first one", "Tạo thói quen đầu tiên")}</button></div>
+          </GlassCard>
+          <TodoSection date={date} />
+        </div>
       ) : (
         <div className={`hb-grid ${loading ? "busy" : ""}`}>
           <div className="hb-col">
