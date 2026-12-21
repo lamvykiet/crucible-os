@@ -11,12 +11,17 @@ const timeOrNull = (v: unknown): string | null =>
 const dateOrNull = (v: unknown): Date | null =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? dayStart(v) : null;
 
+const UPCOMING_DAYS = 14;
+
 /**
  * Việc cần làm.
  *
- * Mặc định trả việc chưa xong tới hết ngày đang xem, cộng với việc đã xong
- * trong chính ngày đó. Việc quá hạn vẫn nổi lên trên — trôi mất một việc chỉ vì
- * hôm qua quên bấm là cách nhanh nhất để người ta thôi tin vào danh sách.
+ * Mặc định trả việc chưa xong có hạn tới hết UPCOMING_DAYS ngày sau ngày đang
+ * xem, cộng với việc đã xong trong chính ngày đó. Việc quá hạn vẫn nổi lên trên
+ * — trôi mất một việc chỉ vì hôm qua quên bấm là cách nhanh nhất để người ta
+ * thôi tin vào danh sách. Việc có hạn trong tương lai gần cũng hiện (kèm số
+ * ngày còn lại): việc có deadline mà chỉ lộ ra đúng ngày hạn thì không theo dõi
+ * được tiến độ.
  */
 export async function GET(req: Request) {
   const { user, response } = await requireUser();
@@ -32,7 +37,7 @@ export async function GET(req: Request) {
       where: {
         userId: user.id,
         OR: [
-          { doneAt: null, OR: [{ dueDate: null }, { dueDate: { lt: dayStart(addDays(date, 1)) } }] },
+          { doneAt: null, OR: [{ dueDate: null }, { dueDate: { lt: dayStart(addDays(date, UPCOMING_DAYS + 1)) } }] },
           { doneAt: { gte: dayStart(date), lt: dayStart(addDays(date, 1)) } },
         ],
       },
@@ -44,6 +49,7 @@ export async function GET(req: Request) {
       success: true,
       items: items.map((i) => ({
         id: i.id,
+        daysLeft: i.dueDate ? Math.round((i.dueDate.getTime() - dayStart(date).getTime()) / 86_400_000) : null,
         title: i.title,
         note: i.note,
         due: i.dueDate ? i.dueDate.toISOString().slice(0, 10) : null,

@@ -113,10 +113,21 @@ export default function TodoSection({ date }: { date: string }) {
                   <p className={`text-sm truncate ${item.done ? "line-through text-[var(--color-text-faint)]" : ""}`}>
                     {item.title}
                   </p>
-                  {(item.dueTime || item.overdue) && (
+                  {(item.dueTime || item.overdue || (!item.done && (item.daysLeft ?? 0) > 0)) && (
                     <p className={`text-xs ${item.overdue ? "text-[var(--color-error)]" : "text-[var(--color-text-faint)]"}`}>
-                      {item.overdue ? t("Overdue", "Quá hạn") : ""} {item.dueTime ?? ""}
+                      {item.overdue ? t("Overdue", "Quá hạn") : ""}
+                      {!item.done && item.due && item.daysLeft === 1 ? t("Due tomorrow", "Hạn ngày mai") : ""}
+                      {!item.done && item.due && (item.daysLeft ?? 0) > 1
+                        ? `${t("Due", "Hạn")} ${item.due.slice(8, 10)}/${item.due.slice(5, 7)} · ${t(
+                            `${item.daysLeft} days left`,
+                            `còn ${item.daysLeft} ngày`,
+                          )}`
+                        : ""}{" "}
+                      {item.dueTime ?? ""}
                     </p>
+                  )}
+                  {item.note && !item.done && (
+                    <p className="text-xs text-[var(--color-text-faint)] truncate">{item.note}</p>
                   )}
                 </div>
 

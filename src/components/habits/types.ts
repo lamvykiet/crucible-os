@@ -55,6 +55,8 @@ export interface TodoItem {
   flagged: boolean;
   done: boolean;
   overdue: boolean;
+  /** Số ngày từ ngày đang xem tới hạn; âm = quá hạn, null = không có hạn. */
+  daysLeft: number | null;
 }
 
 export interface JournalItem {
