@@ -19,6 +19,7 @@ interface Summary {
   staleDocuments: number;
   totalIdeas: number;
   staleIdeas: number;
+  ideasFailed?: boolean;
   staleDays: number;
   driveError: string | null;
   recent: RecentDoc[];
@@ -141,7 +142,7 @@ export default function DashboardTab({
             <div>
               <p className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">{t("Ideas", "Ý tưởng")}</p>
               <h3 className="c-h2 text-[var(--color-text)]">
-                {loadingSummary ? <Loader2 size={24} className="animate-spin" /> : summary.totalIdeas}
+                {loadingSummary ? <Loader2 size={24} className="animate-spin" /> : summary.ideasFailed ? "–" : summary.totalIdeas}
               </h3>
             </div>
             <div className="w-10 h-10 rounded-full bg-[var(--color-warning-tint)] flex items-center justify-center text-[var(--color-warning)]">
@@ -149,7 +150,9 @@ export default function DashboardTab({
             </div>
           </div>
           <p className="text-[10px] text-[var(--color-text-faint)]">
-            {summary.staleIdeas > 0
+            {summary.ideasFailed
+              ? t("Could not be read", "Chưa đọc được")
+              : summary.staleIdeas > 0
               ? t(`${summary.staleIdeas} gone quiet`, `${summary.staleIdeas} đang bỏ trống`)
               : t("All active", "Đều đang hoạt động")}
           </p>

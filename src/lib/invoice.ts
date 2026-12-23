@@ -145,3 +145,18 @@ export function paymentMethodOfAccount(kind: string | undefined): string {
     default: return "unknown";
   }
 }
+
+/**
+ * Tài khoản gợi ý theo nơi mua, cho hai hộp thoại hoá đơn. Chỉ điền khi ô còn trống
+ * VÀ không cãi lại hoá đơn: hoá đơn in "tiền mặt" thì không gán thẻ hay dùng ở đó.
+ */
+export function accountPreset(
+  form: { accountId?: string; paymentMethod?: string },
+  account: { id: string; kind: string } | undefined
+): { accountId?: string; paymentMethod?: string } {
+  if (!account || form.accountId) return {};
+  const method = paymentMethodOfAccount(account.kind);
+  const known = form.paymentMethod && form.paymentMethod !== "unknown";
+  if (known && form.paymentMethod !== method) return {};
+  return { accountId: account.id, paymentMethod: method };
+}

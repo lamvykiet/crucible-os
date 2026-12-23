@@ -41,6 +41,7 @@ export async function GET() {
   // riêng — khi đó vẫn trả phần còn lại thay vì hỏng cả trang.
   let ideaCount = 0;
   let staleIdeaCount = 0;
+  let ideasFailed = false;
   try {
     const ideas = await prisma.idea.findMany({
       where: { userId: user.id },
@@ -51,7 +52,8 @@ export async function GET() {
       (i) => i.status === "active" && i.lastActiveAt.getTime() < staleBefore
     ).length;
   } catch (error) {
-    // Bảng Idea chưa được tạo (chưa chạy `prisma db push`) — coi như 0.
+    // Không đọc được thì nói là không đọc được. "0 ý tưởng, đều còn mới" khi DB lỗi là số bịa.
+    ideasFailed = true;
     console.warn("Ideas unavailable for summary:", error);
   }
 
@@ -92,6 +94,7 @@ export async function GET() {
       staleIdeas: staleIdeaCount,
       staleDays: STALE_DAYS,
       driveError,
+      ideasFailed,
       // Bảng "gần đây" — dữ liệu thật, không còn driveId bịa.
       recent: documents.slice(0, 8).map((d) => ({
         id: d.id!,

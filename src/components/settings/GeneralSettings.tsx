@@ -31,7 +31,10 @@ export default function GeneralSettings() {
             </div>
             <h3 className="c-h3 mb-2 text-[var(--color-text)]">{t("Data Safety & Backup", "An toàn dữ liệu & sao lưu")}</h3>
             <p className="text-[var(--color-text-muted)] text-sm mb-6">
-              {t("Xuất toàn bộ dữ liệu của bạn (Tài chính, Từ điển, Flashcard...) ra định dạng JSON an toàn.", "Xuất toàn bộ dữ liệu của bạn (Tài chính, Từ điển, Flashcard...) ra định dạng JSON an toàn.")}
+              {t(
+                "Downloads every table of your data (finance, learning, habits, health, knowledge) as one JSON file. Receipt photos and documents stay on Google Drive and are not included. The file is not encrypted, so keep it somewhere private.",
+                "Tải mọi bảng dữ liệu của bạn (tài chính, học tập, thói quen, sức khoẻ, knowledge) thành một file JSON. Ảnh hoá đơn và tài liệu nằm trên Google Drive, không có trong file. File không mã hoá, hãy cất ở chỗ riêng tư."
+              )}
             </p>
           </div>
           

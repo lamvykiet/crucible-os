@@ -5,7 +5,7 @@ import { X, Loader2, FileText, Check, AlertCircle, Plus, ArrowLeft, RefreshCw, C
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import SubGroupSelect from "./SubGroupSelect";
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from "@/lib/invoice";
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, accountPreset } from "@/lib/invoice";
 import { type SupplierSuggestion } from "@/lib/useSuppliers";
 import SupplierInput from "./SupplierInput";
 import AmountInput from "@/components/ui/AmountInput";
@@ -222,6 +222,7 @@ export default function ReviewQueueModal({ isOpen, onClose }: ReviewQueueModalPr
       ...(fillCategory
         ? { categoryGroup: preset.categoryGroup, subGroup: preset.subGroup || "" }
         : {}),
+      ...accountPreset(formData, accounts.find((a) => a.id === preset?.accountId)),
     });
   };
 

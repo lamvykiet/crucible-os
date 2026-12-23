@@ -175,7 +175,7 @@ export default function HabitsToday() {
   const todayNow = useMemo(() => dayKey(), []);
 
   const load = useCallback(() => {
-    fetch(`/api/habits?date=${date}`)
+    return fetch(`/api/habits?date=${date}`)
       .then((r) => r.json())
       .then((json: TodayResponse) => {
         if (!json?.success) throw new Error(json?.error || "Không tải được");
@@ -211,13 +211,24 @@ export default function HabitsToday() {
         ? { ...d, habits: d.habits.map((h) => (h.id === habit.id ? { ...h, amount: typeof body.increment === "number" ? h.amount + body.increment : h.amount } : h)) }
         : d
     );
-    await fetch("/api/habits/entries", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ habitId: habit.id, date, ...body }),
-    }).catch(() => {});
+    let saved = false;
+    try {
+      const res = await fetch("/api/habits/entries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ habitId: habit.id, date, ...body }),
+      });
+      saved = res.ok && (await res.json())?.success !== false;
+    } catch {
+      saved = false;
+    }
     setBusyId(null);
-    load();
+    // Tải lại để con số lạc quan quay về đúng thứ máy chủ có, rồi nói rõ là chưa lưu.
+    // Bản cũ nuốt lỗi: số tự tụt lại mà không có lời nào.
+    await load();
+    if (!saved) {
+      setError(t(`"${habit.name}" was not saved. Check the connection and tap again.`, `Chưa lưu được "${habit.name}". Kiểm tra mạng rồi bấm lại.`));
+    }
     loadReports();
   };
 

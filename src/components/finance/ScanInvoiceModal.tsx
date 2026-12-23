@@ -5,7 +5,7 @@ import { X, Upload, FileText, Loader2, AlertCircle, Plus, Check, ChevronDown } f
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import SubGroupSelect from "./SubGroupSelect";
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from "@/lib/invoice";
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, accountPreset } from "@/lib/invoice";
 import { pickSuggestedGroup } from "@/lib/classify";
 import { type SupplierSuggestion } from "@/lib/useSuppliers";
 import SupplierInput from "./SupplierInput";
@@ -225,10 +225,13 @@ export default function ScanInvoiceModal({ isOpen, onClose, onSuccess }: ScanInv
    */
   const applySupplierDefaults = (supplier: SupplierSuggestion) => {
     setFormData((prev) => {
-      if (prev.categoryGroup) return prev;
       const preset = supplier.defaultsByType[prev.type || "Expense"];
       if (!preset) return prev;
-      return { ...prev, categoryGroup: preset.categoryGroup, subGroup: preset.subGroup || "" };
+      return {
+        ...prev,
+        ...(prev.categoryGroup ? {} : { categoryGroup: preset.categoryGroup, subGroup: preset.subGroup || "" }),
+        ...accountPreset(prev, accounts.find((a) => a.id === preset.accountId)),
+      };
     });
   };
 

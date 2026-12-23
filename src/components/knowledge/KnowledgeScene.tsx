@@ -16,6 +16,7 @@ interface Summary {
   staleDocuments: number;
   totalIdeas: number;
   staleIdeas: number;
+  ideasFailed?: boolean;
   staleDays: number;
   driveError: string | null;
   recent: { name: string; modifiedTime: string | null }[];
@@ -52,6 +53,8 @@ export default function KnowledgeScene() {
         `${en(data.totalDocuments, "document")} up to date; ${en(data.staleIdeas, "idea")} of ${data.totalIdeas} gone quiet for ${days}+ days.`,
         `${data.totalDocuments} tài liệu còn mới; ${data.staleIdeas}/${data.totalIdeas} ý tưởng trên ${days} ngày chưa động tới.`
       );
+    else if (data.ideasFailed)
+      lede = t(`${en(data.totalDocuments, "document")} up to date; ideas could not be read.`, `${data.totalDocuments} tài liệu còn mới; chưa đọc được phần ý tưởng.`);
     else lede = t(`${en(data.totalDocuments, "document")} and ${en(data.totalIdeas, "idea")}, all fresh.`, `${data.totalDocuments} tài liệu và ${data.totalIdeas} ý tưởng, đều còn mới.`);
   }
 
