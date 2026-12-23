@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { debtOutstandingAt } from "@/lib/netWorth";
 import {
   ASSET_CATEGORIES,
   accumulatedDepreciation,
@@ -38,11 +39,12 @@ export async function GET() {
           select: {
             id: true,
             name: true,
+            startDate: true,
+            principal: true,
+            remaining: true,
             schedule: {
-              where: { status: "paid" },
-              orderBy: { period: "desc" },
-              take: 1,
-              select: { closingBalance: true, period: true, dueDate: true },
+              orderBy: { period: "asc" },
+              select: { openingBalance: true, closingBalance: true, period: true, dueDate: true, status: true },
             },
           },
         },
@@ -51,11 +53,12 @@ export async function GET() {
 
     const rows = assets.map((a) => {
       const loans = a.debts.map((d) => {
-        const lastPaid = d.schedule[0];
+        const lastPaid = d.schedule.filter((r) => r.status === "paid").at(-1);
         return {
           id: d.id,
           name: d.name,
-          outstanding: lastPaid ? lastPaid.closingBalance : 0,
+          // Vay mới chưa trả kỳ nào vẫn là nợ. Cùng công thức với tài sản ròng.
+          outstanding: lastPaid ? lastPaid.closingBalance : debtOutstandingAt(d, now).value,
           asOf: lastPaid ? iso(lastPaid.dueDate) : null,
         };
       });

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { clientToday } from "@/lib/clientToday";
 
 function classify(type: string) {
   const t = type?.trim().toLowerCase();
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const now = new Date();
+    const now = clientToday(searchParams.get("today"));
     const requested = searchParams.get("month");
     const month = requested && /^\d{4}-\d{2}$/.test(requested) ? requested : now.toISOString().slice(0, 7);
     const [yearStr, monthStr] = month.split("-");

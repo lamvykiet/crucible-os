@@ -341,13 +341,16 @@ export function evaluateYear(
     if (totalBudget === 0 && totalActual === 0) continue;
     const toDate = cells.filter((c) => !c.future);
     const budgetToDate = toDate.reduce((s, c) => s + c.budget, 0);
+    // % chỉ xét tháng CÓ đặt ngân sách. Cộng cả chi của tháng chưa đặt thì nhóm mới
+    // đặt ngân sách từ tháng 12 sẽ gánh chi của 11 tháng trước trên mẫu số một tháng.
+    const actualBudgeted = toDate.reduce((s, c) => s + (c.budget > 0 ? c.actual : 0), 0);
     groups.push({
       group: g,
       cells,
       totalBudget,
       totalActual,
-      pct: pctOf(totalActual, budgetToDate),
-      level: levelOf(kind, budgetToDate, totalActual),
+      pct: pctOf(actualBudgeted, budgetToDate),
+      level: levelOf(kind, budgetToDate, actualBudgeted),
       monthsOver: cells.filter((c) => c.level === "over").length,
       monthsHit: cells.filter((c) => c.level === "hit").length,
     });

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLanguage } from '@/lib/LanguageContext';
 
 interface CustomMonthPickerProps {
   value: string; // YYYY-MM
@@ -10,10 +11,14 @@ interface CustomMonthPickerProps {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const MONTHS_VI = MONTHS.map((_, i) => `Th ${i + 1}`);
+
 const PANEL_WIDTH = 320;
 const VIEWPORT_MARGIN = 16;
 
 export default function CustomMonthPicker({ value, onChange }: CustomMonthPickerProps) {
+  const { t, language } = useLanguage();
+  const names = language === "vi" ? MONTHS_VI : MONTHS;
   const [isOpen, setIsOpen] = useState(false);
   // Từ 768px trở lên panel neo dưới nút. Neo cứng một bên là hỏng một nửa số
   // chỗ đặt: `right-0` thì nút sát mép trái đẩy panel ra ngoài bên trái,
@@ -88,7 +93,8 @@ export default function CustomMonthPicker({ value, onChange }: CustomMonthPicker
         className="c-btn c-btn-secondary min-h-[44px] rounded-xl select-none"
       >
         <Calendar size={18} className="text-[var(--color-text-muted)]" />
-        <span>{MONTHS[selectedMonthIdx]} {currentYear}</span>
+        {/* `year`, không phải `currentYear`: lật năm trong bảng chưa phải là đã chọn. */}
+        <span>{t(`${MONTHS[selectedMonthIdx]} ${year}`, `Tháng ${selectedMonthIdx + 1}/${year}`)}</span>
       </button>
 
       {isOpen && (
@@ -113,7 +119,7 @@ export default function CustomMonthPicker({ value, onChange }: CustomMonthPicker
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setShowYears((v) => !v); }}
-              aria-label={showYears ? "Về lưới tháng" : "Chọn năm"}
+              aria-label={showYears ? t("Back to months", "Về lưới tháng") : t("Pick a year", "Chọn năm")}
               aria-expanded={showYears}
               className="c-h4 text-[var(--color-text)] min-h-11 px-2 -ml-1 rounded-lg tabular-nums hover:bg-[var(--color-surface-2)] transition-colors"
             >
@@ -123,7 +129,7 @@ export default function CustomMonthPicker({ value, onChange }: CustomMonthPicker
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setCurrentYear(y => y - (showYears ? 12 : 1)); }}
-                aria-label="Lùi lại"
+                aria-label={t("Back", "Lùi lại")}
                 className="w-11 h-11 md:w-8 md:h-8 rounded-full flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
               >
                 <ChevronLeft size={20} />
@@ -131,7 +137,7 @@ export default function CustomMonthPicker({ value, onChange }: CustomMonthPicker
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setCurrentYear(y => y + (showYears ? 12 : 1)); }}
-                aria-label="Tiến tới"
+                aria-label={t("Forward", "Tiến tới")}
                 className="w-11 h-11 md:w-8 md:h-8 rounded-full flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
               >
                 <ChevronRight size={20} />
@@ -161,7 +167,7 @@ export default function CustomMonthPicker({ value, onChange }: CustomMonthPicker
 
           {!showYears && (
           <div className="grid grid-cols-4 gap-2">
-            {MONTHS.map((m, idx) => {
+            {names.map((m, idx) => {
               const isSelected = selectedMonthIdx === idx && parseInt(year, 10) === currentYear;
               return (
                 <button

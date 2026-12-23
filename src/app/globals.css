@@ -1569,6 +1569,13 @@ html { background: var(--bg); }
 /* Nhãn `uppercase` của JSX không còn viết hoa/giãn chữ (xem `.c-main .uppercase`). */
 .c-fin .c-overline { letter-spacing: 0; }
 
+/* Thẻ của Finance gần ĐẶC (24/12/2026). Đây là màn hình đọc số dày: kính .60 trên
+   mesh đậm làm thẻ và nền gần cùng tông. Kính vẫn giữ ở thanh điều hướng và lớp nổi.
+   `var()` resolve tại nơi khai báo nên đổi `--cg-a` thôi là chưa đủ: `--cg-bg` và
+   `--card-fill` phải khai lại đúng ở đây. `.c-solid` bên trong tự khai lại lấy. */
+.c-fin { --cg-a: .93; --cg-bg: rgba(var(--cg), var(--cg-a)); --card-fill: var(--cg-bg); }
+[data-theme="dark"] .c-fin { --cg-bg: rgba(41, 37, 34, .94); --card-fill: var(--cg-bg); }
+
 /* Biểu đồ — chỉ phần "khung": lưới, trục, chữ, chú giải, tooltip. MÀU CỦA
    DỮ LIỆU do từng biểu đồ tự đặt bằng token `--viz-*` (src/lib/viz.ts), không
    ép từ đây nữa. Bản cũ ép mọi cột thành đất nung rồi bắt từng biểu đồ lách
@@ -2619,10 +2626,49 @@ button.ov-li { width: 100%; text-align: left; background: none; border: 0; color
 .fin-psum b { font: 600 17px/24px var(--font-sans); color: var(--label); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fin-wide { width: 100%; height: 44px; margin-top: 12px; justify-content: center; }
 
+/* Chế độ Gọn (FinanceBrief) */
+.fin-dens { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fin.brief .fin-attn { grid-column: span 7; } .fin.brief .fin-bb { grid-column: span 7; } .fin.brief .fin-stand { grid-column: span 5; }
+@media (max-width: 960px) { .fin.brief .fin-attn { order: 2; } .fin.brief .fin-bb { order: 3; } .fin.brief .fin-stand { order: 4; } }
+@media (max-width: 767px) { .fin-dens { width: 100%; justify-content: space-between; gap: 8px; } }
+.ov-li.fin-at { align-items: flex-start; padding-block: 10px; }
+.fin-at .g, .fin-stand .ov-li .g { display: block; } .fin-at .p, .fin-at .s { display: block; white-space: normal; }
+.fin-stand .ov-li .p, .fin-stand .ov-li .s { display: block; }
+.fin-at .ic { flex: none; margin-top: 1px; color: var(--label2); }
+.fin-at .ic.bad { color: var(--bad-t); } .fin-at .ic.warn { color: var(--warn-t); }
+.fin-at .go { flex: none; align-self: center; font: 600 13px/18px var(--font-sans); color: var(--acc-t); padding: 7px 12px; border-radius: 999px; background: var(--fill); white-space: nowrap; }
+[data-theme="dark"] .fin-at .go { color: var(--label); }
+.fin-attn .ov-list > li, .fin-stand .ov-list > li { position: relative; }
+.fin-attn .ov-list > li + li::before, .fin-stand .ov-list > li + li::before { content: ""; position: absolute; left: var(--card-pad); right: 0; top: 0; height: .5px; background: var(--sep); }
+.fin-attn .ov-list + .fin-note { margin-top: 20px; }
+@media (hover: hover) { button.ov-li:hover { background: var(--fill); } }
+button.ov-li:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; border-radius: 12px; }
+.fin-ok { display: flex; align-items: center; gap: 8px; font: 400 15px/20px var(--font-sans); color: var(--label2); }
+.fin-ok svg { flex: none; color: var(--good-t); }
+.fin-link { min-height: 44px; font-weight: 600; color: var(--label); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fin-more { text-align: center; } .fin-more .c-btn { display: inline-flex; }
+.fin.brief .fin-stand { align-self: start; }
+.fin-pace .bar i.over + u { background: var(--card); opacity: 1; }
+.ov-li .r .u, .ov-bnum small { font-weight: 400; opacity: .7; } .ov-li .r .u { font-size: 13px; }
+
+/* Thanh ngân sách: một màu nhấn, chỉ nhóm VƯỢT mang màu xấu. */
+.fin-bars { display: flex; flex-direction: column; gap: 14px; }
+.fin-bars .tx { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fin-bars .nm { font: 600 15px/20px var(--font-sans); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-bars .st { flex: none; font: 500 13px/18px var(--font-sans); color: var(--label2); font-variant-numeric: tabular-nums; }
+.fin-bars .st.bad { color: var(--bad-t); font-weight: 600; }
+.fin-bars .bar { position: relative; height: 8px; border-radius: 4px; background: var(--trk); margin: 6px 0 4px; }
+.fin-bars .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--acc); }
+[data-theme="dark"] .fin-bars .bar i { background: var(--rg-2); }
+.fin-bars .bar i.over, [data-theme="dark"] .fin-bars .bar i.over { background: var(--bad); }
+.fin-bars .bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--label); text-decoration: none; }
+.fin-bars .am { font: 400 13px/18px var(--font-sans); color: var(--label2); font-variant-numeric: tabular-nums; }
+
+/* Cánh hoa: chữ mực trên cánh Pine/xanh tro đậm không đạt tương phản. Nhãn đứng trên
+   một viên nền thẻ thay vì đổi màu chữ theo từng cánh (cánh chi ít thì nền lại nhạt). */
+.fin-bud .c-petal .pl:not(.over) { padding: 3px 7px; border-radius: 10px; background: color-mix(in srgb, var(--card) 86%, transparent); }
+
 .fin-bud .c-empty-box .c-btn { height: 44px; padding: 0 24px; }
-.fin-ledger .c-tbl .s { font: 400 13px/18px var(--font-sans); color: var(--label2); }
-.fin-ledger .c-tbl td { height: 56px; }
-.fin-ledger .c-tbl .p { font: 500 15px/20px var(--font-sans); }
 
 /* =====================================================================
  * P5 — THÓI QUEN (gộp Hôm nay + báo cáo). Nguồn: view `thoiquen` của

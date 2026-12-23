@@ -11,6 +11,7 @@ import TransactionModal from "./TransactionModal";
 import ScanInvoiceModal from "./ScanInvoiceModal";
 import PendingReviewButton from "./PendingReviewButton";
 import DayTransactionsCard from "./DayTransactionsCard";
+import LoadFailed from "./LoadFailed";
 import TodayAndWeek from "./TodayAndWeek";
 import IncompleteDataModal from "./IncompleteDataModal";
 import PeriodComparison from "./PeriodComparison";
@@ -137,6 +138,7 @@ export default function ExpenseTab() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<ExpenseData>(EMPTY);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -144,15 +146,20 @@ export default function ExpenseTab() {
       setIsLoading(true);
       try {
         const monthParam = selectedMonth || thisMonthLocalIso();
-        const res = await fetch(`/api/finance/expense?month=${monthParam}`, { signal: controller.signal });
+        const res = await fetch(`/api/finance/expense?month=${monthParam}&today=${todayLocalIso()}`, { signal: controller.signal });
         const result = await res.json().catch(() => null);
         if (res.ok && result?.success) {
           setData({ ...EMPTY, ...result.data });
+          setFailed(false);
         } else {
           setData(EMPTY);
+          setFailed(true);
         }
       } catch (err) {
-        if ((err as Error).name !== "AbortError") setData(EMPTY);
+        if ((err as Error).name !== "AbortError") {
+          setData(EMPTY);
+          setFailed(true);
+        }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -398,6 +405,8 @@ export default function ExpenseTab() {
       {/* Main Cards Row */}
       {isLoading ? (
         <p className="text-sm text-[var(--color-text-faint)]">{t("Loading...", "Đang tải...")}</p>
+      ) : failed ? (
+        <LoadFailed what={t("spending", "chi tiêu")} onRetry={() => setRefreshKey((k) => k + 1)} />
       ) : (
         <>
           {/* Bốn con số: một ô chính (theo khoảng đang chọn), ba ô bối cảnh. */}

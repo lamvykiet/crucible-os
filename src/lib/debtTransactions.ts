@@ -56,6 +56,30 @@ export interface DebtTxRow {
   source: string;
   notes: string;
   userId: string;
+  accountId?: string | null;
+  toAccountId?: string | null;
+}
+
+/** Ghi chú do máy sinh: "Kỳ 12/240 — …". */
+const AUTO_NOTE = /^Kỳ \d+\/\d+ — /;
+
+/**
+ * Sửa một kỳ đã trả là xoá rồi tạo lại giao dịch của nó. Những gì NGƯỜI DÙNG đã đặt
+ * trên giao dịch cũ (trả từ tài khoản nào, bằng cách nào, ghi chú tay) phải đi theo
+ * sang bản mới; ngày, số tiền và ghi chú máy sinh thì lấy của bản mới.
+ */
+export function keepUserFields(
+  row: DebtTxRow,
+  old: { accountId: string | null; toAccountId: string | null; paymentMethod: string; notes: string | null } | undefined
+): DebtTxRow {
+  if (!old) return row;
+  return {
+    ...row,
+    accountId: old.accountId,
+    toAccountId: old.toAccountId,
+    paymentMethod: old.paymentMethod || row.paymentMethod,
+    notes: old.notes && !AUTO_NOTE.test(old.notes) ? old.notes : row.notes,
+  };
 }
 
 /** Hai dòng giao dịch của một kỳ. Bỏ qua dòng có số tiền bằng 0. */

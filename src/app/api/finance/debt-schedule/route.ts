@@ -4,8 +4,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { refreshAllocations, syncProjectLedger } from "@/lib/projectLedger";
-import { recalcFrom, type ScheduleRow } from "@/lib/debtSchedule";
-import { buildDebtTransactions, debtTxIds } from "@/lib/debtTransactions";
+import { debtSummary, recalcFrom, type ScheduleRow } from "@/lib/debtSchedule";
+import { buildDebtTransactions, debtTxIds, keepUserFields } from "@/lib/debtTransactions";
 
 // Lịch trả nợ từng kỳ: đọc, và sửa một kỳ rồi tính lại các kỳ sau.
 // Quy tắc tính lại nằm trong @/lib/debtSchedule — tách ra để kiểm chứng được
@@ -155,6 +155,11 @@ export async function PATCH(req: Request) {
             WHERE d.id = v.id
           `;
         }
+        // Dòng tóm tắt cũng phải theo lãi suất mới, nếu không thẻ khoản nợ và "trả
+        // mỗi tháng" ở Tổng quan vẫn là số của lãi suất cũ.
+        if (rows.length > 0) {
+          await tx.debt.update({ where: { id: owned.id }, data: debtSummary(rows, rate) });
+        }
         return changed.length;
       }, { timeout: 120000 });
 
@@ -263,6 +268,10 @@ export async function PATCH(req: Request) {
       const keptAllocations = await tx.projectAllocation.findMany({
         where: { transactionId: { in: [ids.interest, ids.principal] }, userId: user.id },
       });
+      const oldTx = await tx.transaction.findMany({
+        where: { id: { in: [ids.interest, ids.principal] }, userId: user.id },
+        select: { id: true, accountId: true, toAccountId: true, paymentMethod: true, notes: true },
+      });
       await tx.transaction.deleteMany({
         where: { id: { in: [ids.interest, ids.principal] }, userId: user.id },
       });
@@ -280,7 +289,7 @@ export async function PATCH(req: Request) {
           interest: edited.interest,
           interestRate: edited.interestRate,
           interestDays: edited.interestDays,
-        });
+        }).map((row) => keepUserFields(row, oldTx.find((o) => o.id === row.id)));
         if (txRows.length > 0) await tx.transaction.createMany({ data: txRows });
         for (const row of txRows) {
           const kept = keptAllocations.filter((a) => a.transactionId === row.id);
@@ -307,17 +316,7 @@ export async function PATCH(req: Request) {
 
       // Dòng tóm tắt phải bám theo lịch, không nhập tay: dư nợ = số cuối của kỳ
       // đã chốt gần nhất, trả hàng tháng = kỳ chưa trả kế tiếp.
-      const paid = rows.filter((r) => r.status === "paid");
-      const next = rows.find((r) => r.status === "projected");
-      await tx.debt.update({
-        where: { id: debtId },
-        data: {
-          remaining: paid.length ? paid[paid.length - 1].closingBalance : rows[0].openingBalance,
-          monthlyPayment: next ? next.payment : 0,
-          interestRate: next ? next.interestRate : target.interestRate,
-          status: next ? "active" : "settled",
-        },
-      });
+      await tx.debt.update({ where: { id: debtId }, data: debtSummary(rows, target.interestRate) });
 
       return { recalculated: changed.length };
     }, { timeout: 20000 });

@@ -53,7 +53,7 @@ export default function TxLine({
         {note && <div className="s">{note}</div>}
         {footer}
       </div>
-      <div className={`r whitespace-nowrap ${sign === "+" ? "pos" : ""}`}>{sign}{formatVND(amount)}</div>
+      <div className={`r whitespace-nowrap ${sign === "+" ? "pos" : ""}`}>{sign}{formatVND(amount).replace(/\s*₫$/, "")}<small className="u"> ₫</small></div>
       {actions}
     </li>
   );

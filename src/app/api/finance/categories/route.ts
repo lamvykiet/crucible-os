@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { budgetKindOfCategory } from "@/lib/budgets";
-import { moveBudgets } from "@/lib/budgetsServer";
+import { moveGroup, moveSubGroup } from "@/lib/categoryMove";
 
 export const dynamic = "force-dynamic";
 
@@ -171,33 +171,10 @@ export async function PATCH(req: Request) {
       // Dời dữ liệu trước, đổi tên sau: nếu bước sau hỏng thì transaction cuốn
       // ngược lại toàn bộ, không để lại trạng thái nửa vời.
       if (renaming && !current.parentId) {
-        const from = current.name;
-        await tx.transaction.updateMany({
-          where: { userId: user.id, categoryGroup: from }, data: { categoryGroup: newName },
-        });
-        // Ngân sách: lọc theo `kind` (tên nhóm chi và nhóm thu có thể trùng nhau)
-        // và cộng dồn nếu tháng đó nhóm đích đã có dòng — bảng có ràng buộc duy nhất.
-        await moveBudgets(tx, user.id, current.kind, from, newName!);
-        await tx.vendor.updateMany({
-          where: { defaultCategoryGroup: from }, data: { defaultCategoryGroup: newName },
-        });
-        await tx.classificationRule.updateMany({
-          where: { categoryGroup: from }, data: { categoryGroup: newName },
-        });
-        // Bảng thứ NĂM, lâu nay bị sót: hoá đơn quét đang chờ duyệt cũng giữ
-        // tên nhóm, đổi tên mà bỏ qua thì bản nháp mở ra với ô nhóm trỏ tới
-        // một danh mục không còn tồn tại.
-        await tx.draftReceipt.updateMany({
-          where: { userId: user.id, categoryGroup: from }, data: { categoryGroup: newName },
-        });
+        await moveGroup(tx, { userId: user.id, kind: current.kind, from: current.name, into: newName! });
       } else if (renaming) {
-        // Danh mục con nằm ở cột subGroup của Transaction.
-        await tx.transaction.updateMany({
-          where: { userId: user.id, subGroup: current.name }, data: { subGroup: newName },
-        });
-        await tx.draftReceipt.updateMany({
-          where: { userId: user.id, subGroup: current.name }, data: { subGroup: newName },
-        });
+        const parent = await tx.category.findUniqueOrThrow({ where: { id: current.parentId! }, select: { name: true } });
+        await moveSubGroup(tx, { userId: user.id, kind: current.kind, group: parent.name, from: current.name, into: newName! });
       }
 
       await tx.category.update({ where: { id }, data });

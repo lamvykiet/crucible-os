@@ -147,7 +147,9 @@ export function buildPeriods(kind: PeriodKind, anchor: Date): PeriodSet {
       label: label(kind, start),
       from: start,
       // Kỳ ngắn hơn (tháng 2 chẳng hạn) thì không kéo dài quá kỳ đó.
-      to: cut < full ? cut : full,
+      // Kỳ này đã TRỌN thì kỳ đối chiếu cũng phải trọn: tháng 11 (30 ngày) đặt cạnh
+      // 30 ngày đầu của tháng 10 là bỏ mất ngày 31.
+      to: isComplete || cut >= full ? full : cut,
       fullTo: full,
     };
   };

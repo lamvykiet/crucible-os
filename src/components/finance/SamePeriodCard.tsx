@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { compactMoney, formatVND } from "@/lib/formatMoney";
 import { dm } from "@/lib/dayNav";
 import { todayLocalIso } from "@/lib/localDate";
 import { VIZ, pctChange } from "@/lib/viz";
+import { useSamePeriod, type PeriodSide } from "@/lib/useSamePeriod";
 import ChartCard, { Delta, SeriesKey } from "@/components/charts/ChartCard";
 import { RankList, type RankRow } from "@/components/charts/RankBar";
 
@@ -19,17 +19,9 @@ import { RankList, type RankRow } from "@/components/charts/RankBar";
 // thanh = kỳ này, vạch dọc = cùng kỳ tháng trước (bullet). Nhóm thay đổi nhiều nhất
 // mang màu nhấn, còn lại xám.
 
-interface Side {
-  from: string;
-  to: string;
-  total: number;
-  count: number;
-  groups: { name: string; amount: number }[];
-}
-
 const MAX_ROWS = 6;
 
-const span = (s: Side) =>
+export const span = (s: PeriodSide) =>
   s.from === s.to
     ? dm(s.from)
     : s.from.slice(5, 7) === s.to.slice(5, 7)
@@ -53,34 +45,9 @@ export default function SamePeriodCard({
   const { t, language } = useLanguage();
   const vi = language === "vi";
   const { label } = useCategories("Expense");
-  const [data, setData] = useState<{ q: string; cur: Side; prev: Side } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const q = `${from}|${to}`;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let ignore = false;
-    (async () => {
-      try {
-        const res = await fetch(`/api/finance/same-period?from=${from}&to=${to}`, { signal: controller.signal });
-        const json = await res.json();
-        if (ignore) return;
-        if (json.success) {
-          setData({ q: `${from}|${to}`, ...json.data });
-          setFailed(false);
-        } else setFailed(true);
-      } catch (e) {
-        if (!ignore && (e as Error).name !== "AbortError") setFailed(true);
-      }
-    })();
-    return () => {
-      ignore = true;
-      controller.abort();
-    };
-  }, [from, to, refreshKey]);
+  const { ready, failed } = useSamePeriod(from, to, refreshKey);
 
   const money = (n: number) => compactMoney(n, vi);
-  const ready = data && data.q === q ? data : null;
   // Chỉ gọi là "Hôm nay / Tuần này" khi đúng là vậy: thẻ này đi theo nút ‹ ›.
   const today = todayLocalIso();
   const subject =
@@ -194,5 +161,25 @@ export default function SamePeriodCard({
         </div>
       )}
     </ChartCard>
+  );
+}
+
+/** Cùng phép so, rút còn MỘT dòng — cho thẻ Ngày và Tuần ở chế độ Gọn. */
+export function SamePeriodLine({ from, to, refreshKey = 0 }: { from: string; to: string; refreshKey?: number }) {
+  const { t, language } = useLanguage();
+  const { ready, failed } = useSamePeriod(from, to, refreshKey);
+  const money = (n: number) => compactMoney(n, language === "vi");
+  const cls = "text-xs tabular-nums text-[var(--color-text-muted)]";
+  if (failed) return <p className={cls}>{t("Could not load last month to compare", "Chưa đọc được tháng trước để so")}</p>;
+  if (!ready) return <p className={cls}>{t("Comparing with last month…", "Đang so với tháng trước…")}</p>;
+  const { cur, prev } = ready;
+  const p = span(prev);
+  if (prev.total <= 0)
+    return <p className={cls}>{t(`Same period last month (${p}): nothing spent`, `Cùng kỳ tháng trước (${p}) không chi khoản nào`)}</p>;
+  return (
+    <p className={cls}>
+      <Delta pct={pctChange(cur.total, prev.total)} upIsGood={false} />{" "}
+      {t(`vs ${money(prev.total)} in the same period last month (${p})`, `so với ${money(prev.total)} cùng kỳ tháng trước (${p})`)}
+    </p>
   );
 }

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { clientToday } from "@/lib/clientToday";
 
 // Cấp số liệu thật cho tab Income. Trước đây toàn bộ tab này chạy trên 4 mảng
 // hardcode (monthlyIncomeData, yearlyData, annualComparison, companyComparison),
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const now = new Date();
+    const now = clientToday(searchParams.get("today"));
 
     const monthParam = searchParams.get("month");
     const month =

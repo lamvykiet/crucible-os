@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { moveBudgets } from "@/lib/budgetsServer";
+import { moveGroup, moveSubGroup } from "@/lib/categoryMove";
 
 // Gộp hai danh mục làm một.
 //
@@ -71,36 +71,9 @@ export async function POST(req: Request) {
       let drafts = 0;
 
       if (isGroup) {
-        transactions = (
-          await tx.transaction.updateMany({
-            where: { userId: user.id, categoryGroup: from.name },
-            data: { categoryGroup: into.name },
-          })
-        ).count;
-        // Ngân sách: dời theo `kind` và cộng dồn nếu hai nhóm cùng đặt cho một
-        // tháng — bảng Budget có ràng buộc duy nhất, `updateMany` sẽ nổ ở đó.
-        budgets = await moveBudgets(tx, user.id, from.kind, from.name, into.name);
-        vendors = (
-          await tx.vendor.updateMany({
-            where: { defaultCategoryGroup: from.name },
-            data: { defaultCategoryGroup: into.name },
-          })
-        ).count;
-        rules = (
-          await tx.classificationRule.updateMany({
-            where: { categoryGroup: from.name },
-            data: { categoryGroup: into.name },
-          })
-        ).count;
-        // Bảng THỨ NĂM, không có trong danh sách bốn bảng của AGENTS.md: hoá
-        // đơn quét đang chờ duyệt cũng giữ tên nhóm. Bỏ qua thì bản nháp mở ra
-        // với ô nhóm trỏ tới một danh mục không còn tồn tại.
-        drafts = (
-          await tx.draftReceipt.updateMany({
-            where: { userId: user.id, categoryGroup: from.name },
-            data: { categoryGroup: into.name },
-          })
-        ).count;
+        ({ transactions, budgets, vendors, rules, drafts } = await moveGroup(tx, {
+          userId: user.id, kind: from.kind, from: from.name, into: into.name,
+        }));
 
         // Danh mục con của nhóm bị gộp chuyển sang nhóm đích. Trùng tên với một
         // danh mục con sẵn có thì bỏ bản thừa đi — giao dịch khớp `subGroup`
@@ -117,18 +90,10 @@ export async function POST(req: Request) {
           }
         }
       } else {
-        transactions = (
-          await tx.transaction.updateMany({
-            where: { userId: user.id, subGroup: from.name },
-            data: { subGroup: into.name },
-          })
-        ).count;
-        drafts = (
-          await tx.draftReceipt.updateMany({
-            where: { userId: user.id, subGroup: from.name },
-            data: { subGroup: into.name },
-          })
-        ).count;
+        const parent = await tx.category.findUniqueOrThrow({ where: { id: from.parentId! }, select: { name: true } });
+        ({ transactions, drafts, rules } = await moveSubGroup(tx, {
+          userId: user.id, kind: from.kind, group: parent.name, from: from.name, into: into.name,
+        }));
       }
 
       await tx.category.delete({ where: { id: from.id } });

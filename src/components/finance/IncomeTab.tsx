@@ -10,7 +10,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
 import TransactionModal from "./TransactionModal";
 import PendingReviewButton from "./PendingReviewButton";
-import { thisMonthLocalIso } from "@/lib/localDate";
+import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import PeriodComparison from "./PeriodComparison";
 import StackedMonthTooltip from "./StackedMonthTooltip";
 import { compactMoney, formatVND } from "@/lib/formatMoney";
@@ -159,7 +159,7 @@ export default function IncomeTab() {
       setApiMessage(null);
       try {
         const monthParam = selectedMonth || thisMonthLocalIso();
-        const res = await fetch(`/api/finance/income?month=${monthParam}`, {
+        const res = await fetch(`/api/finance/income?month=${monthParam}&today=${todayLocalIso()}`, {
           signal: controller.signal,
         });
         const result = await res.json().catch(() => null);

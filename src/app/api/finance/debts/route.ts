@@ -6,8 +6,10 @@ import { requireUser } from "@/lib/auth";
 interface DueEntry {
   id: string;
   name: string;
-  dueDay: number;
+  type: string;
+  day: number;
   amount: number;
+  paid: boolean;
 }
 
 interface DebtEntry {
@@ -37,10 +39,22 @@ export async function GET(req: Request) {
 
     const userId = user.id;
 
+    // Kỳ đến hạn lấy từ LỊCH TRẢ NỢ của tháng đang xem. `Debt.dueDate` là một ngày cố
+    // định trong đời khoản vay, dùng nó thì gần như tháng nào cũng ra "không có kỳ".
+    const monthRows = await prisma.debtSchedule.findMany({
+      where: {
+        debt: { userId },
+        dueDate: { gte: new Date(Date.UTC(year, monthNum - 1, 1)), lt: new Date(Date.UTC(year, monthNum, 1)) },
+      },
+      orderBy: { dueDate: "asc" },
+      select: { debtId: true, dueDate: true, payment: true, status: true, debt: { select: { name: true, type: true } } },
+    });
+
     const debts = await prisma.debt.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       include: {
+        _count: { select: { schedule: true } },
         // Chỉ lấy kỳ chưa trả để đếm — không kéo cả 240 dòng về cho một thẻ tóm tắt.
         schedule: {
           where: { status: "projected" },
@@ -55,7 +69,14 @@ export async function GET(req: Request) {
     let principalPaid = 0;
     let active = 0;
     let settled = 0;
-    const dueThisMonth: DueEntry[] = [];
+    const dueThisMonth: DueEntry[] = monthRows.map((r) => ({
+      id: r.debtId,
+      name: r.debt.name,
+      type: r.debt.type,
+      day: r.dueDate.getUTCDate(),
+      amount: r.payment,
+      paid: r.status === "paid",
+    }));
     const debtsList: DebtEntry[] = [];
 
     debts.forEach(d => {
@@ -66,15 +87,17 @@ export async function GET(req: Request) {
       if (d.status === 'active') active++;
       else settled++;
 
-      // Check if due this month
-      if (d.dueDate) {
+      // Khoản KHÔNG có lịch thì mới dùng ngày đến hạn ghi trên khoản nợ.
+      if (d.dueDate && d.status === "active" && d._count.schedule === 0) {
         const dueDate = new Date(d.dueDate);
         if (dueDate.getUTCFullYear() === year && dueDate.getUTCMonth() === monthNum - 1) {
           dueThisMonth.push({
             id: d.id,
             name: d.name,
-            dueDay: dueDate.getUTCDate(),
-            amount: d.monthlyPayment
+            type: d.type,
+            day: dueDate.getUTCDate(),
+            amount: d.monthlyPayment,
+            paid: false,
           });
         }
       }
@@ -109,7 +132,7 @@ export async function GET(req: Request) {
     });
 
     // Sort due dates
-    dueThisMonth.sort((a, b) => a.dueDay - b.dueDay);
+    dueThisMonth.sort((a, b) => a.day - b.day);
 
     return NextResponse.json({
       success: true,

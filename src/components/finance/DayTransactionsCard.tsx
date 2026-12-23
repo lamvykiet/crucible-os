@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
@@ -58,6 +58,8 @@ interface Props {
   title?: string;
   /** Có thì đầu thẻ thành ‹ ngày ›; nhận −1 / +1. */
   onStep?: (days: number) => void;
+  /** Dòng so với cùng kỳ, ngay dưới câu kết luận (chế độ Gọn). */
+  compare?: ReactNode;
 }
 
 export default function DayTransactionsCard({
@@ -66,6 +68,7 @@ export default function DayTransactionsCard({
   onAddTransaction,
   title,
   onStep,
+  compare,
 }: Props) {
   const { t, language } = useLanguage();
   const { label } = useCategories();
@@ -182,6 +185,7 @@ export default function DayTransactionsCard({
             <div className="flex flex-none -mr-2">{tools}</div>
           </div>
         )}
+        {compare && !errorCode && <div className="mt-1">{compare}</div>}
         {data && !isLoading && (data.income > 0 || data.principal > 0) && (
           <p className="mt-1 text-xs tabular-nums text-[var(--color-text-muted)]">
             {[

@@ -114,14 +114,18 @@ export function accountBalances(accounts: AccountRow[], transactions: TxRow[]) {
     if (!prev || date > prev) lastDate.set(id, date);
   };
 
+  // Số dư đầu kỳ là số "tại ngày chốt", đã gồm mọi thứ xảy ra trước đó. Cộng thêm
+  // giao dịch cũ hơn ngày chốt là đếm hai lần.
+  const counts = (acc: AccountRow, date: Date) => !acc.openingDate || date >= acc.openingDate;
+
   for (const tx of transactions) {
     if (tx.accountId) {
       const acc = byId.get(tx.accountId);
-      if (acc) touch(acc.id, deltaFor(tx, "from", acc.kind), tx.date);
+      if (acc && counts(acc, tx.date)) touch(acc.id, deltaFor(tx, "from", acc.kind), tx.date);
     }
     if (tx.toAccountId) {
       const acc = byId.get(tx.toAccountId);
-      if (acc) touch(acc.id, deltaFor(tx, "to", acc.kind), tx.date);
+      if (acc && counts(acc, tx.date)) touch(acc.id, deltaFor(tx, "to", acc.kind), tx.date);
     }
   }
 

@@ -14,6 +14,8 @@ import { en } from "@/lib/plural";
 import PageIntro from "@/components/PageIntro";
 import { PageActions } from "@/components/Scene";
 import { VIZ } from "@/lib/viz";
+import LoadFailed from "./LoadFailed";
+import { dmy } from "@/lib/dayNav";
 import SectionHeader from "@/components/charts/SectionHeader";
 
 interface DebtInfo {
@@ -28,6 +30,7 @@ interface DebtInfo {
   remainingMonths: number;
   paidPercentage: number;
   type: string;
+  nextPeriod: { dueDate: string; payment: number } | null;
 }
 
 interface DueItem {
@@ -35,6 +38,7 @@ interface DueItem {
   type: string;
   day: number;
   amount: number;
+  paid: boolean;
 }
 
 interface DebtsData {
@@ -68,6 +72,7 @@ export default function DebtsTab() {
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<DebtsData>(EMPTY);
   
+  const [failed, setFailed] = useState(false);
   const [isDebtModalOpen, setIsDebtModalOpen] = useState(false);
 
   useEffect(() => {
@@ -80,11 +85,16 @@ export default function DebtsTab() {
         const result = await res.json().catch(() => null);
         if (res.ok && result?.success) {
           setData({ ...EMPTY, ...result.data });
+          setFailed(false);
         } else {
           setData(EMPTY);
+          setFailed(true);
         }
       } catch (err) {
-        if ((err as Error).name !== "AbortError") setData(EMPTY);
+        if ((err as Error).name !== "AbortError") {
+          setData(EMPTY);
+          setFailed(true);
+        }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -105,8 +115,8 @@ export default function DebtsTab() {
   const kicker = vi ? `Tháng ${monthNo}/${selectedMonth.slice(0, 4)}` : `${selectedMonth.slice(5, 7)}/${selectedMonth.slice(0, 4)}`;
   const isThisMonth = selectedMonth === thisMonthLocalIso();
   const todayDay = new Date().getDate();
-  const nextDue = [...dueThisMonth].sort((a, b) => a.day - b.day).find((d) => !isThisMonth || d.day >= todayDay);
-  const lede = isLoading
+  const nextDue = [...dueThisMonth].sort((a, b) => a.day - b.day).find((d) => !d.paid && (!isThisMonth || d.day >= todayDay));
+  const lede = isLoading || failed
     ? ""
     : !hasData
       ? t("No loans recorded yet — add one to see the payoff date and the interest still to pay.", "Chưa ghi khoản nợ nào — thêm một khoản vay để thấy ngày hết nợ và tiền lãi còn phải trả.")
@@ -139,7 +149,9 @@ export default function DebtsTab() {
       />
 
       {/* Main Cards Row */}
-      {!hasData && !isLoading ? (
+      {failed && !isLoading ? (
+        <LoadFailed what={t("debts", "khoản nợ")} onRetry={() => setRefreshKey((k) => k + 1)} />
+      ) : !hasData && !isLoading ? (
         <div className="c-glass c-gcard flex flex-col items-center gap-2 text-center">
           <div className="mb-2 w-12 h-12 rounded-xl bg-[var(--color-surface-2)] text-[var(--color-text-faint)] flex items-center justify-center" aria-hidden>
             <CalendarX size={22} />
@@ -183,7 +195,9 @@ export default function DebtsTab() {
                         <span className="block text-sm font-semibold text-[var(--color-text)] truncate">
                           {due.name}
                         </span>
-                        <span className="block text-xs text-[var(--color-text-faint)]">{due.type}</span>
+                        <span className="block text-xs text-[var(--color-text-faint)]">
+                          {due.paid ? t("Paid", "Đã trả") : t("Not paid yet", "Chưa trả")} · {due.type}
+                        </span>
                       </span>
                     </div>
                     {/* Số tiền đến hạn là số MỨC — màu mực, không tô cảnh báo. */}
@@ -245,7 +259,7 @@ export default function DebtsTab() {
                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[var(--color-text-muted)] border-b border-[var(--color-border)] pb-4">
                       <div>{t("Monthly Payment:", "Trả hàng tháng:")} <strong className="tabular-nums whitespace-nowrap text-[var(--color-text)]">{formatVND(debt.monthlyPayment)}</strong></div>
                       <div>{t("Interest Rate:", "Lãi suất:")} <strong className="tabular-nums text-[var(--color-text)]">{debt.interestRate}%/{t("yr", "năm")}</strong></div>
-                      <div>{t("Due Date:", "Đến hạn:")} <strong className="text-[var(--color-text)]">{t("day", "ngày")} {debt.dueDate}</strong></div>
+                      <div>{t("Next payment:", "Kỳ tới:")} <strong className="tabular-nums text-[var(--color-text)]">{debt.nextPeriod ? dmy(debt.nextPeriod.dueDate) : debt.dueDate !== "N/A" ? dmy(debt.dueDate) : t("not set", "chưa đặt")}</strong></div>
                       <div>{t("Remaining:", "Còn")} <strong className="tabular-nums text-[var(--color-text)]">~{debt.remainingMonths} {t("months", "tháng")}</strong></div>
                     </div>
 

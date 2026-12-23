@@ -28,7 +28,7 @@ export default function SectionHeader({
   return (
     <div className={`flex flex-wrap items-end justify-between gap-x-4 gap-y-3 ${className}`}>
       <div className="min-w-0 flex-1 basis-48">
-        <h3 className="c-h3 text-[var(--color-text)]">
+        <h3 className="c-h3 flex items-center gap-2 text-[var(--color-text)]">
           {icon && (
             <span className="flex-none text-[var(--color-text-muted)]" aria-hidden>
               {icon}

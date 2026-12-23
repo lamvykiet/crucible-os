@@ -6,7 +6,7 @@ import { BookOpen, Check, ChevronRight, Layers } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { useQuickActions } from "@/components/QuickActions";
-import { thisMonthLocalIso } from "@/lib/localDate";
+import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import { formatVND } from "@/lib/formatMoney";
 import { groupIcon, rankGroups, OTHER_KEY } from "@/lib/groupViz";
 import { dec, dm, wordMoney } from "@/lib/vizMoney";
@@ -103,7 +103,7 @@ export default function Home() {
 
     // Mỗi nguồn hỏng độc lập: một API lỗi thì ô của nó nói "chưa đọc được", các ô khác vẫn hiện.
     Promise.all([
-      get(`/api/finance/dashboard?month=${month}`),
+      get(`/api/finance/dashboard?month=${month}&today=${todayLocalIso()}`),
       get("/api/habits"),
       get("/api/learning/overview"),
       get(`/api/finance/history?month=${month}`),

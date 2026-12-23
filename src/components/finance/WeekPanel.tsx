@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
@@ -11,9 +11,9 @@ import { useCategories } from "@/lib/useCategories";
 import { formatVND, compactMoney } from "@/lib/formatMoney";
 import { todayLocalIso } from "@/lib/localDate";
 import { VIZ, GRID, BAR, TOOLTIP, xAxis, yAxis, pctChange, refLabel, barLabelAt } from "@/lib/viz";
-import ChartCard, { Delta } from "@/components/charts/ChartCard";
+import ChartCard, { Delta, SeriesKey } from "@/components/charts/ChartCard";
 import MetricCard from "@/components/charts/MetricCard";
-import SamePeriodCard from "./SamePeriodCard";
+import SamePeriodCard, { SamePeriodLine } from "./SamePeriodCard";
 
 // Hôm nay, hôm qua, cả tuần.
 //
@@ -97,6 +97,9 @@ function LastWeekTick(props: BarShapeProps) {
 /** Dáng chung của trạng thái rỗng trong thẻ. */
 const EMPTY = "py-6 text-center text-sm text-[var(--color-text-muted)]";
 
+const BRIEF_CARD =
+  "bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] min-w-0 px-[var(--card-pad)] pt-4 pb-5 flex flex-col gap-3";
+
 interface PanelProps {
   refreshKey: number;
   /** Bỏ hai danh sách hôm nay/hôm qua. Tab Chi tiêu đã có mục "Chi tiết theo
@@ -104,9 +107,14 @@ interface PanelProps {
   compact?: boolean;
   /** Một ngày bất kỳ trong tuần muốn xem. Bỏ trống là tuần đang chạy. */
   week?: string;
+  /** Chế độ Gọn của Tổng quan: MỘT thẻ (câu kết luận, dòng so cùng kỳ tháng
+   *  trước, bảy cột ngày) cao bằng thẻ Ngày bên cạnh. */
+  brief?: boolean;
+  /** Chỉ dùng với `brief`: thanh ‹ tuần › ngay trong thẻ. */
+  nav?: ReactNode;
 }
 
-export default function WeekPanel({ refreshKey, compact = false, week: weekOf }: PanelProps) {
+export default function WeekPanel({ refreshKey, compact = false, week: weekOf, brief = false, nav }: PanelProps) {
   const { t, language } = useLanguage();
   const expenseCats = useCategories("Expense");
   const [data, setData] = useState<WeekData | null>(null);
@@ -138,20 +146,27 @@ export default function WeekPanel({ refreshKey, compact = false, week: weekOf }:
     };
   }, [refreshKey, weekOf]);
 
+  // Ở chế độ Gọn, thanh ‹ › nằm trong thẻ: lúc tải hay lỗi vẫn phải giữ nó.
+  const frame = (body: ReactNode) =>
+    brief ? (
+      <section className={BRIEF_CARD}>
+        {nav}
+        {body}
+      </section>
+    ) : (
+      body
+    );
+
   if (failed) {
-    return (
-      <p className={`${EMPTY} text-[var(--color-error)]!`}>
+    return frame(
+      <p role="alert" className={`${EMPTY} text-[var(--color-error)]!`}>
         {t("Could not load the week.", "Không tải được dữ liệu tuần.")}
       </p>
     );
   }
-  if (!data) {
-    return <p className={EMPTY}>{t("Loading...", "Đang tải...")}</p>;
-  }
-
   // Đang tải tuần khác thì đừng để số của tuần cũ đứng dưới tiêu đề tuần mới.
-  if (weekOf && (weekOf < data.week.from || weekOf > data.week.to)) {
-    return <p className={EMPTY}>{t("Loading...", "Đang tải...")}</p>;
+  if (!data || (weekOf && (weekOf < data.week.from || weekOf > data.week.to))) {
+    return frame(<p className={EMPTY}>{t("Loading...", "Đang tải...")}</p>);
   }
 
   const { today, yesterday, week, days, weeks, weekdayAverage, blankDays } = data;
@@ -300,6 +315,80 @@ export default function WeekPanel({ refreshKey, compact = false, week: weekOf }:
         },
       ];
 
+  const sevenDayChart = (
+    <div className="h-56 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={dayChart} margin={{ top: 18, right: 4, left: 0, bottom: 0 }}>
+          <CartesianGrid {...GRID} />
+          <XAxis dataKey="name" {...xAxis} />
+          <XAxis xAxisId="prev" dataKey="name" hide />
+          <YAxis {...yAxis(money)} />
+          <Tooltip
+            {...TOOLTIP}
+            formatter={(v, n) => [formatVND(Number(v) || 0), n]}
+            labelFormatter={(l, p) => {
+              const row = p?.[0]?.payload as DayPoint | undefined;
+              return row ? `${l} · ${shortDate(row.date)}` : String(l);
+            }}
+          />
+          {/* Hôm nay mang màu nhấn: trong bảy cột giống hệt nhau thì không
+              có gì chỉ ra đang đứng ở đâu. Ngày chưa tới không có cột,
+              chỉ còn vạch tuần trước — thấy trước phía trước còn gì. */}
+          <Bar
+            dataKey="expense"
+            name={wName}
+            {...BAR}
+            fill={VIZ.muted}
+            label={todayIdx >= 0 ? barLabelAt(dayChart, "expense", todayIdx, money) : undefined}
+          >
+            {dayChart.map((d) => (
+              <Cell key={d.date} fill={d.isToday ? VIZ.accent : VIZ.muted} />
+            ))}
+          </Bar>
+          <Bar
+            xAxisId="prev"
+            dataKey="lastWeek"
+            name={t("Last week", "Tuần trước")}
+            maxBarSize={BAR.maxBarSize}
+            fill={VIZ.ink}
+            shape={LastWeekTick}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+  const blankNote = blankDays.length > 0 && (
+    <p className="text-xs flex items-start gap-2 text-[var(--color-text-muted)]">
+      <AlertCircle size={14} className="shrink-0 mt-0.5 text-[var(--color-warning)]" />
+      <span>
+        {t(
+          `${blankDays.length} day(s) that week with nothing recorded: `,
+          `${blankDays.length} ngày trong tuần chưa có khoản nào: `
+        )}
+        <b className="text-[var(--color-text)]">{blankDays.map(shortDate).join(", ")}</b>
+      </span>
+    </p>
+  );
+  const weekKeys = [
+    { label: wName, color: VIZ.muted, shape: "bar" as const },
+    ...(todayIdx >= 0 ? [{ label: t("Today", "Hôm nay"), color: VIZ.accent, shape: "bar" as const }] : []),
+    { label: t("Last week", "Tuần trước"), color: VIZ.ink, shape: "tick" as const },
+  ];
+  const weekTo = running && today.date ? today.date : week.to;
+
+  if (brief) {
+    return frame(
+      <>
+        <div>
+          <p className="c-serif">{sevenDayHeadline}</p>
+          <div className="mt-1"><SamePeriodLine from={week.from} to={weekTo} refreshKey={refreshKey} /></div>
+        </div>
+        {sevenDayChart}
+        <SeriesKey items={weekKeys} />
+        {blankNote}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -349,69 +438,15 @@ export default function WeekPanel({ refreshKey, compact = false, week: weekOf }:
             "Cash out per day, against the same weekday one week earlier",
             "Tiền ra mỗi ngày, so với đúng thứ đó một tuần trước"
           )}
-          keys={[
-            { label: wName, color: VIZ.muted, shape: "bar" },
-            ...(todayIdx >= 0 ? [{ label: t("Today", "Hôm nay"), color: VIZ.accent, shape: "bar" as const }] : []),
-            { label: t("Last week", "Tuần trước"), color: VIZ.ink, shape: "tick" },
-          ]}
+          keys={weekKeys}
         >
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dayChart} margin={{ top: 18, right: 4, left: 0, bottom: 0 }}>
-                <CartesianGrid {...GRID} />
-                <XAxis dataKey="name" {...xAxis} />
-                <XAxis xAxisId="prev" dataKey="name" hide />
-                <YAxis {...yAxis(money)} />
-                <Tooltip
-                  {...TOOLTIP}
-                  formatter={(v, n) => [formatVND(Number(v) || 0), n]}
-                  labelFormatter={(l, p) => {
-                    const row = p?.[0]?.payload as DayPoint | undefined;
-                    return row ? `${l} · ${shortDate(row.date)}` : String(l);
-                  }}
-                />
-                {/* Hôm nay mang màu nhấn: trong bảy cột giống hệt nhau thì không
-                    có gì chỉ ra đang đứng ở đâu. Ngày chưa tới không có cột,
-                    chỉ còn vạch tuần trước — thấy trước phía trước còn gì. */}
-                <Bar
-                  dataKey="expense"
-                  name={wName}
-                  {...BAR}
-                  fill={VIZ.muted}
-                  label={todayIdx >= 0 ? barLabelAt(dayChart, "expense", todayIdx, money) : undefined}
-                >
-                  {dayChart.map((d) => (
-                    <Cell key={d.date} fill={d.isToday ? VIZ.accent : VIZ.muted} />
-                  ))}
-                </Bar>
-                <Bar
-                  xAxisId="prev"
-                  dataKey="lastWeek"
-                  name={t("Last week", "Tuần trước")}
-                  maxBarSize={BAR.maxBarSize}
-                  fill={VIZ.ink}
-                  shape={LastWeekTick}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          {blankDays.length > 0 && (
-            <p className="text-xs flex items-start gap-2 text-[var(--color-text-muted)]">
-              <AlertCircle size={14} className="shrink-0 mt-0.5 text-[var(--color-warning)]" />
-              <span>
-                {t(
-                  `${blankDays.length} day(s) that week with nothing recorded: `,
-                  `${blankDays.length} ngày trong tuần chưa có khoản nào: `
-                )}
-                <b className="text-[var(--color-text)]">{blankDays.map(shortDate).join(", ")}</b>
-              </span>
-            </p>
-          )}
+          {sevenDayChart}
+          {blankNote}
         </ChartCard>
 
         {/* --- Tuần này tiêu vào nhóm nào, so với CÙNG KỲ THÁNG TRƯỚC (chủ dự án 07/12):
             thứ Hai → hôm nay đặt cạnh đúng những ngày đó lùi một tháng. --- */}
-        {today.date && <SamePeriodCard kind="week" from={week.from} to={running ? today.date : week.to} refreshKey={refreshKey} />}
+        {today.date && <SamePeriodCard kind="week" from={week.from} to={weekTo} refreshKey={refreshKey} />}
       </div>
 
       {/* --- Hai danh sách: hôm nay và hôm qua --- */}

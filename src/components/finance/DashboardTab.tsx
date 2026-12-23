@@ -16,6 +16,7 @@ import TransactionModal from "./TransactionModal";
 import ScanInvoiceModal from "./ScanInvoiceModal";
 import ReviewQueueModal from "./ReviewQueueModal";
 import FinanceOverview from "./FinanceOverview";
+import { setDensity, useDensity } from "@/lib/useDensity";
 import PageIntro from "@/components/PageIntro";
 import TodayAndWeek from "./TodayAndWeek";
 import IncompleteDataModal from "./IncompleteDataModal";
@@ -150,6 +151,7 @@ interface DashboardTabProps {
 
 export default function DashboardTab({ onNavigate }: DashboardTabProps) {
   const { t, language } = useLanguage();
+  const density = useDensity();
   const [selectedMonth, setSelectedMonth] = useState(() => thisMonthLocalIso());
 
   const [isLoading, setIsLoading] = useState(true);
@@ -184,7 +186,7 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
       setApiMessage(null);
       try {
         const monthParam = selectedMonth || thisMonthLocalIso();
-        const res = await fetch(`/api/finance/dashboard?month=${monthParam}`, {
+        const res = await fetch(`/api/finance/dashboard?month=${monthParam}&today=${todayLocalIso()}`, {
           signal: controller.signal,
         });
         const result = await res.json().catch(() => null);
@@ -686,10 +688,21 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
         monthPicker={monthPicker}
         onNavigate={onNavigate}
         onReview={() => setIsReviewOpen(true)}
+        density={density}
+        onDensity={setDensity}
+        brief={{
+          debtRatio: debtServiceRatio,
+          drafts: gaps.pendingDrafts,
+          blankDays,
+          missingSubGroup: gaps.missingSubGroup,
+          onIncomplete: () => setIsIncompleteOpen(true),
+          onAdd: (date) => openAdd("Expense", date),
+        }}
         today={
           /* Hai khối ĐẦU TIÊN (chủ dự án 06–07/12): ngày (danh sách + so cùng ngày tháng
              trước) rồi tuần (so cùng kỳ tháng trước), trước khối đặc Chi tiêu tháng. */
           <TodayAndWeek
+            brief={density === "brief"}
             date={focusDate}
             isCurrent={isCurrentMonth}
             refreshKey={refreshKey}
@@ -704,6 +717,8 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
         }
       />
 
+      {/* Từ đây xuống chỉ có ở chế độ Đầy đủ. */}
+      {density === "full" && (<>
       {/* Tháng này. Mỗi mục lớn của trang đều có lối đi tiếp sang tab con:
           trang này để NẮM, tab con để ĐÀO. */}
       <section className={SECTION}>
@@ -828,10 +843,10 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
             <MetricCard
               className="@container"
               icon={<Scale size={18} />}
-              label={t("Net worth", "Giá trị ròng")}
+              label={t("Assets minus debt", "Tài sản trừ nợ")}
               tone={badIf(netWorth < 0)}
               value={<Fit>{formatVND(netWorth)}</Fit>}
-              note={t("assets − debt", "tài sản − dư nợ")}
+              note={t("excludes cash in accounts", "chưa gồm tiền ở tài khoản")}
             />
             <MetricCard
               className="@container"
@@ -1336,6 +1351,7 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
           </ul>
         </ChartCard>
       </div>
+      </>)}
     </div>
   );
 }

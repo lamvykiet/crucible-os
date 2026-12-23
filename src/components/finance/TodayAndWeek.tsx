@@ -7,7 +7,8 @@ import { todayLocalIso } from "@/lib/localDate";
 import { addDays, dm, dmy, mondayOf, stepDay } from "@/lib/dayNav";
 import SectionHeader from "@/components/charts/SectionHeader";
 import DayTransactionsCard from "./DayTransactionsCard";
-import SamePeriodCard from "./SamePeriodCard";
+import SamePeriodCard, { SamePeriodLine } from "./SamePeriodCard";
+import StepNav from "./StepNav";
 import WeekPanel from "./WeekPanel";
 
 /**
@@ -29,6 +30,7 @@ export default function TodayAndWeek({
   onAdd,
   weekActions,
   empty,
+  brief = false,
 }: {
   date: string | null;
   isCurrent: boolean;
@@ -38,6 +40,8 @@ export default function TodayAndWeek({
   weekActions?: ReactNode;
   /** Hiện thay hàng ngày khi tháng không có giao dịch nào. */
   empty?: ReactNode;
+  /** Chế độ Gọn: hai thẻ Ngày · Tuần cạnh nhau, mỗi thẻ một dòng so cùng kỳ tháng trước. */
+  brief?: boolean;
 }) {
   const { t } = useLanguage();
   const today = todayLocalIso();
@@ -60,6 +64,42 @@ export default function TodayAndWeek({
   const thisMonday = mondayOf(today);
   const stepWeek = (n: number) => setWeek(addDays(monday, n * 7));
 
+  const isThisWeek = monday === thisMonday;
+  const weekRange = `${dm(monday)} – ${dmy(addDays(monday, 6))}`;
+
+  if (brief) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-[var(--grid-gap)] items-start">
+        {shownDay ? (
+          <DayTransactionsCard
+            date={shownDay}
+            refreshKey={refreshKey}
+            onStep={(n) => setDay(stepDay(shownDay, n, today))}
+            onAddTransaction={() => onAdd(shownDay)}
+            compare={<SamePeriodLine from={shownDay} to={shownDay} refreshKey={refreshKey} />}
+          />
+        ) : (
+          empty ?? null
+        )}
+        <WeekPanel
+          brief
+          refreshKey={refreshKey}
+          week={isThisWeek ? undefined : monday}
+          nav={
+            <StepNav
+              title={isThisWeek ? t("This week", "Tuần này") : t("Week", "Tuần")}
+              subtitle={weekRange}
+              onPrev={() => stepWeek(-1)}
+              onNext={isThisWeek ? undefined : () => stepWeek(1)}
+              prevLabel={t("Previous week", "Tuần trước")}
+              nextLabel={t("Next week", "Tuần sau")}
+            />
+          }
+        />
+      </div>
+    );
+  }
+
   return (
     <>
       {shownDay ? (
@@ -79,21 +119,21 @@ export default function TodayAndWeek({
       <section className="flex flex-col gap-[var(--block-gap)]">
         <SectionHeader
           icon={<CalendarDays size={20} />}
-          title={monday === thisMonday ? t("This week", "Tuần này") : t("Week", "Tuần")}
-          subtitle={`${dm(monday)} – ${dmy(addDays(monday, 6))}`}
+          title={isThisWeek ? t("This week", "Tuần này") : t("Week", "Tuần")}
+          subtitle={weekRange}
           actions={
             <>
               <button type="button" onClick={() => stepWeek(-1)} aria-label={t("Previous week", "Tuần trước")} className={ROUND}>
                 <ChevronLeft size={20} />
               </button>
-              <button type="button" onClick={() => stepWeek(1)} disabled={monday >= thisMonday} aria-label={t("Next week", "Tuần sau")} className={ROUND}>
+              <button type="button" onClick={() => stepWeek(1)} disabled={isThisWeek} aria-label={t("Next week", "Tuần sau")} className={ROUND}>
                 <ChevronRight size={20} />
               </button>
               {weekActions}
             </>
           }
         />
-        <WeekPanel refreshKey={refreshKey} week={monday === thisMonday ? undefined : monday} compact />
+        <WeekPanel refreshKey={refreshKey} week={isThisWeek ? undefined : monday} compact />
       </section>
     </>
   );

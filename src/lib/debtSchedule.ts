@@ -133,3 +133,15 @@ export function recalcFrom(
 
   return changed;
 }
+
+/** Dòng tóm tắt của khoản nợ, suy từ lịch: kỳ đã chốt cuối và kỳ chưa trả kế tiếp. */
+export function debtSummary(rows: ScheduleRow[], fallbackRate: number) {
+  const lastPaid = rows.filter((r) => r.status === "paid").at(-1);
+  const next = rows.find((r) => r.status === "projected");
+  return {
+    remaining: lastPaid ? lastPaid.closingBalance : rows[0].openingBalance,
+    monthlyPayment: next ? next.payment : 0,
+    interestRate: next ? next.interestRate : fallbackRate,
+    status: next ? "active" : "settled",
+  };
+}

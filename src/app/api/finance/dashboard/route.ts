@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { clientToday } from "@/lib/clientToday";
 import { DEBT_CATEGORY_GROUP } from "@/lib/debtTransactions";
 import { actualsByGroup } from "@/lib/budgets";
 
@@ -60,7 +61,7 @@ export async function GET(req: Request) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const now = new Date();
+    const now = clientToday(searchParams.get("today"));
     const requested = searchParams.get("month");
     const month =
       requested && /^\d{4}-\d{2}$/.test(requested)
@@ -118,9 +119,10 @@ export async function GET(req: Request) {
         select: { date: true },
       }),
       prisma.debtSchedule.findMany({
-        where: { status: "projected", debt: { userId, status: "active" } },
+        // Chỉ từ tháng ĐANG XEM trở đi. Không chặn đầu thì kỳ cũ chưa đánh dấu đã
+        // trả (vd 11/2024) đứng đầu danh sách "sắp phải trả".
+        where: { status: "projected", dueDate: { gte: startDate, lt: new Date(Date.UTC(year, monthNum + 5, 1)) }, debt: { userId, status: "active" } },
         orderBy: { dueDate: "asc" },
-        take: 24,
         select: {
           dueDate: true, principal: true, interest: true, payment: true,
           debt: { select: { name: true } },
@@ -128,7 +130,7 @@ export async function GET(req: Request) {
       }),
     ]);
 
-    // Gom sáu tháng gần nhất của lịch trả nợ.
+    // Gom theo tháng: tháng đang xem và năm tháng kế.
     const upcomingMap = new Map<
       string,
       { month: string; principal: number; interest: number; payment: number;
