@@ -24,21 +24,6 @@ export default function DashboardDue() {
         <Link className={styles.action} href="/login">{t("Sign in again", "Đăng nhập lại để xem kỳ hạn")}</Link>
       ) : <>
         <div role="status" aria-live="polite">
-          {bothLoading ? <p>{t("Loading loans and cards…","Đang tải lịch nợ và hạn thẻ…")}</p> :
-            (["debts","cards"] as const).map(source => {
-              const result = snapshot[source];
-              const name = source === "cards" ? t("card dates","hạn thẻ") : t("loan schedule","lịch nợ");
-              switch (result.state) {
-                case "loading": return <p key={source}>{t("Loading " + name,"Đang tải " + name)}…</p>;
-                case "forbidden": return <p key={source}>{t("No access to " + name,"Không có quyền xem " + name)}</p>;
-                case "error": return <p key={source}>{t("Unable to load " + name,"Chưa đọc được " + name)}</p>;
-                case "partial": return <p key={source}>
-                  {t("Incomplete " + name,"Chưa đọc đủ " + name)}.{" "}
-                  {result.missingDay && t("Check missing dates in Accounts.","Kiểm tra ngày hạn thẻ trong Tài khoản.")}
-                </p>;
-                default: return null;
-              }
-            })}
           {empty && <p>{t("No loan dates in the past 30 days, today or the next 30 days. No card dates from today through the next 30 days.",
             "Không có kỳ trả nợ trong 30 ngày qua, hôm nay hoặc 30 ngày tới. Không có hạn thẻ từ hôm nay đến 30 ngày tới.")}</p>}
           {visible.map(row => {
@@ -66,6 +51,22 @@ export default function DashboardDue() {
             </div>;
           })}
           {more > 0 && <p>{t("Additional entries loaded: " + more,"Còn " + more + " khoản trong dữ liệu đã đọc")}</p>}
+          {/* Khoản đến hạn trước, tình trạng nguồn sau: người ta mở thẻ để xem ngày. */}
+          {bothLoading ? <p>{t("Loading loans and cards…","Đang tải lịch nợ và hạn thẻ…")}</p> :
+            (["debts","cards"] as const).map(source => {
+              const result = snapshot[source];
+              const name = source === "cards" ? t("card dates","hạn thẻ") : t("loan schedule","lịch nợ");
+              switch (result.state) {
+                case "loading": return <p key={source}>{t("Loading " + name,"Đang tải " + name)}…</p>;
+                case "forbidden": return <p key={source}>{t("No access to " + name,"Không có quyền xem " + name)}</p>;
+                case "error": return <p key={source}>{t("Unable to load " + name,"Chưa đọc được " + name)}</p>;
+                case "partial": return <p key={source}>
+                  {t("Incomplete " + name,"Chưa đọc đủ " + name)}.{" "}
+                  {result.missingDay && t("Check missing dates in Accounts.","Kiểm tra ngày hạn thẻ trong Tài khoản.")}
+                </p>;
+                default: return null;
+              }
+            })}
         </div>
         <div className={styles.actions}>
           {failed && <button type="button" className={styles.action} onClick={retry}>{t("Retry","Thử lại")}</button>}
