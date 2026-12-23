@@ -224,6 +224,10 @@ export default function FinanceOverview({
   })();
 
   const tr = (n: number) => dec(n / 1e6, vi, n < 1e6 ? 2 : 1);
+  // Tháng đang chạy đã vượt mọi tháng trọn thì nó mới là tin: nói "tháng 10 nhiều
+  // nhất" ngay cạnh cột tháng 12 cao gấp đôi là sai với chính hình vẽ.
+  const running = bars.items.find((x) => x.partial && x.v !== null);
+  const runningTops = bars.peak && running && running.v !== null && running.v > bars.peak.v ? running : null;
   const pillData: PillBar[] = bars.items.map((x) => ({
     key: x.key,
     x: `${t("M", "T")}${x.mm}`,
@@ -233,10 +237,6 @@ export default function FinanceOverview({
     accent: !!bars.peak && !runningTops && x.key === bars.peak.key,
     partial: x.partial,
   }));
-  // Tháng đang chạy đã vượt mọi tháng trọn thì nó mới là tin: nói "tháng 10 nhiều
-  // nhất" ngay cạnh cột tháng 12 cao gấp đôi là sai với chính hình vẽ.
-  const running = bars.items.find((x) => x.partial && x.v !== null);
-  const runningTops = bars.peak && running && running.v !== null && running.v > bars.peak.v ? running : null;
   const sixTitle = runningTops
     ? t(
         `Month ${runningTops.mm} already tops the last ${six.length} months: ${wordMoney(runningTops.v ?? 0, vi)}`,

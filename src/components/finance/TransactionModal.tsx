@@ -247,7 +247,7 @@ function TransactionForm({
 
   const amount = Number(formData.amount) || 0;
   const isTransfer = formData.type === "Transfer";
-  const topG = topGroups(suppliers, formData.type, groupNames);
+  const topG = topGroups(suppliers, formData.type === "Refund" ? "Expense" : formData.type, groupNames);
   // Nhóm đang chọn mà không nằm trong bốn nhóm hay dùng thì vẫn phải thấy được nó.
   const chips = formData.categoryGroup && !topG.includes(formData.categoryGroup) ? [formData.categoryGroup, ...topG.slice(0, 3)] : topG;
   const quickSuppliers = !isEditing && !formData.supplier ? topSuppliers(suppliers, formData.type) : [];
@@ -392,7 +392,7 @@ function TransactionForm({
           <div className="flex-1 min-h-0 overflow-y-auto px-5 md:px-6 pb-5 flex flex-col gap-5">
             <div className="c-seg self-stretch" role="group" aria-label={t("Type", "Loại")}>
               {typeOptions.map(([v, name]) => (
-                <button key={v} type="button" aria-pressed={formData.type === v} onClick={() => setType(v)} className={`c-seg-opt flex-1 justify-center min-h-11 ${formData.type === v ? "active" : ""}`}>
+                <button key={v} type="button" aria-pressed={formData.type === v} onClick={() => setType(v)} className={`c-seg-opt flex-1 justify-center min-h-11 ${typeOptions.length > 3 ? "max-sm:px-1.5 max-sm:gap-0" : ""} ${formData.type === v ? "active" : ""}`}>
                   {name}
                 </button>
               ))}

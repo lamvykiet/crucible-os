@@ -27,6 +27,6 @@ Kiểm bằng database giả chạy trong máy.
 1. Cách trả để "Theo tài khoản": suy từ loại tài khoản (thẻ → thẻ, ngân hàng →
    chuyển khoản, tiền mặt, ví). Đây là mặc định đề xuất ở demo 20/12.
 2. Tổng ở Lịch sử tính trên toàn bộ dòng khớp bộ lọc, không theo số dòng đang vẽ.
-3. Viên nhóm hay dùng: bốn nhóm dùng nhiều nhất trong 30 ngày.
+3. Viên nhóm hay dùng: bốn nhóm dùng nhiều nhất trong toàn bộ lịch sử.
 
 Ghi nhanh bằng câu (⌘K, bot) vẫn chỉ tạo bản nháp (chốt 20/12).

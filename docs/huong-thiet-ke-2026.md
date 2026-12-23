@@ -199,3 +199,9 @@ Hai ràng buộc kỹ thuật:
 2. **Thứ đè lên nội dung khác thì gần đục** (`--glass-solid`): modal, menu thả,
    tooltip biểu đồ, cột dính của bảng. Kính trong suốt ở đó làm chữ hai lớp
    đọc lẫn vào nhau.
+
+## Finance v2: 24/12/2026 (chờ duyệt)
+
+Xu hướng 2027 và những gì đã áp dụng: `docs/trends/2026-12-24-finance-2027.md`.
+Hai chỗ lệch khỏi demo Apple Glass, chỉ trong Finance: thẻ gần đặc (`.c-fin`), và
+Tổng quan mặc định ở chế độ Gọn.

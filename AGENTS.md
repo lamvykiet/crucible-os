@@ -466,9 +466,43 @@ ghi "trong sai số", không tô xanh/đỏ.
 
 **Không bao giờ dùng dữ liệu giả.** Màn hình trống thì để trống, đừng bịa số.
 
+## Finance v2: các sợi dây mới (24/12/2026)
+
+- **Chế độ Gọn / Đầy đủ** (`src/lib/useDensity.ts`): Gọn vẽ `FinanceBrief`, Đầy đủ
+  vẽ mọi thẻ. Thêm cảnh báo thì thêm vào `buildAttention()`
+  (`src/lib/financeAttention.ts`, có test), đừng đặt thêm thẻ cảnh báo riêng.
+- **"Hôm nay" do trình duyệt gửi** (`today=`, đọc bằng `src/lib/clientToday.ts`).
+  Máy chủ chạy giờ UTC: tự lấy `new Date()` thì từ 0h tới 7h sáng nó còn ở hôm qua.
+- **So với cùng kỳ** chỉ lấy từ `useSamePeriod()`. Đừng gọi `compare` lần nữa ở thẻ
+  khác, hai chỗ gọi là hai con số.
+- **Đổi tên/gộp danh mục** đi qua `src/lib/categoryMove.ts`: lọc theo người dùng VÀ
+  theo loại. "Other" có ở cả chi lẫn thu, lọc theo tên không thôi là đổi nhầm bên kia.
+- **Sửa giao dịch**: trường không gửi thì giữ nguyên (`src/lib/transactionPatch.ts`).
+  Sinh lại giao dịch của một kỳ nợ thì gọi `keepUserFields`, nếu không tài khoản và
+  ghi chú người dùng đã chọn sẽ mất.
+- **Thẻ trong `.c-fin` gần đặc.** Khối màu đặc phải đặt `--card-fill`, không chỉ
+  `background`: lớp nền `.c-card::before` khai sau nên thắng.
+- **Bảng mới trong schema tự có trong bản sao lưu** (`src/lib/backup.ts`) nếu có
+  `userId` hoặc quan hệ về bảng có `userId`; không có thì `npm test` báo lỗi.
+
+## Quy trình cho việc đụng tiền, dữ liệu, đăng nhập, schema
+
+Rút từ dự án Second brain. Việc nhỏ khác không cần.
+
+1. **SPEC ngắn trước khi viết code**: vấn đề và "đạt khi" kiểm được, một dòng mỗi
+   mục. Mẫu: `docs/finance-v2/SPEC.md`.
+2. **VERIFY bằng bằng chứng**: mỗi mục ghi đã chạy lệnh gì, ra số nào. Chưa kiểm thì
+   ghi "chưa kiểm", không ghi "đạt". **Phải mở trang thật**: 24/12 Tổng quan sập vì
+   dùng biến trước khi khai trong một `.map()`, mà `tsc`, eslint, test và build đều
+   qua. `error.tsx` nuốt lỗi nên phải tìm chữ "Đã xảy ra lỗi", không chỉ nghe `pageerror`.
+3. **Người soát độc lập, chỉ đọc**, không phải phiên đã viết code. Lỗi tìm được thì
+   sửa hoặc ghi lý do để lại.
+4. **Không push, không deploy, không đổi schema** khi chủ dự án chưa duyệt.
+
 ## Kiểm trước khi báo xong
 
 ```
 node_modules/.bin/tsc --noEmit    # phải sạch
-node_modules/.bin/eslint src      # 43 vấn đề có sẵn — không được thêm cái nào
+node_modules/.bin/eslint src      # 35 vấn đề có sẵn (24/12/2026), không được thêm cái nào
+npm test                          # chạy hết scripts/test-*.mjs, không cần database
 ```

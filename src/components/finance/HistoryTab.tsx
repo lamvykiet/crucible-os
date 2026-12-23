@@ -487,7 +487,9 @@ export default function HistoryTab() {
                 </span>
               </div>
               {extras.length > 0 && (
-                <p className="mt-1 text-xs tabular-nums text-[var(--color-text-muted)]">{extras.join(" · ")}</p>
+                <p className="mt-1 text-xs tabular-nums text-[var(--color-text-muted)]">{extras.map((x, i) => (
+                    <span key={x}>{i > 0 && " · "}<span className="whitespace-nowrap">{x}</span></span>
+                  ))}</p>
               )}
             </div>
           </div>
