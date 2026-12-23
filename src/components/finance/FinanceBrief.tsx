@@ -176,7 +176,7 @@ function AttentionCard({
         </p>
       )}
       {more > 0 && (
-        <button type="button" className="fin-link min-h-11" onClick={() => setAll(true)}>
+        <button type="button" className="fin-link min-h-11 self-start text-left" onClick={() => setAll(true)}>
           {t(`Show ${more} more`, `Xem thêm ${more} việc`)}
         </button>
       )}
