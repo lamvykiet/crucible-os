@@ -55,6 +55,8 @@ interface WeekData {
     to: string;
     topGroups: { name: string; amount: number; count: number }[];
     elapsedDays: number;
+    /** false = tuần đã xong. */
+    running: boolean;
   };
   prevWeek: Slice;
   days: DayPoint[];
@@ -100,9 +102,11 @@ interface PanelProps {
   /** Bỏ hai danh sách hôm nay/hôm qua. Tab Chi tiêu đã có mục "Chi tiết theo
    *  ngày" làm đúng việc đó, bày lại là hai bản sao lệch nhau chờ xảy ra. */
   compact?: boolean;
+  /** Một ngày bất kỳ trong tuần muốn xem. Bỏ trống là tuần đang chạy. */
+  week?: string;
 }
 
-export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
+export default function WeekPanel({ refreshKey, compact = false, week: weekOf }: PanelProps) {
   const { t, language } = useLanguage();
   const expenseCats = useCategories("Expense");
   const [data, setData] = useState<WeekData | null>(null);
@@ -113,7 +117,7 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
     let ignore = false;
     (async () => {
       try {
-        const res = await fetch(`/api/finance/week?today=${todayLocalIso()}`, {
+        const res = await fetch(`/api/finance/week?today=${todayLocalIso()}${weekOf ? `&week=${weekOf}` : ""}`, {
           signal: controller.signal,
         });
         const json = await res.json();
@@ -132,16 +136,21 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
       ignore = true;
       controller.abort();
     };
-  }, [refreshKey]);
+  }, [refreshKey, weekOf]);
 
   if (failed) {
     return (
       <p className={`${EMPTY} text-[var(--color-error)]!`}>
-        {t("Could not load this week.", "Không tải được dữ liệu tuần này.")}
+        {t("Could not load the week.", "Không tải được dữ liệu tuần.")}
       </p>
     );
   }
   if (!data) {
+    return <p className={EMPTY}>{t("Loading...", "Đang tải...")}</p>;
+  }
+
+  // Đang tải tuần khác thì đừng để số của tuần cũ đứng dưới tiêu đề tuần mới.
+  if (weekOf && (weekOf < data.week.from || weekOf > data.week.to)) {
     return <p className={EMPTY}>{t("Loading...", "Đang tải...")}</p>;
   }
 
@@ -172,23 +181,25 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
     week.elapsedDays > 0 ? Math.round(week.cashOut / week.elapsedDays) : 0;
   const todayIdx = dayChart.findIndex((d) => d.isToday);
 
+  // Tên tuần trong mọi câu bên dưới. Tuần đã xong thì không được gọi là "tuần
+  // này", và "tới nay / cùng kỳ" cũng hết nghĩa vì cả hai tuần đều đủ bảy ngày.
+  const running = week.running;
+  const wName = running
+    ? t("This week", "Tuần này")
+    : t(`Week ${shortDate(week.from)}–${shortDate(week.to)}`, `Tuần ${shortDate(week.from)}–${shortDate(week.to)}`);
+  const prevName = running ? t("last week by this day", "cùng kỳ tuần trước") : t("the week before", "tuần trước đó");
+
   // --- Câu kết luận cho từng biểu đồ ------------------------------------------
   const sevenDayHeadline =
     soFar === 0 && lastSoFar === 0
-      ? t("Nothing spent so far this week", "Tuần này chưa chi khoản nào")
+      ? t(`${wName}: nothing spent`, `${wName} chưa chi khoản nào`)
       : likePct === null
-        ? t(
-            `${money(soFar)} out so far this week — last week had nothing by this day`,
-            `Tuần này đã chi ${money(soFar)} — cùng kỳ tuần trước chưa chi gì`
-          )
+        ? t(`${wName}: ${money(soFar)} out — ${prevName} had nothing`, `${wName} chi ${money(soFar)} — ${prevName} không chi gì`)
         : likePct === 0
-          ? t(
-              `${money(soFar)} out so far this week — level with last week`,
-              `Tuần này đã chi ${money(soFar)} — ngang cùng kỳ tuần trước`
-            )
+          ? t(`${wName}: ${money(soFar)} out — level with ${prevName}`, `${wName} chi ${money(soFar)} — ngang ${prevName}`)
           : t(
-              `${money(soFar)} out so far this week — ${Math.abs(likePct)}% ${likePct < 0 ? "less" : "more"} than last week by this day`,
-              `Tuần này đã chi ${money(soFar)} — ${likePct < 0 ? "ít" : "nhiều"} hơn cùng kỳ tuần trước ${Math.abs(likePct)}%`
+              `${wName}: ${money(soFar)} out — ${Math.abs(likePct)}% ${likePct < 0 ? "less" : "more"} than ${prevName}`,
+              `${wName} chi ${money(soFar)} — ${likePct < 0 ? "ít" : "nhiều"} hơn ${prevName} ${Math.abs(likePct)}%`
             );
 
   const curWeekIdx = weeks.findIndex((w) => w.current);
@@ -199,17 +210,17 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
     : 0;
   const weeksHeadline =
     weekAvg === 0 && (!curWeek || curWeek.expense === 0)
-      ? t("No spending in the last twelve weeks", "Mười hai tuần qua chưa ghi khoản chi nào")
+      ? t("No spending in these twelve weeks", "Mười hai tuần này chưa ghi khoản chi nào")
       : !curWeek || weekAvg === 0
         ? t("Twelve weeks back", "Mười hai tuần gần nhất")
         : curWeek.expense > weekAvg
           ? t(
-              `This week has already passed a typical week (${money(weekAvg)})`,
-              `Tuần này đã vượt mức một tuần thường (${money(weekAvg)})`
+              `${wName}: ${money(curWeek.expense)}, above a typical week (${money(weekAvg)})`,
+              `${wName} chi ${money(curWeek.expense)}, vượt mức một tuần thường (${money(weekAvg)})`
             )
           : t(
-              `${money(curWeek.expense)} so far this week — under a typical week of ${money(weekAvg)}`,
-              `Tuần này tới nay ${money(curWeek.expense)} — còn dưới mức một tuần thường ${money(weekAvg)}`
+              `${wName}: ${money(curWeek.expense)}, under a typical week (${money(weekAvg)})`,
+              `${wName} chi ${money(curWeek.expense)}, dưới mức một tuần thường (${money(weekAvg)})`
             );
 
   const maxWeekdayIdx = weekdayChart.reduce((best, w, i, arr) => (w.avg > arr[best].avg ? i : best), 0);
@@ -267,12 +278,34 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
       note: t(`${week.count} records`, `${week.count} khoản`),
     },
   ];
+  // Xem lại tuần cũ thì "hôm nay / hôm qua" không liên quan: chỉ giữ thẻ tuần,
+  // cạnh nó là tuần liền trước và ngày tốn nhất.
+  const topDay = days.reduce((best, d) => (d.expense > best.expense ? d : best), days[0]);
+  const shownCards = running
+    ? cards
+    : [
+        { ...cards[2], title: t("Cash out that week", "Tiền ra trong tuần") },
+        {
+          key: "prev",
+          title: t("The week before", "Tuần trước đó"),
+          slice: data.prevWeek,
+          note: t(`${data.prevWeek.count} records`, `${data.prevWeek.count} khoản`),
+        },
+        {
+          key: "top",
+          title: t("Costliest day", "Ngày tốn nhất"),
+          slice: { income: 0, expense: topDay.expense, debtPrincipal: 0, cashOut: topDay.expense, net: 0, count: topDay.count },
+          aside: topDay.expense > 0 ? `${dayName(topDay.weekday)} ${shortDate(topDay.date)}` : undefined,
+          note: t(`${topDay.count} records`, `${topDay.count} khoản`),
+        },
+      ];
+
 
   return (
     <div className="space-y-6">
       {/* --- Ba thẻ --- */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {cards.map((c) => (
+        {shownCards.map((c) => (
           <MetricCard
             key={c.key}
             label={c.title}
@@ -281,7 +314,7 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
             value={<span className="whitespace-nowrap">{formatVND(c.slice.cashOut)}</span>}
             delta={
               c.key === "week" && lastSoFar > 0 ? (
-                <Delta pct={likePct} upIsGood={false} vs={t("vs same days last week", "so cùng kỳ tuần trước")} />
+                <Delta pct={likePct} upIsGood={false} vs={running ? t("vs same days last week", "so cùng kỳ tuần trước") : t("vs the week before", "so tuần trước đó")} />
               ) : undefined
             }
             note={
@@ -313,11 +346,11 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
         <ChartCard
           title={sevenDayHeadline}
           subtitle={t(
-            "Cash out per day, this week against the same weekday last week",
-            "Tiền ra mỗi ngày, tuần này so với đúng thứ đó tuần trước"
+            "Cash out per day, against the same weekday one week earlier",
+            "Tiền ra mỗi ngày, so với đúng thứ đó một tuần trước"
           )}
           keys={[
-            { label: t("This week", "Tuần này"), color: VIZ.muted, shape: "bar" },
+            { label: wName, color: VIZ.muted, shape: "bar" },
             ...(todayIdx >= 0 ? [{ label: t("Today", "Hôm nay"), color: VIZ.accent, shape: "bar" as const }] : []),
             { label: t("Last week", "Tuần trước"), color: VIZ.ink, shape: "tick" },
           ]}
@@ -342,7 +375,7 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
                     chỉ còn vạch tuần trước — thấy trước phía trước còn gì. */}
                 <Bar
                   dataKey="expense"
-                  name={t("This week", "Tuần này")}
+                  name={wName}
                   {...BAR}
                   fill={VIZ.muted}
                   label={todayIdx >= 0 ? barLabelAt(dayChart, "expense", todayIdx, money) : undefined}
@@ -367,7 +400,7 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
               <AlertCircle size={14} className="shrink-0 mt-0.5 text-[var(--color-warning)]" />
               <span>
                 {t(
-                  `${blankDays.length} day(s) this week with nothing recorded: `,
+                  `${blankDays.length} day(s) that week with nothing recorded: `,
                   `${blankDays.length} ngày trong tuần chưa có khoản nào: `
                 )}
                 <b className="text-[var(--color-text)]">{blankDays.map(shortDate).join(", ")}</b>
@@ -378,7 +411,7 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
 
         {/* --- Tuần này tiêu vào nhóm nào, so với CÙNG KỲ THÁNG TRƯỚC (chủ dự án 07/12):
             thứ Hai → hôm nay đặt cạnh đúng những ngày đó lùi một tháng. --- */}
-        {today.date && <SamePeriodCard kind="week" from={week.from} to={today.date} refreshKey={refreshKey} />}
+        {today.date && <SamePeriodCard kind="week" from={week.from} to={running ? today.date : week.to} refreshKey={refreshKey} />}
       </div>
 
       {/* --- Hai danh sách: hôm nay và hôm qua --- */}
@@ -431,8 +464,8 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
         <ChartCard
           title={weeksHeadline}
           subtitle={t(
-            "Cash out per week, labelled by its Monday · dashed line = average of the finished weeks",
-            "Tiền ra mỗi tuần, nhãn là thứ Hai của tuần · nét đứt = trung bình các tuần đã trọn"
+            "Cash out per week, labelled by its Monday · dashed line = average of the 11 earlier weeks",
+            "Tiền ra mỗi tuần, nhãn là thứ Hai của tuần · nét đứt = trung bình 11 tuần trước đó"
           )}
         >
           {/* Không trục Y, không lưới: cột tuần này ghi số, đường trung bình
@@ -479,8 +512,8 @@ export default function WeekPanel({ refreshKey, compact = false }: PanelProps) {
         <ChartCard
           title={weekdayHeadline}
           subtitle={t(
-            "Average cash out per weekday over the last 11 finished weeks — the running week is left out",
-            "Tiền ra trung bình mỗi thứ, 11 tuần đã trọn vẹn — tuần đang chạy để ngoài"
+            "Average cash out per weekday over the 11 weeks before the one shown",
+            "Tiền ra trung bình mỗi thứ, 11 tuần liền trước tuần đang xem"
           )}
         >
           <div className="h-48 w-full">

@@ -11,7 +11,7 @@ import AccountsTab from "@/components/finance/AccountsTab";
 import ProjectsTab from "@/components/finance/ProjectsTab";
 import BudgetTab from "@/components/finance/BudgetTab";
 
-const TAB_IDS = ["dashboard", "income", "expense", "budget", "debts", "assets", "accounts", "projects", "history"];
+const TAB_IDS = ["dashboard", "history", "income", "expense", "budget", "debts", "assets", "accounts", "projects"];
 
 /**
  * Sổ chi tiêu. Tab đang mở nằm trên URL (`/finance?tab=income`) chứ không

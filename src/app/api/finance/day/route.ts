@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { ledgerTotals } from "@/lib/ledgerTotals";
 
 // Chi tiết giao dịch của MỘT ngày.
 //
@@ -41,7 +42,7 @@ export async function GET(req: Request) {
     const tx = await prisma.transaction.findMany({
       where: { userId: user.id, date: { gte: start, lt: end } },
       orderBy: { createdAt: "asc" },
-      include: { items: { select: { id: true } } },
+      include: { items: { select: { id: true } }, account: { select: { name: true } } },
     });
 
     const transactions = tx.map((t) => ({
@@ -52,6 +53,7 @@ export async function GET(req: Request) {
       subGroup: t.subGroup || "",
       totalAmount: t.totalAmount,
       paymentMethod: t.paymentMethod || "unknown",
+      account: t.account?.name || "",
       source: t.source,
       notes: t.notes || "",
       itemCount: t.items.length,
@@ -64,10 +66,9 @@ export async function GET(req: Request) {
       },
     }));
 
-    const sum = (kind: string) =>
-      transactions
-        .filter((t) => t.type?.trim().toLowerCase() === kind)
-        .reduce((s, t) => s + t.totalAmount, 0);
+    const totals = ledgerTotals(
+      tx.map((t) => ({ type: t.type, amount: t.totalAmount, source: t.source }))
+    );
 
     return NextResponse.json({
       success: true,
@@ -75,8 +76,10 @@ export async function GET(req: Request) {
         date,
         transactions,
         count: transactions.length,
-        income: sum("income"),
-        expense: sum("expense"),
+        income: totals.income,
+        /** Đã trừ hoàn tiền — cùng cách tính với api/finance/same-period. */
+        expense: totals.spent,
+        principal: totals.principal,
         incompleteCount: transactions.filter(
           (t) => t.missing.subGroup || t.missing.paymentMethod || t.missing.items
         ).length,

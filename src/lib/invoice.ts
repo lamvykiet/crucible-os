@@ -118,6 +118,15 @@ export function toVnd(value: unknown): number | null {
 
 export const PAYMENT_METHODS = ["cash", "card", "bank_transfer", "e-wallet", "unknown"] as const;
 
+/** Nhãn tiếng Anh; nhãn tiếng Việt ở `PAYMENT_METHOD_LABELS`. */
+export const PAYMENT_METHOD_EN: Record<string, string> = {
+  cash: "Cash",
+  card: "Card",
+  bank_transfer: "Bank transfer",
+  "e-wallet": "E-wallet",
+  unknown: "Unknown",
+};
+
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: "Tiền mặt",
   card: "Thẻ",

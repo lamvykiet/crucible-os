@@ -3,8 +3,14 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, Plus, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
-import { PAYMENT_METHOD_LABELS } from "@/lib/invoice";
+import { useCategories } from "@/lib/useCategories";
+import { PAYMENT_METHOD_EN, PAYMENT_METHOD_LABELS } from "@/lib/invoice";
 import { formatVND } from "@/lib/formatMoney";
+import { en } from "@/lib/plural";
+import { todayLocalIso } from "@/lib/localDate";
+import { dm, dmy, weekdayDate } from "@/lib/dayNav";
+import StepNav from "./StepNav";
+import TxLine from "./TxLine";
 
 // Chi tiết giao dịch của MỘT ngày.
 //
@@ -23,6 +29,7 @@ interface DayTransaction {
   subGroup: string;
   totalAmount: number;
   paymentMethod: string;
+  account: string;
   source: string;
   notes: string;
   itemCount: number;
@@ -34,7 +41,10 @@ interface DayData {
   transactions: DayTransaction[];
   count: number;
   income: number;
+  /** Đã trừ hoàn tiền. */
   expense: number;
+  /** Trả gốc nợ trong ngày. */
+  principal: number;
   incompleteCount: number;
 }
 
@@ -44,8 +54,10 @@ interface Props {
   /** Đổi giá trị này để buộc tải lại sau khi thêm/sửa giao dịch. */
   refreshKey?: number;
   onAddTransaction?: () => void;
-  /** Tiêu đề thay thế; mặc định là "Hôm nay". */
+  /** Tiêu đề thay thế; mặc định là "Hôm nay" hoặc thứ + ngày. */
   title?: string;
+  /** Có thì đầu thẻ thành ‹ ngày ›; nhận −1 / +1. */
+  onStep?: (days: number) => void;
 }
 
 export default function DayTransactionsCard({
@@ -53,8 +65,10 @@ export default function DayTransactionsCard({
   refreshKey = 0,
   onAddTransaction,
   title,
+  onStep,
 }: Props) {
   const { t, language } = useLanguage();
+  const { label } = useCategories();
   const [data, setData] = useState<DayData | null>(null);
   // Lưu MÃ lỗi thay vì câu chữ: hàm t() được tạo mới ở mỗi lần render nên không
   // đưa vào deps của effect được, mà dịch lúc render thì luôn đúng ngôn ngữ.
@@ -105,53 +119,85 @@ export default function DayTransactionsCard({
   // liệu của ngày cũ khi người dùng bấm sang ngày mới.
   const isLoading = !errorCode && (!data || data.date !== date);
 
-  const rawHeading =
-    title ??
-    new Date(`${date}T00:00:00Z`).toLocaleDateString(language === "vi" ? "vi-VN" : "en-GB", {
-      timeZone: "UTC",
-      weekday: "long",
-      day: "numeric",
-      month: "numeric",
-    });
-  // "thứ hai, 5/10" đứng làm tiêu đề thì phải viết hoa.
-  const heading = rawHeading.charAt(0).toUpperCase() + rawHeading.slice(1);
+  const vi = language === "vi";
+  const isToday = date === todayLocalIso();
+  const dayName = weekdayDate(date, vi);
+  const heading = title ?? (isToday ? t("Today", "Hôm nay") : dayName);
+  // Tên gọi trong câu: "Hôm nay đã chi…", "Ngày 23/12 đã chi…".
+  const subject = isToday ? t("Today", "Hôm nay") : t(dm(date), `Ngày ${dm(date)}`);
+
+  // Câu kết luận, tính từ dữ liệu. Hoàn tiền đã trừ sẵn nên tổng có thể âm.
+  let headline = "";
+  if (data && !isLoading) {
+    const n = data.count;
+    headline =
+      n === 0
+        ? t(`${subject}: nothing recorded`, `${subject} chưa ghi khoản nào`)
+        : data.expense > 0
+          ? t(`${subject}: spent ${formatVND(data.expense)} across ${en(n, "entry", "entries")}`, `${subject} đã chi ${formatVND(data.expense)} qua ${n} khoản`)
+          : data.expense < 0
+            ? t(`${subject}: ${formatVND(-data.expense)} came back in refunds`, `${subject} được hoàn ròng ${formatVND(-data.expense)}`)
+            : t(`${subject}: no spending, ${en(n, "entry", "entries")}`, `${subject} không chi, có ${n} khoản khác`);
+  }
+
+  const tools = (
+    <>
+      <button
+        onClick={() => { setIsSpinning(true); setReloadTick((n) => n + 1); }}
+        aria-label={t("Reload", "Tải lại")}
+        className="w-11 h-11 flex items-center justify-center rounded-lg text-[var(--color-text-faint)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
+      >
+        <RefreshCw size={16} className={isSpinning || isLoading ? "animate-spin" : ""} />
+      </button>
+      {onAddTransaction && (
+        <button
+          onClick={onAddTransaction}
+          aria-label={t("Add transaction", "Thêm giao dịch")}
+          className="w-11 h-11 flex items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
+        >
+          <Plus size={18} />
+        </button>
+      )}
+    </>
+  );
 
   return (
-    <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] overflow-hidden min-w-0">
-      <div className="flex items-center justify-between gap-3 pl-[var(--card-pad)] pr-3 py-4 border-b border-[var(--color-border)]">
-        <div className="min-w-0">
+    <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] min-w-0">
+      <div className="px-[var(--card-pad)] pt-4 pb-3">
+        {onStep ? (
+          <StepNav
+            title={heading}
+            subtitle={isToday ? dayName : dmy(date)}
+            onPrev={() => onStep(-1)}
+            onNext={isToday ? undefined : () => onStep(1)}
+            prevLabel={t("Previous day", "Ngày trước")}
+            nextLabel={t("Next day", "Ngày sau")}
+          />
+        ) : (
           <h3 className="c-h5 text-[var(--color-text)] truncate">{heading}</h3>
-          {data && !isLoading && (
-            <p className="text-xs text-[var(--color-text-faint)] mt-1 tabular-nums">
-              {data.count === 0
-                ? t("nothing recorded", "chưa ghi khoản nào")
-                : `${data.count} ${t("records", "khoản")} · ${t("spent", "chi")} ${formatVND(data.expense)}`}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            onClick={() => { setIsSpinning(true); setReloadTick((n) => n + 1); }}
-            aria-label={t("Reload", "Tải lại")}
-            className="w-11 h-11 flex items-center justify-center rounded-lg text-[var(--color-text-faint)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-          >
-            <RefreshCw size={16} className={isSpinning || isLoading ? "animate-spin" : ""} />
-          </button>
-          {onAddTransaction && (
-            <button
-              onClick={onAddTransaction}
-              aria-label={t("Add transaction", "Thêm giao dịch")}
-              className="w-11 h-11 flex items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-            >
-              <Plus size={18} />
-            </button>
-          )}
-        </div>
+        )}
+        {headline && !errorCode && (
+          <div className="mt-3 flex items-start justify-between gap-2">
+            <p className="c-serif min-w-0">{headline}</p>
+            <div className="flex flex-none -mr-2">{tools}</div>
+          </div>
+        )}
+        {data && !isLoading && (data.income > 0 || data.principal > 0) && (
+          <p className="mt-1 text-xs tabular-nums text-[var(--color-text-muted)]">
+            {[
+              data.income > 0 && `${t("Income", "Thu")} +${formatVND(data.income)}`,
+              data.principal > 0 && `${t("Loan principal", "Trả gốc nợ")} ${formatVND(data.principal)}`,
+            ].filter(Boolean).join(" · ")}
+          </p>
+        )}
       </div>
 
       {errorCode && (
-        <div className="px-[var(--card-pad)] py-5 text-sm text-[var(--color-error)]">
-          {errorCode === "load" ? t("Could not load", "Không tải được") : errorCode}
+        <div role="alert" className="px-[var(--card-pad)] pb-5 flex flex-wrap items-center gap-3 text-sm text-[var(--color-error)]">
+          {errorCode === "load" ? t("Could not load this day", "Không tải được ngày này") : errorCode}
+          <button onClick={() => { setErrorCode(null); setReloadTick((n) => n + 1); }} className="c-btn c-btn-secondary c-btn-sm min-h-11">
+            {t("Try again", "Thử lại")}
+          </button>
         </div>
       )}
 
@@ -161,71 +207,46 @@ export default function DayTransactionsCard({
         </div>
       )}
 
-      {!errorCode && !isLoading && data && data.count === 0 && (
-        <div className="px-5 py-6 flex flex-col items-center text-center">
-          <p className="text-sm text-[var(--color-text-muted)]">
-            {t(
-              "No transactions recorded for this day.",
-              "Ngày này chưa ghi giao dịch nào."
-            )}
-          </p>
-          {onAddTransaction && (
-            <button
-              onClick={onAddTransaction}
-              className="mt-4 c-btn c-btn-primary c-btn-pill"
-            >
-              <Plus size={16} />
-              {t("Add transaction", "Thêm giao dịch")}
-            </button>
-          )}
+      {!errorCode && !isLoading && data && data.count === 0 && onAddTransaction && (
+        <div className="px-[var(--card-pad)] pb-5">
+          <button onClick={onAddTransaction} className="c-btn c-btn-primary c-btn-pill">
+            <Plus size={16} />
+            {t("Add transaction", "Thêm giao dịch")}
+          </button>
         </div>
       )}
 
       {!errorCode && !isLoading && data && data.count > 0 && (
-        <ul className="divide-y divide-[var(--color-border)]">
+        <ul className="pb-2">
           {data.transactions.map((tx) => {
-            const isIncome = tx.type?.trim().toLowerCase() === "income";
             const gaps = [
               tx.missing.subGroup && t("no sub-category", "thiếu danh mục con"),
-              tx.missing.paymentMethod && t("no payment method", "thiếu cách trả"),
-              tx.missing.items && t("no line items", "chưa có dòng hàng"),
+              tx.missing.paymentMethod && !tx.account && t("no payment method", "thiếu cách trả"),
             ].filter(Boolean) as string[];
-
+            const paid =
+              tx.account ||
+              (tx.missing.paymentMethod ? "" : t(PAYMENT_METHOD_EN[tx.paymentMethod] ?? tx.paymentMethod, PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod));
             return (
-              <li key={tx.id} className="px-[var(--card-pad)] py-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p
-                      className="text-sm font-bold text-[var(--color-text)] truncate"
-                      title={tx.supplier || undefined}
-                    >
-                      {tx.supplier || t("(no name)", "(chưa đặt tên)")}
+              <TxLine
+                key={tx.id}
+                title={tx.supplier || t("(no name)", "(chưa đặt tên)")}
+                type={tx.type}
+                amount={tx.totalAmount}
+                group={tx.categoryGroup}
+                meta={[
+                  tx.categoryGroup ? label(tx.categoryGroup) : t("no group", "chưa có nhóm"),
+                  tx.subGroup && label(tx.subGroup),
+                  paid,
+                ].filter(Boolean).join(" · ")}
+                footer={
+                  gaps.length > 0 && (
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                      <AlertCircle size={13} className="shrink-0 text-[var(--color-warning)]" />
+                      {gaps.join(" · ")}
                     </p>
-                    <p className="text-xs text-[var(--color-text-faint)] mt-0.5">
-                      {tx.categoryGroup || t("no group", "chưa có nhóm")}
-                      {tx.subGroup ? ` · ${tx.subGroup}` : ""}
-                      {" · "}
-                      {PAYMENT_METHOD_LABELS[tx.paymentMethod] || tx.paymentMethod}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 text-sm font-bold tabular-nums whitespace-nowrap ${
-                      isIncome
-                        ? "text-[var(--color-success)]"
-                        : "text-[var(--color-text)]"
-                    }`}
-                  >
-                    {isIncome ? "+" : ""}
-                    {formatVND(tx.totalAmount)}
-                  </span>
-                </div>
-                {gaps.length > 0 && (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
-                    <AlertCircle size={13} className="shrink-0 text-[var(--color-warning)]" />
-                    {gaps.join(" · ")}
-                  </p>
-                )}
-              </li>
+                  )
+                }
+              />
             );
           })}
         </ul>

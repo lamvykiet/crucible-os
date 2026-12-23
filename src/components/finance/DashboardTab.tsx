@@ -405,8 +405,10 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
   ];
 
   // --- Đầu trang: MỘT bản cho cả nhánh có dữ liệu lẫn nhánh tháng trống -------
-  const openAdd = (type: "Expense" | "Income") => {
+  // `date`: mở form từ thẻ Ngày thì ghi vào đúng ngày đang xem ở đó.
+  const openAdd = (type: "Expense" | "Income", date?: string) => {
     setTransactionType(type);
+    setScannedData(date ? { date } : null);
     setIsTransactionModalOpen(true);
   };
   const bump = () => setRefreshKey((prev) => prev + 1);
@@ -691,7 +693,7 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
             date={focusDate}
             isCurrent={isCurrentMonth}
             refreshKey={refreshKey}
-            onAdd={() => openAdd("Expense")}
+            onAdd={(date) => openAdd("Expense", date)}
             weekActions={onNavigate && navBtn("history", t("All transactions", "Toàn bộ giao dịch"))}
             empty={
               <ChartCard title={t("Daily detail", "Chi tiết theo ngày")}>

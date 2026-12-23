@@ -110,14 +110,22 @@ export async function GET(req: Request) {
     const [y, m, d] = todayIso.split("-").map(Number);
     const today = new Date(Date.UTC(y, m - 1, d));
     const yesterday = new Date(today.getTime() - DAY);
-    const weekStart = mondayOf(todayIso);
+    // `week` = một ngày bất kỳ trong tuần muốn xem (nút ‹ › ở thẻ Tuần). Bỏ trống
+    // là tuần đang chạy. `today` vẫn là hôm nay THẬT, để ngày chưa tới vẫn là
+    // chưa tới.
+    const weekParam = searchParams.get("week");
+    const anchor =
+      weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam) && weekParam <= todayIso
+        ? weekParam
+        : todayIso;
+    const weekStart = mondayOf(anchor);
     const weekEnd = new Date(weekStart.getTime() + 7 * DAY);
     const prevWeekStart = new Date(weekStart.getTime() - 7 * DAY);
     // Mười hai tuần để vẽ xu hướng; lấy luôn trong một truy vấn.
     const windowStart = new Date(weekStart.getTime() - 11 * 7 * DAY);
 
     const rows = (await prisma.transaction.findMany({
-      where: { userId: user.id, date: { gte: windowStart, lt: weekEnd } },
+      where: { userId: user.id, date: { gte: windowStart, lt: new Date(Math.max(weekEnd.getTime(), today.getTime() + DAY)) } },
       select: {
         date: true,
         type: true,
@@ -223,6 +231,8 @@ export async function GET(req: Request) {
           to: dayKey(new Date(weekEnd.getTime() - DAY)),
           ...summarise(weekRows),
           topGroups: topGroups(weekRows, 6),
+          /** Tuần đang chạy, hay một tuần đã xong. */
+          running: weekEnd > today,
           /** Số ngày đã trôi qua trong tuần, để tính trung bình cho đúng. */
           elapsedDays: days.filter((d2) => !d2.future).length,
         },

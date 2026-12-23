@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { patchMoneyParts } from "@/lib/transactionPatch";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { applyProjectSplits, syncProjectLedger, ProjectSplitError } from "@/lib/projectLedger";
@@ -106,7 +107,7 @@ export async function PUT(req: Request) {
 
   try {
     const body = await req.json();
-    const { id, date, supplier, type, categoryGroup, subGroup, totalAmount, amount, paymentMethod, notes, source, driveFileIds, subtotal, tax, serviceCharge, discount, items, accountId, toAccountId, projectSplits } = body;
+    const { id, date, supplier, type, categoryGroup, subGroup, totalAmount, amount, paymentMethod, notes, driveFileIds, items, accountId, toAccountId, projectSplits } = body;
 
     const finalAmount = totalAmount || amount;
 
@@ -137,19 +138,15 @@ export async function PUT(req: Request) {
         type: type,
         categoryGroup: categoryGroup || "Other",
         subGroup: subGroup || null,
-        subtotal: subtotal !== undefined ? Number(subtotal) : Number(finalAmount),
-        tax: tax ? Number(tax) : 0,
-        serviceCharge: serviceCharge ? Number(serviceCharge) : 0,
-        discount: discount ? Number(discount) : 0,
-        totalAmount: Number(finalAmount),
-        paymentMethod: paymentMethod || "cash",
+        // Nguồn, tạm tính, thuế, phí, giảm giá, tổng: khoá nào không gửi thì giữ.
+        ...patchMoneyParts(existing, body, Number(finalAmount)),
+        ...("paymentMethod" in body && { paymentMethod: paymentMethod || "unknown" }),
         // Chỉ đụng khoá ngoại khi form CÓ gửi chúng. Form nào không biết tới
         // một trường (gửi thiếu khoá) thì giữ nguyên giá trị trong DB — đừng
         // coi "không gửi" là "xoá đi". Chuỗi rỗng mới là bỏ gắn. Phân bổ dự án
         // theo cùng luật, ở `applyProjectSplits` bên dưới.
         ...("accountId" in body && { accountId: accountId || null }),
         ...("toAccountId" in body && { toAccountId: toAccountId || null }),
-        source: source || "manual",
         ...(driveFileIds !== undefined && { driveFileId: Array.isArray(driveFileIds) ? driveFileIds.join(",") : driveFileIds }),
         notes: notes || null,
         ...(items !== undefined && {

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { compactMoney, formatVND } from "@/lib/formatMoney";
+import { dm } from "@/lib/dayNav";
+import { todayLocalIso } from "@/lib/localDate";
 import { VIZ, pctChange } from "@/lib/viz";
 import ChartCard, { Delta, SeriesKey } from "@/components/charts/ChartCard";
 import { RankList, type RankRow } from "@/components/charts/RankBar";
@@ -27,9 +29,12 @@ interface Side {
 
 const MAX_ROWS = 6;
 
-/** "2026-12-07" → "07/12" */
-const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const span = (s: Side) => (s.from === s.to ? dm(s.from) : `${s.from.slice(8, 10)}–${dm(s.to)}`);
+const span = (s: Side) =>
+  s.from === s.to
+    ? dm(s.from)
+    : s.from.slice(5, 7) === s.to.slice(5, 7)
+      ? `${s.from.slice(8, 10)}–${dm(s.to)}`
+      : `${dm(s.from)}–${dm(s.to)}`;
 
 export default function SamePeriodCard({
   from,
@@ -76,7 +81,12 @@ export default function SamePeriodCard({
 
   const money = (n: number) => compactMoney(n, vi);
   const ready = data && data.q === q ? data : null;
-  const subject = kind === "day" ? t("Today", "Hôm nay") : t("This week", "Tuần này");
+  // Chỉ gọi là "Hôm nay / Tuần này" khi đúng là vậy: thẻ này đi theo nút ‹ ›.
+  const today = todayLocalIso();
+  const subject =
+    kind === "day"
+      ? from === today ? t("Today", "Hôm nay") : t(dm(from), `Ngày ${dm(from)}`)
+      : to >= today ? t("This week", "Tuần này") : t(`Week ${dm(from)}–${dm(to)}`, `Tuần ${dm(from)}–${dm(to)}`);
   const prevName =
     kind === "day"
       ? t("the same day last month", "cùng ngày tháng trước")

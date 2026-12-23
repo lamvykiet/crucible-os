@@ -38,6 +38,7 @@ export const MODULES: ModuleDef[] = [
     key: "finance", href: "/finance", icon: Wallet, en: "Finance", vi: "Tài chính",
     tabs: [
       { href: "/finance?tab=dashboard", icon: LayoutDashboard, en: "Overview", vi: "Tổng quan" },
+      { href: "/finance?tab=history", icon: History, en: "History", vi: "Lịch sử" },
       { href: "/finance?tab=income", icon: TrendingUp, en: "Income", vi: "Thu nhập" },
       { href: "/finance?tab=expense", icon: CreditCard, en: "Expense", vi: "Chi tiêu" },
       { href: "/finance?tab=budget", icon: Target, en: "Budget", vi: "Ngân sách" },
@@ -45,7 +46,6 @@ export const MODULES: ModuleDef[] = [
       { href: "/finance?tab=assets", icon: Package, en: "Assets", vi: "Tài sản" },
       { href: "/finance?tab=accounts", icon: Wallet, en: "Accounts", vi: "Tài khoản" },
       { href: "/finance?tab=projects", icon: Briefcase, en: "Projects", vi: "Dự án" },
-      { href: "/finance?tab=history", icon: History, en: "History", vi: "Lịch sử" },
     ],
   },
   {

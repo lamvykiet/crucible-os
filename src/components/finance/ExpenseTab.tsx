@@ -177,6 +177,11 @@ export default function ExpenseTab() {
   // ngày cuối cùng có chi (giống Tổng quan) — mở tháng 6 mà hiện "hôm nay" là vô nghĩa.
   const lastSpendDay = [...dailySeries].reverse().find((d) => d.amount > 0)?.name ?? null;
   const focusDate = isThisMonth ? todayLocalIso() : lastSpendDay ? `${selectedMonth}-${lastSpendDay}` : null;
+  /** Ghi thêm một khoản vào đúng ngày đang xem. */
+  const addOn = (date: string) => {
+    setScannedData({ date });
+    setIsModalOpen(true);
+  };
   const groupName = (k: string) => (k === OTHER_KEY ? t("Other", "Khác") : label(k));
 
   // --- Bốn con số -----------------------------------------------------------
@@ -364,7 +369,7 @@ export default function ExpenseTab() {
 
       {/* Hai khối ĐẦU TIÊN (chủ dự án 06–07/12): ngày + tuần, cả hai so cùng kỳ tháng trước. */}
       {!isLoading && (
-        <TodayAndWeek date={focusDate} isCurrent={isThisMonth} refreshKey={refreshKey} onAdd={() => setIsModalOpen(true)} />
+        <TodayAndWeek date={focusDate} isCurrent={isThisMonth} refreshKey={refreshKey} onAdd={addOn} />
       )}
 
       <TransactionModal
@@ -563,7 +568,7 @@ export default function ExpenseTab() {
                   <DayTransactionsCard
                     date={selectedDay}
                     refreshKey={refreshKey}
-                    onAddTransaction={() => setIsModalOpen(true)}
+                    onAddTransaction={() => addOn(selectedDay)}
                   />
                   <button
                     onClick={() => setSelectedDay(null)}

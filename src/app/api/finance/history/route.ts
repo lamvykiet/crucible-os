@@ -55,19 +55,20 @@ export async function GET(req: Request) {
       };
     }
 
-    // Quãng nhiều tháng thì 100 dòng là quá ít — cắt ở đó là giấu bớt giao
-    // dịch mà không báo gì. `truncated` để client nói thẳng khi chạm trần.
-    const LIMIT = isDay(from) || isDay(to) ? 1000 : 100;
+    // Tab Lịch sử cộng tổng từ chính các dòng này, nên cắt bớt là tổng sai. Trước
+    // 24/12/2026 xem theo tháng bị cắt ở 100 dòng. Lấy dư một dòng để biết chắc có
+    // bị cắt hay không; bị cắt thì client nói thẳng.
+    const LIMIT = 2000;
     const txs = await prisma.transaction.findMany({
       where: whereClause,
-      orderBy: { date: "desc" },
-      take: LIMIT,
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      take: LIMIT + 1,
       include: { items: true, allocations: { orderBy: { createdAt: "asc" } } }
     });
 
     return NextResponse.json({
       success: true,
-      truncated: txs.length >= LIMIT,
+      truncated: txs.length > LIMIT,
       // `subGroup` và `paymentMethod` PHẢI có mặt ở đây.
       //
       // Thiếu chúng thì form sửa giao dịch mở ra với ô danh mục con trống và
@@ -81,7 +82,7 @@ export async function GET(req: Request) {
       // `accountId`, `toAccountId`, `projectSplits` cũng vậy: thiếu chúng thì sửa
       // một giao dịch ở đây là nó lặng lẽ rời thẻ (dư nợ thẻ đổi) và rời dự án
       // (vốn dự án đếm thiếu).
-      data: txs.map(t => ({
+      data: txs.slice(0, LIMIT).map(t => ({
         id: t.id,
         date: t.date.toISOString().split('T')[0],
         type: t.type,

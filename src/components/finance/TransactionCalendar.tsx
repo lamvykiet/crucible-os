@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/lib/LanguageContext";
 import { todayLocalIso } from "@/lib/localDate";
+import { ledgerTotals } from "@/lib/ledgerTotals";
 
 // Lịch tháng cho tab Lịch sử.
 //
@@ -23,6 +24,7 @@ interface Tx {
   type: string;
   supplier: string;
   amount: number;
+  source?: string;
 }
 
 interface Props {
@@ -48,7 +50,8 @@ function short(n: number): string {
   return String(n);
 }
 
-const isIncome = (t: Tx) => t.type?.trim().toLowerCase() === "income";
+/** Tiền VÀO: thu nhập và hoàn tiền. */
+const isIncome = (t: Tx) => ["income", "refund"].includes(t.type?.trim().toLowerCase());
 
 /**
  * Số tiền trong ô lịch ở khổ điện thoại. Ô chỉ rộng ~49px (375px chia bảy), nên
@@ -157,8 +160,10 @@ export default function TransactionCalendar({
           }
           const iso = `${y}-${pad(m)}-${pad(day)}`;
           const list = byDay.get(iso) ?? [];
-          const spend = list.filter((x) => !isIncome(x)).reduce((s, x) => s + x.amount, 0);
-          const earn = list.filter(isIncome).reduce((s, x) => s + x.amount, 0);
+          // Chi đã trừ hoàn tiền; chuyển khoản và trả gốc KHÔNG phải chi. Trước
+          // 24/12/2026 ô lịch cộng mọi thứ không phải thu nhập, nên trả thẻ 20
+          // triệu hay được hoàn 500k đều hiện thành tiền tiêu.
+          const { spent: spend, income: earn } = ledgerTotals(list);
           const active = selectedDay === iso;
           // Ngày đã qua mà không có khoản nào — chỗ thủng cần nhìn thấy ngay.
           const gap = list.length === 0 && isPast(iso);
@@ -189,9 +194,9 @@ export default function TransactionCalendar({
                 </span>
                 {/* Tổng chi của ngày, để trả lời "ngày này bao nhiêu" mà không
                     phải cộng nhẩm các dòng bên dưới. */}
-                {spend > 0 && (
+                {spend !== 0 && (
                   <span className="hidden md:inline text-xs font-bold text-[var(--color-text)] tabular-nums whitespace-nowrap">
-                    {short(spend)}
+                    {spend < 0 ? "+" : ""}{short(Math.abs(spend))}
                   </span>
                 )}
               </div>
@@ -209,9 +214,9 @@ export default function TransactionCalendar({
                 <>
                   {/* Điện thoại: ô quá hẹp cho tên nơi chi, chỉ hiện tổng. */}
                   <div className="md:hidden mt-0.5 px-0.5 flex flex-col gap-0.5">
-                    {spend > 0 && (
+                    {spend !== 0 && (
                       <div className={`${CELL_NUM} text-[var(--color-text)]`}>
-                        {short(spend)}
+                        {spend < 0 ? "+" : ""}{short(Math.abs(spend))}
                       </div>
                     )}
                     {earn > 0 && (
@@ -237,7 +242,7 @@ export default function TransactionCalendar({
                             : "bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"
                         }`}
                       >
-                        {short(tx.amount)} · {tx.supplier}
+                        {isIncome(tx) ? "+" : ""}{short(tx.amount)} · {tx.supplier}
                       </div>
                     ))}
                     {list.length > 3 && (
