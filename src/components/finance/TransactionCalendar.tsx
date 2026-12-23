@@ -3,6 +3,7 @@
 import { useLanguage } from "@/lib/LanguageContext";
 import { todayLocalIso } from "@/lib/localDate";
 import { ledgerTotals } from "@/lib/ledgerTotals";
+import { compactMoney } from "@/lib/formatMoney";
 
 // Lịch tháng cho tab Lịch sử.
 //
@@ -42,12 +43,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * Rút gọn số tiền cho vừa ô lịch. Ô rộng chừng 100px trên desktop và 45px trên
  * điện thoại, không có chỗ cho "1.234.567 ₫".
  */
-function short(n: number): string {
-  const a = Math.abs(n);
-  if (a >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1).replace(".0", "") + " tỷ";
-  if (a >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(".0", "") + "tr";
-  if (a >= 1_000) return Math.round(n / 1_000) + "k";
-  return String(n);
+function short(n: number, vi: boolean): string {
+  return compactMoney(n, vi);
 }
 
 /** Tiền VÀO: thu nhập và hoàn tiền. */
@@ -67,7 +64,8 @@ export default function TransactionCalendar({
   selectedDay,
   onSelectDay,
 }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const vi = language === "vi";
   const [y, m] = month.split("-").map(Number);
   if (!y || !m) return null;
 
@@ -196,7 +194,7 @@ export default function TransactionCalendar({
                     phải cộng nhẩm các dòng bên dưới. */}
                 {spend !== 0 && (
                   <span className="hidden md:inline text-xs font-bold text-[var(--color-text)] tabular-nums whitespace-nowrap">
-                    {spend < 0 ? "+" : ""}{short(Math.abs(spend))}
+                    {spend < 0 ? "+" : ""}{short(Math.abs(spend), vi)}
                   </span>
                 )}
               </div>
@@ -216,12 +214,12 @@ export default function TransactionCalendar({
                   <div className="md:hidden mt-0.5 px-0.5 flex flex-col gap-0.5">
                     {spend !== 0 && (
                       <div className={`${CELL_NUM} text-[var(--color-text)]`}>
-                        {spend < 0 ? "+" : ""}{short(Math.abs(spend))}
+                        {spend < 0 ? "+" : ""}{short(Math.abs(spend), vi)}
                       </div>
                     )}
                     {earn > 0 && (
                       <div className={`${CELL_NUM} text-[var(--color-success)]`}>
-                        +{short(earn)}
+                        +{short(earn, vi)}
                       </div>
                     )}
                   </div>
@@ -229,7 +227,7 @@ export default function TransactionCalendar({
                   <div className="hidden md:flex flex-col gap-1 mt-1">
                     {earn > 0 && (
                       <div className="text-[10px] font-bold text-[var(--color-success)] tabular-nums whitespace-nowrap px-1">
-                        +{short(earn)} {t("in", "thu")}
+                        +{short(earn, vi)} {t("in", "thu")}
                       </div>
                     )}
                     {list.slice(0, 3).map((tx) => (
@@ -242,7 +240,7 @@ export default function TransactionCalendar({
                             : "bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"
                         }`}
                       >
-                        {isIncome(tx) ? "+" : ""}{short(tx.amount)} · {tx.supplier}
+                        {isIncome(tx) ? "+" : ""}{short(tx.amount, vi)} · {tx.supplier}
                       </div>
                     ))}
                     {list.length > 3 && (

@@ -462,6 +462,9 @@
   --viz-cat-3: var(--rg-4);
   --viz-cat-4: var(--rg-3);
 }
+/* Lớp nền của `.c-card`/`.c-glass` khai SAU `.c-solid::before` nên thắng nó: không
+   đổi `--card-fill` ở đây thì khối đặc có chữ linen trên nền thẻ kem (24/12/2026). */
+.c-solid, .c-gcard.solid { --card-fill: var(--solid); }
 :root {
   --shadow-float: 0 30px 80px rgba(0, 0, 0, .28);
   --shadow-input-glow: 0 0 20px rgba(0, 0, 0, .12);
@@ -1569,6 +1572,11 @@ html { background: var(--bg); }
 /* Nhãn `uppercase` của JSX không còn viết hoa/giãn chữ (xem `.c-main .uppercase`). */
 .c-fin .c-overline { letter-spacing: 0; }
 
+/* Câu dẫn đầu tab nằm thẳng trên nền mesh: chữ mực đè mảng wine/pine thì chìm.
+   Khối này được portal ra `.c-scene`, ngoài `.c-fin`, nên phải dò từ `.c-shell`. */
+.c-shell:has(.c-fin) .c-intro .c-hello:has(.c-hello-title) { background: rgba(var(--cg), .93); border-radius: 20px; padding: 12px 18px; }
+[data-theme="dark"] .c-shell:has(.c-fin) .c-intro .c-hello:has(.c-hello-title) { background: rgba(41, 37, 34, .94); }
+
 /* Thẻ của Finance gần ĐẶC (24/12/2026). Đây là màn hình đọc số dày: kính .60 trên
    mesh đậm làm thẻ và nền gần cùng tông. Kính vẫn giữ ở thanh điều hướng và lớp nổi.
    `var()` resolve tại nơi khai báo nên đổi `--cg-a` thôi là chưa đủ: `--cg-bg` và
@@ -1930,7 +1938,13 @@ html { background: var(--bg); }
 .c-rg .st.w { color: var(--warn-t); } .c-rg .st.w i { background: var(--warn); }
 .c-rg .st.x { color: var(--bad-t); font-weight: 500; } .c-rg .st.x i { background: var(--bad); }
 .c-rg .st.g { color: var(--good-t); font-weight: 500; } .c-rg .st.g i { background: var(--good); }
-@media (max-width: 760px) { .c-rg { gap: 8px; } .c-rg > div { min-width: 72px; } }
+@media (max-width: 760px) {
+  .c-rg { gap: 8px; } .c-rg > div { min-width: 72px; }
+  /* Hàng ngân sách: vòng tiến độ xuống dòng riêng, phần trăm và chữ trạng thái nằm
+     ngang. Để chung một dòng thì ở 375px vòng đè lên "8.100.000 / 8.100.000 ₫". */
+  .fin-budrow > .c-rg { grid-column: 1 / -1; padding-left: 52px; }
+  .fin-budrow > .c-rg > div { display: flex; align-items: center; gap: 10px; }
+}
 
 /* ---- PetalChart: cánh hoa ---- */
 .c-psplit { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px; align-items: center; margin-top: 16px; }
@@ -2626,14 +2640,21 @@ button.ov-li { width: 100%; text-align: left; background: none; border: 0; color
 .fin-psum b { font: 600 17px/24px var(--font-sans); color: var(--label); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fin-wide { width: 100%; height: 44px; margin-top: 12px; justify-content: center; }
 
+/* Công tắc nằm TRẦN trên nền mesh (không ở trong thẻ): rãnh trong suốt .08 làm chữ
+   mực chìm vào mảng pine/wine của nền. Rãnh phải đặc như thẻ. */
+.fin-dens .c-seg, .fin-pctl > .c-seg { background: var(--cg-bg); }
+
 /* Chế độ Gọn (FinanceBrief) */
 .fin-dens { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .fin.brief .fin-attn { grid-column: span 7; } .fin.brief .fin-bb { grid-column: span 7; } .fin.brief .fin-stand { grid-column: span 5; }
 @media (max-width: 960px) { .fin.brief .fin-attn { order: 2; } .fin.brief .fin-bb { order: 3; } .fin.brief .fin-stand { order: 4; } }
 @media (max-width: 767px) { .fin-dens { width: 100%; justify-content: space-between; gap: 8px; } }
 .ov-li.fin-at { align-items: flex-start; padding-block: 10px; }
-.fin-at .g, .fin-stand .ov-li .g { display: block; } .fin-at .p, .fin-at .s { display: block; white-space: normal; }
-.fin-stand .ov-li .p, .fin-stand .ov-li .s { display: block; }
+.ov-li span.p, .ov-li span.s { display: block; }
+.fin-at .p, .fin-at .s { white-space: normal; }
+/* Dòng mà cả hàng là một nút: đường kẻ phải nằm trên <li>, vì nút không có anh em. */
+.ov-lw { position: relative; }
+.ov-lw + .ov-lw::before { content: ""; position: absolute; left: calc(var(--card-pad) + 48px); right: 0; top: 0; height: .5px; background: var(--sep); }
 .fin-at .ic { flex: none; margin-top: 1px; color: var(--label2); }
 .fin-at .ic.bad { color: var(--bad-t); } .fin-at .ic.warn { color: var(--warn-t); }
 .fin-at .go { flex: none; align-self: center; font: 600 13px/18px var(--font-sans); color: var(--acc-t); padding: 7px 12px; border-radius: 999px; background: var(--fill); white-space: nowrap; }

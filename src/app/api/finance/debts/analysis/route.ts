@@ -228,6 +228,8 @@ export async function GET() {
     const interestPaid = rows.reduce((s, r) => s + r.interestPaid, 0);
     const interestLeft = rows.reduce((s, r) => s + r.interestLeft, 0);
     const payoff = rows
+      // Khoản đã tất toán sớm vẫn còn lịch cũ kéo tới tương lai.
+      .filter((r) => r.periodsLeft > 0 && r.status === "active")
       .map((r) => r.payoffDate)
       .filter(Boolean)
       .sort()

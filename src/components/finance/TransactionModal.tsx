@@ -1,17 +1,19 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, ChevronDown, Loader2, Plus, Receipt } from "lucide-react";
+import { X, ChevronDown, Loader2, Plus, Receipt, Trash2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import SubGroupSelect from "./SubGroupSelect";
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from "@/lib/invoice";
-import { invalidateSuppliers, type SupplierSuggestion } from "@/lib/useSuppliers";
+import { PAYMENT_METHOD_EN, PAYMENT_METHODS, PAYMENT_METHOD_LABELS, paymentMethodOfAccount } from "@/lib/invoice";
+import { invalidateSuppliers, useSuppliers, type SupplierSuggestion } from "@/lib/useSuppliers";
+import { topGroups, topSuppliers } from "@/lib/entryDefaults";
+import { formatVND } from "@/lib/formatMoney";
 import SupplierInput from "./SupplierInput";
-import AmountInput from "@/components/ui/AmountInput";
+import AmountInput, { formatAmount } from "@/components/ui/AmountInput";
 import AccountSelect from "./AccountSelect";
 import LineItemsEditor from "./LineItemsEditor";
-import { useAccounts } from "@/lib/useAccounts";
+import { useAccounts, type AccountOption } from "@/lib/useAccounts";
 import ProjectSplitEditor from "./ProjectSplitEditor";
 import type { Split } from "@/lib/projectCost";
 import { useProjects } from "@/lib/useProjects";
@@ -41,30 +43,40 @@ const inputClass =
   "w-full bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 min-h-11 text-base md:text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]";
 const labelClass = "c-overline block";
 
-const PAYMENT_METHOD_EN: Record<string, string> = {
-  cash: "Cash",
-  card: "Card",
-  bank_transfer: "Bank transfer",
-  "e-wallet": "E-wallet",
-  unknown: "Unknown",
-};
+/**
+ * Ghi hoặc sửa một giao dịch bằng tay.
+ *
+ * Thứ tự theo cách người ta nhớ ra khoản chi: bao nhiêu → ở đâu → nhóm nào → ngày,
+ * tài khoản. Bốn thứ đó nằm trên cùng; cách trả, dự án, món hàng, ghi chú nằm sau
+ * "Thêm chi tiết". Nơi quen thì nhóm và tài khoản điền sẵn theo những lần trước,
+ * luôn nhìn thấy và đổi được.
+ *
+ * Form gắn mới mỗi lần mở, nên không cần effect nào để xoá state cũ.
+ */
+export default function TransactionModal(props: TransactionModalProps) {
+  // Hai danh sách tải sẵn cùng trang, để lúc bấm mở form không phải chờ mạng.
+  const accounts = useAccounts();
+  const projects = useProjects(props.projectsRefreshKey ?? 0);
+  if (!props.isOpen) return null;
+  return <TransactionForm {...props} accounts={accounts} projects={projects} />;
+}
 
-export default function TransactionModal({ isOpen, onClose, onSuccess, defaultType = "Expense", initialData, projectsRefreshKey = 0 }: TransactionModalProps) {
+function TransactionForm({
+  onClose, onSuccess, defaultType = "Expense", initialData, accounts, projects,
+}: TransactionModalProps & { accounts: AccountOption[]; projects: ReturnType<typeof useProjects> }) {
   const { t } = useLanguage();
+  const isEditing = !!initialData?.id;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-
-  // Danh mục lấy từ bảng Category, thay cho ba mảng viết cứng trước đây.
-  const [typeForCategories, setTypeForCategories] = useState<string>(initialData?.type || defaultType);
-  const { groupNames, label } = useCategories(typeForCategories);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [formData, setFormData] = useState({
     date: initialData?.date || todayLocalIso(),
     supplier: initialData?.supplier || "",
-    type: defaultType,
+    type: (initialData?.type || defaultType) as string,
     categoryGroup: initialData?.categoryGroup || "",
-    subGroup: "",
-    amount: initialData?.totalAmount?.toString() || "",
+    subGroup: initialData?.subGroup || "",
+    amount: initialData?.totalAmount?.toString() || initialData?.amount?.toString() || "",
     paymentMethod: initialData?.paymentMethod || "unknown",
     accountId: initialData?.accountId || "",
     toAccountId: initialData?.toAccountId || "",
@@ -73,11 +85,16 @@ export default function TransactionModal({ isOpen, onClose, onSuccess, defaultTy
   });
 
   const [items, setItems] = useState<LineItem[]>(initialData?.items || []);
-
-  // Danh sách tài khoản để chọn tiền ra/vào đâu. Không chặn form nếu hỏng:
-  // chưa có tài khoản nào thì ô này chỉ đơn giản không hiện.
-  const accounts = useAccounts();
-  const projects = useProjects(projectsRefreshKey);
+  const { groupNames, label } = useCategories(formData.type);
+  const suppliers = useSuppliers();
+  /** Nơi vừa làm form tự điền nhóm / tài khoản — để nói ra, không điền lén. */
+  const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  // Cách trả suy theo tài khoản cho tới khi người dùng tự chọn.
+  const [payTouched, setPayTouched] = useState(isEditing || !!initialData?.paymentMethod);
+  // Có sẵn nội dung ở phần chi tiết thì mở ra, đừng để người dùng không biết là có.
+  const [showMore, setShowMore] = useState(
+    Boolean(initialData?.notes || initialData?.items?.length || initialData?.projectSplits?.length)
+  );
 
   // Ảnh hoá đơn gốc của giao dịch quét. `driveFileId` là chuỗi id ngăn bằng dấu
   // phẩy — một hoá đơn dài có thể chụp làm nhiều tấm.
@@ -90,62 +107,43 @@ export default function TransactionModal({ isOpen, onClose, onSuccess, defaultTy
     .map((x: string) => x.trim())
     .filter(Boolean);
 
-  // Reset form when initialData changes or modal opens
-  React.useEffect(() => {
-    if (isOpen) {
-      setFormData({
-        date: initialData?.date || todayLocalIso(),
-        supplier: initialData?.supplier || "",
-        type: initialData?.type || defaultType,
-        categoryGroup: initialData?.categoryGroup || "",
-        subGroup: initialData?.subGroup || "",
-        amount: initialData?.totalAmount?.toString() || initialData?.amount?.toString() || "",
-        paymentMethod: initialData?.paymentMethod || "unknown",
-        accountId: initialData?.accountId || "",
-        toAccountId: initialData?.toAccountId || "",
-        projectSplits: (initialData?.projectSplits ?? []) as Split[],
-        notes: initialData?.notes || ""
-      });
-      setItems(initialData?.items || []);
-      setTypeForCategories(initialData?.type || defaultType);
-    }
-  }, [isOpen, initialData, defaultType]);
+  const patch = (p: Partial<typeof formData>) => setFormData((prev) => ({ ...prev, ...p }));
 
-  if (!isOpen) return null;
+  // Đổi loại thì nhóm cũ không còn thuộc danh sách nào — xoá đi để không lưu nhầm
+  // nhóm thu nhập vào một khoản chi.
+  const setType = (type: string) => {
+    if (type === formData.type) return;
+    patch({ type, categoryGroup: "", subGroup: "" });
+    setFilledFrom(null);
+  };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    if (name === "type") {
-      // Đổi loại giao dịch thì nhóm cũ không còn thuộc danh sách nào — xoá đi
-      // để không lưu nhầm nhóm thu nhập vào một khoản chi.
-      setTypeForCategories(value);
-      setFormData({
-        ...formData,
-        type: value as any,
-        categoryGroup: "",
-        subGroup: ""
-      });
-    } else if (name === "categoryGroup") {
-      setFormData({ ...formData, categoryGroup: value, subGroup: "" });
-    } else {
-      setFormData({ ...formData, [name]: value });
-    }
+  const pickAccount = (accountId: string) => {
+    const kind = accounts.find((a) => a.id === accountId)?.kind;
+    patch({ accountId, ...(payTouched ? {} : { paymentMethod: paymentMethodOfAccount(kind) }) });
   };
 
   /**
-   * Chọn một gợi ý thì điền luôn nhóm chi tiêu quen thuộc của nơi đó.
+   * Chọn một nơi quen thì điền nhóm và tài khoản hay dùng ở đó.
    *
-   * Chỉ điền khi ô nhóm đang trống: người dùng đã tự chọn nhóm rồi thì cái họ
-   * chọn mới là đúng, gợi ý không được đè lên. Cũng chỉ dùng gợi ý đúng loại
-   * giao dịch đang chọn — nhóm thu nhập không được rơi vào một khoản chi.
+   * Chỉ điền ô đang TRỐNG: người dùng đã tự chọn rồi thì cái họ chọn mới là đúng.
+   * Chỉ dùng gợi ý đúng loại giao dịch — nhóm thu nhập không được rơi vào khoản chi.
    */
   const applySupplierDefaults = (supplier: SupplierSuggestion) => {
-    setFormData((prev) => {
-      if (prev.categoryGroup) return prev;
-      const preset = supplier.defaultsByType[prev.type];
-      if (!preset) return prev;
-      return { ...prev, categoryGroup: preset.categoryGroup, subGroup: preset.subGroup || "" };
-    });
+    const preset = supplier.defaultsByType[formData.type];
+    if (!preset) return;
+    const p: Partial<typeof formData> = {};
+    if (!formData.categoryGroup && preset.categoryGroup) {
+      p.categoryGroup = preset.categoryGroup;
+      p.subGroup = preset.subGroup || "";
+    }
+    const acc = !formData.accountId && accounts.find((a) => a.id === preset.accountId);
+    if (acc) {
+      p.accountId = acc.id;
+      if (!payTouched) p.paymentMethod = paymentMethodOfAccount(acc.kind);
+    }
+    if (Object.keys(p).length === 0) return;
+    patch(p);
+    setFilledFrom(supplier.name);
   };
 
   /**
@@ -194,7 +192,6 @@ export default function TransactionModal({ isOpen, onClose, onSuccess, defaultTy
 
     setIsSubmitting(true);
     try {
-      const isEditing = !!initialData?.id;
       const res = await fetch("/api/finance/transaction", {
         method: isEditing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -211,21 +208,6 @@ export default function TransactionModal({ isOpen, onClose, onSuccess, defaultTy
         invalidateSuppliers();
         if (onSuccess) onSuccess();
         onClose();
-        // Reset form
-        setFormData({
-          date: todayLocalIso(),
-          supplier: "",
-          type: defaultType,
-          categoryGroup: "",
-          subGroup: "",
-          amount: "",
-          paymentMethod: "unknown",
-          accountId: "",
-          toAccountId: "",
-          projectSplits: [] as Split[],
-          notes: ""
-        });
-        setItems([]);
       } else {
         setError(data.error || t("Something went wrong", "Có lỗi xảy ra"));
       }
@@ -236,31 +218,144 @@ export default function TransactionModal({ isOpen, onClose, onSuccess, defaultTy
     }
   };
 
+  // Xoá nằm trong form chứ không trên từng dòng của danh sách: trên điện thoại nút
+  // xoá sát nút sửa rất dễ bấm nhầm, mà xoá thì không lấy lại được.
+  const handleDelete = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/finance/transaction?id=${initialData.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      invalidateSuppliers();
+      onSuccess?.();
+      onClose();
+    } catch {
+      setError(t("Could not delete the transaction.", "Không xoá được giao dịch."));
+      setConfirmDelete(false);
+      setIsSubmitting(false);
+    }
+  };
+
   const itemsTotal = items.reduce((sum, item) => sum + (Number(item.totalPrice) || 0), 0);
   // Chỉ nhắc khi hai con số thật sự lệch nhau — lệch là dấu hiệu hoặc còn
   // thuế/phí chưa vào dòng nào, hoặc gõ nhầm.
   const totalMismatch = itemsTotal > 0 && Number(formData.amount) !== itemsTotal;
 
+  const amount = Number(formData.amount) || 0;
+  const isTransfer = formData.type === "Transfer";
+  const topG = topGroups(suppliers, formData.type, groupNames);
+  // Nhóm đang chọn mà không nằm trong bốn nhóm hay dùng thì vẫn phải thấy được nó.
+  const chips = formData.categoryGroup && !topG.includes(formData.categoryGroup) ? [formData.categoryGroup, ...topG.slice(0, 3)] : topG;
+  const quickSuppliers = !isEditing && !formData.supplier ? topSuppliers(suppliers, formData.type) : [];
+  const filledAccount = accounts.find((a) => a.id === formData.accountId)?.name;
+
+  // Nút lưu tự nói còn thiếu gì, thay vì bấm rồi mới báo lỗi.
+  const needsGroup = !isTransfer && !formData.categoryGroup && !isEditing;
+  const saveLabel = isSubmitting
+    ? t("Saving…", "Đang lưu…")
+    : amount <= 0
+      ? t("Enter the amount", "Nhập số tiền")
+      : needsGroup
+        ? t("Pick a category to save", "Chọn nhóm để lưu")
+        : `${t("Save", "Lưu")} ${formatVND(amount)}${formData.categoryGroup ? ` · ${label(formData.categoryGroup)}` : ""}`;
+
+  const typeOptions: [string, string][] = [
+    ["Expense", t("Expense", "Chi")],
+    ["Income", t("Income", "Thu")],
+    ["Transfer", t("Transfer", "Chuyển khoản")],
+  ];
+  // Sửa một khoản hoàn tiền hay điều chỉnh: loại của nó phải hiện ra và giữ nguyên.
+  if (!typeOptions.some(([v]) => v === formData.type)) {
+    typeOptions.push([formData.type, formData.type === "Refund" ? t("Refund", "Hoàn tiền") : formData.type === "Adjustment" ? t("Adjustment", "Điều chỉnh") : formData.type]);
+  }
+  const title = isEditing
+    ? t("Edit entry", "Sửa giao dịch")
+    : formData.type === "Income"
+      ? t("Record income", "Ghi khoản thu")
+      : isTransfer
+        ? t("Record a transfer", "Ghi chuyển khoản")
+        : t("Record an expense", "Ghi khoản chi");
+  const chevron = <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)] pointer-events-none" />;
+  const chip = (on: boolean) =>
+    `min-h-11 px-4 rounded-full text-sm transition-colors ${
+      on
+        ? "bg-[var(--color-primary)] text-[var(--color-on-primary)] font-semibold"
+        : "bg-[var(--color-surface-2)] text-[var(--color-text)] border border-[var(--color-border)] hover:bg-[var(--color-surface-3)]"
+    }`;
+
+  const groupPicker = (
+    <div role="group" aria-label={t("Category", "Nhóm")}>
+      <span className={`${labelClass} mb-2`}>{formData.type === "Income" ? t("Income category", "Nhóm thu nhập") : t("Category", "Nhóm")}</span>
+      <div className="flex flex-wrap gap-2">
+        {chips.map((g) => (
+          <button
+            key={g}
+            type="button"
+            aria-pressed={g === formData.categoryGroup}
+            onClick={() => patch(g === formData.categoryGroup ? { categoryGroup: "", subGroup: "" } : { categoryGroup: g, subGroup: "" })}
+            className={chip(g === formData.categoryGroup)}
+          >
+            {label(g)}
+          </button>
+        ))}
+        {groupNames.length > chips.length && (
+          <div className="relative">
+            <select
+              value=""
+              onChange={(e) => patch({ categoryGroup: e.target.value, subGroup: "" })}
+              aria-label={t("Other category", "Nhóm khác")}
+              className={`${chip(false)} appearance-none pr-10 text-base md:text-sm`}
+            >
+              <option value="" disabled>{t("Other…", "Nhóm khác…")}</option>
+              {groupNames.filter((g) => !chips.includes(g)).map((g) => (
+                <option key={g} value={g}>{label(g)}</option>
+              ))}
+            </select>
+            {chevron}
+          </div>
+        )}
+      </div>
+      {formData.categoryGroup && (
+        <div className="mt-3">
+          <SubGroupSelect
+            value={formData.subGroup}
+            group={formData.categoryGroup}
+            type={formData.type}
+            onChange={(subGroup) => patch({ subGroup })}
+            className={`${inputClass} appearance-none pr-10`}
+            trailing={chevron}
+          />
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in">
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className={`bg-[var(--color-surface)] rounded-3xl w-full max-h-[calc(100dvh-2rem)] shadow-xl overflow-hidden flex flex-col ${
-          receiptIds.length > 0 ? "max-w-5xl" : "max-w-2xl"
+          receiptIds.length > 0 ? "max-w-5xl" : "max-w-xl"
         }`}
       >
-        <div className="shrink-0 p-5 md:p-6 border-b border-[var(--color-border)] flex justify-between items-center gap-3">
-          <h2 className="c-h3 text-[var(--color-text)]">
-            {initialData?.id ? t("Edit transaction", "Chỉnh sửa giao dịch") : t("Add manual transaction", "Thêm giao dịch thủ công")}
-          </h2>
+        <div className="shrink-0 px-5 md:px-6 pt-4 pb-3 flex justify-between items-center gap-3">
+          <h2 className="c-serif text-[var(--color-text)]">{title}</h2>
           <button
+            type="button"
             onClick={onClose}
             aria-label={t("Close", "Đóng")}
-            className="shrink-0 -mr-2 w-11 h-11 flex items-center justify-center rounded-lg text-[var(--color-text-faint)] hover:text-[var(--color-error)] hover:bg-[var(--color-surface-2)] transition-colors"
+            className="shrink-0 -mr-2 w-11 h-11 flex items-center justify-center rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
           >
             <X size={20} />
           </button>
         </div>
-        
+
         <div className="flex-1 min-h-0 flex flex-col md:flex-row">
           {receiptIds.length > 0 && (
             <div className="shrink-0 md:w-2/5 max-h-56 md:max-h-none overflow-y-auto bg-[var(--color-surface-2)] border-b md:border-b-0 md:border-r border-[var(--color-border)] p-4 space-y-3">
@@ -294,203 +389,200 @@ export default function TransactionModal({ isOpen, onClose, onSuccess, defaultTy
             </div>
           )}
 
-          <div className="flex-1 min-h-0 overflow-y-auto p-5 md:p-6">
-          {error && <div role="alert" className="mb-4 text-sm text-[var(--color-error)] bg-[var(--color-error-tint)] p-3 rounded-xl">{error}</div>}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Date */}
-            <div className="space-y-2">
-              <label className={labelClass}>{t("Date", "Ngày")}</label>
-              <div className="relative">
-                {/* `appearance-none` + `min-w-0`: trên iOS Safari, input type=date tự
-                    lấy bề rộng theo nội dung và KHÔNG co lại, nên ô ngày phình
-                    rộng hơn mọi ô khác trong cùng lưới. */}
-                <CustomDatePicker
-                  value={formData.date}
-                  onChange={(v) => setFormData((prev) => ({ ...prev, date: v }))}
-                  aria-label={t("Date", "Ngày")}
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 md:px-6 pb-5 flex flex-col gap-5">
+            <div className="c-seg self-stretch" role="group" aria-label={t("Type", "Loại")}>
+              {typeOptions.map(([v, name]) => (
+                <button key={v} type="button" aria-pressed={formData.type === v} onClick={() => setType(v)} className={`c-seg-opt flex-1 justify-center min-h-11 ${formData.type === v ? "active" : ""}`}>
+                  {name}
+                </button>
+              ))}
+            </div>
+
+            {/* Số tiền: thứ duy nhất luôn phải gõ, nên là thứ lớn nhất và đứng đầu. */}
+            <div className="text-center">
+              <div className="flex items-baseline justify-center gap-1.5">
+                <AmountInput
+                  name="amount"
+                  value={formData.amount}
+                  onValueChange={(v) => patch({ amount: v })}
+                  placeholder="0"
+                  autoFocus={!isEditing}
+                  aria-label={t("Amount (VND)", "Số tiền (VND)")}
+                  size={Math.max(1, formatAmount(formData.amount).length)}
+                  className="max-w-full min-w-0 bg-transparent border-0 p-0 text-center text-[44px] leading-[52px] font-semibold tracking-tight tabular-nums text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] placeholder:opacity-50 focus:outline-none"
                 />
+                <span className="text-2xl text-[var(--color-text-faint)]" aria-hidden>₫</span>
               </div>
-            </div>
-
-            {/* Payee / Source */}
-            <div className="space-y-2">
-              <label className={labelClass}>{t("Payee / source", "Nơi chi / nguồn thu")}</label>
-              <SupplierInput
-                value={formData.supplier}
-                onChange={(supplier) => setFormData((prev) => ({ ...prev, supplier }))}
-                onSelect={applySupplierDefaults}
-                placeholder={t("e.g. Coopmart, July salary", "VD: Coopmart, Lương tháng 7")}
-                className={inputClass}
-              />
-            </div>
-
-            {/* Type */}
-            <div className="space-y-2">
-              <label className={labelClass}>{t("Type", "Loại")}</label>
-              <div className="relative">
-                <select name="type" value={formData.type} onChange={handleChange} className={`${inputClass} appearance-none pr-10`}>
-                  <option value="Expense">{t("Expense", "Chi tiêu")}</option>
-                  <option value="Income">{t("Income", "Thu nhập")}</option>
-                  <option value="Transfer">{t("Transfer", "Chuyển khoản")}</option>
-                </select>
-                <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)] pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Category */}
-            <div className="space-y-2">
-              <label className={labelClass}>{formData.type === "Income" ? t("Income category", "Nhóm thu nhập") : formData.type === "Transfer" ? t("Category", "Nhóm") : t("Category", "Nhóm chi tiêu")}</label>
-              <div className="relative">
-                <select name="categoryGroup" value={formData.categoryGroup} onChange={handleChange} className={`${inputClass} appearance-none pr-10`}>
-                  <option value="">{t("— Select —", "— Chọn nhóm —")}</option>
-                  {groupNames.map(cat => (
-                    <option key={cat} value={cat}>{label(cat)}</option>
-                  ))}
-                </select>
-                <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)] pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Subcategory */}
-            <div className="space-y-2">
-              <label className={labelClass}>{t("Sub-category", "Danh mục con")}</label>
-              <SubGroupSelect
-                value={formData.subGroup}
-                group={formData.categoryGroup}
-                type={typeForCategories}
-                onChange={(subGroup) => setFormData((prev) => ({ ...prev, subGroup }))}
-                className={`${inputClass} appearance-none pr-10`}
-                trailing={<ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)] pointer-events-none" />}
-              />
-            </div>
-
-            {/* Amount */}
-            <div className="space-y-2">
-              <label className={labelClass}>{t("Amount (VND)", "Số tiền (VND)")}</label>
-              <AmountInput name="amount" value={formData.amount} onValueChange={(v) => setFormData((prev) => ({ ...prev, amount: v }))} placeholder="125.000" className={inputClass} />
               {totalMismatch && (
                 <button
                   type="button"
-                  onClick={() => setFormData((prev) => ({ ...prev, amount: String(itemsTotal) }))}
-                  className="text-xs text-[var(--color-text-muted)] underline underline-offset-2 hover:text-[var(--color-text)]"
+                  onClick={() => patch({ amount: String(itemsTotal) })}
+                  className="min-h-11 px-3 text-xs text-[var(--color-text-muted)] underline underline-offset-2 hover:text-[var(--color-text)]"
                 >
-                  {t("Line items total:", "Tổng các dòng:")} {itemsTotal.toLocaleString("vi-VN")} ₫
+                  {t("Line items add up to", "Các dòng cộng lại là")} {formatVND(itemsTotal)}. {t("Use that", "Dùng số này")}
                 </button>
               )}
             </div>
 
-            {/* Payment Method */}
-            <div className="space-y-2">
-              <label className={labelClass}>{t("Payment", "Thanh toán")}</label>
-              <div className="relative">
-                <select name="paymentMethod" value={formData.paymentMethod} onChange={handleChange} className={`${inputClass} appearance-none pr-10`}>
-                  {PAYMENT_METHODS.map(m => (
-                    <option key={m} value={m}>{t(PAYMENT_METHOD_EN[m] ?? m, PAYMENT_METHOD_LABELS[m])}</option>
+            <div>
+              <label className={`${labelClass} mb-2`}>
+                {formData.type === "Income" ? t("Source", "Nguồn thu") : isTransfer ? t("Payee", "Nội dung / nơi nhận") : t("Where", "Nơi chi")}
+              </label>
+              <SupplierInput
+                value={formData.supplier}
+                onChange={(supplier) => patch({ supplier })}
+                onSelect={applySupplierDefaults}
+                placeholder={formData.type === "Income" ? t("e.g. July salary", "VD: Lương tháng 7") : t("e.g. Coopmart", "VD: Coopmart")}
+                className={inputClass}
+              />
+              {quickSuppliers.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {quickSuppliers.map((q) => (
+                    <button key={q.name} type="button" onClick={() => { patch({ supplier: q.name }); applySupplierDefaults(q); }} className={`${chip(false)} max-w-full truncate`}>
+                      {q.name}
+                    </button>
                   ))}
-                </select>
-                <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)] pointer-events-none" />
-              </div>
+                </div>
+              )}
             </div>
 
-            {/* Tiền ra/vào tài khoản nào. `paymentMethod` chỉ nói "trả bằng
-                thẻ" — có ba thẻ thì không dò ra số dư từng thẻ. */}
-            <AccountSelect
-              accounts={accounts}
-              value={formData.accountId}
-              onChange={(id) => setFormData((prev) => ({ ...prev, accountId: id }))}
-              type={formData.type}
-              paymentMethod={formData.paymentMethod}
-              selectClassName={inputClass}
-              labelClassName={`${labelClass} mb-2`}
-            />
+            {!isTransfer && groupPicker}
 
-            {/* Phân bổ dự án: chi = vốn/giá thành dự án, thu = doanh thu.
-                Tab Dự án và sổ cái dự án đọc đúng phần này. Chiếm cả hàng vì
-                chia nhiều dự án thì mỗi phần là một khối. */}
-            <div className="col-span-1 md:col-span-2">
-              <ProjectSplitEditor
-                projects={projects}
-                value={formData.projectSplits}
-                onChange={(splits) => setFormData((prev) => ({ ...prev, projectSplits: splits }))}
+            <div className={`grid grid-cols-1 gap-4 ${accounts.length > 0 ? "sm:grid-cols-2" : ""}`}>
+              <div className="min-w-0">
+                <label className={`${labelClass} mb-2`}>{t("Date", "Ngày")}</label>
+                <CustomDatePicker value={formData.date} onChange={(v) => patch({ date: v })} aria-label={t("Date", "Ngày")} />
+              </div>
+              {/* Dưới `credit_card` có ba thẻ thì "trả bằng thẻ" không đủ: phải biết
+                  thẻ NÀO, nếu không dư nợ thẻ đứng im. */}
+              <AccountSelect
+                accounts={accounts}
+                value={formData.accountId}
+                onChange={pickAccount}
                 type={formData.type}
-                totalAmount={formData.amount}
-                categoryGroup={formData.categoryGroup}
+                paymentMethod={formData.paymentMethod}
                 selectClassName={inputClass}
                 labelClassName={`${labelClass} mb-2`}
               />
-            </div>
-
-            {/* Chuyển khoản chạm vào HAI tài khoản. Trả thẻ tín dụng là ví dụ
-                rõ nhất: tiền rời ngân hàng và dư nợ thẻ giảm đi. */}
-            {accounts.length > 0 && formData.type === "Transfer" && (
-              <div className="space-y-2">
-                <label className={labelClass}>
-                  {t("Money into", "Chuyển tới tài khoản")}
-                </label>
-                <div className="relative">
-                  <select
-                    name="toAccountId"
-                    value={formData.toAccountId}
-                    onChange={handleChange}
-                    className={`${inputClass} appearance-none pr-10`}
-                  >
-                    <option value="">{t("— Not set —", "— Chưa chọn —")}</option>
-                    {accounts
-                      .filter((a) => a.id !== formData.accountId)
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                          {a.last4 ? ` ···${a.last4}` : ""}
-                        </option>
+              {/* Chuyển khoản chạm vào HAI tài khoản: trả thẻ tín dụng thì tiền rời
+                  ngân hàng và dư nợ thẻ giảm. */}
+              {accounts.length > 0 && isTransfer && (
+                <div className="sm:col-start-2">
+                  <label className={`${labelClass} mb-2`}>{t("Money into", "Chuyển tới tài khoản")}</label>
+                  <div className="relative">
+                    <select value={formData.toAccountId} onChange={(e) => patch({ toAccountId: e.target.value })} className={`${inputClass} appearance-none pr-10`}>
+                      <option value="">{t("— Not set —", "— Chưa chọn —")}</option>
+                      {accounts.filter((a) => a.id !== formData.accountId).map((a) => (
+                        <option key={a.id} value={a.id}>{a.name}{a.last4 ? ` ···${a.last4}` : ""}</option>
                       ))}
-                  </select>
-                  <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)] pointer-events-none" />
+                    </select>
+                    {chevron}
+                  </div>
                 </div>
-              </div>
-            )}
-            
-            <div className="col-span-1 md:col-span-2 space-y-2">
-               <label className={labelClass}>{t("Notes", "Ghi chú")}</label>
-               <textarea name="notes" value={formData.notes} onChange={handleChange} className={`${inputClass} min-h-[80px] resize-none`}></textarea>
+              )}
             </div>
-          </div>
 
-          {/* Line Items Table */}
-          <div className="mt-6 border-t border-[var(--color-border)] pt-6">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="c-h5 text-[var(--color-text)]">{t("Line items", "Chi tiết món hàng")}</h3>
-              <button 
-                onClick={() => updateItems([...items, { productName: "", quantity: 1, unitPrice: 0, totalPrice: 0 }])}
-                className="c-btn c-btn-secondary c-btn-sm min-h-11 md:min-h-0"
+            {filledFrom && (
+              <p className="text-sm text-[var(--color-text-muted)]" role="status">
+                {t("Filled from earlier entries at", "Điền theo những lần trước ở")} <b className="text-[var(--color-text)]">{filledFrom}</b>
+                {": "}
+                {[formData.categoryGroup && label(formData.categoryGroup), formData.subGroup && label(formData.subGroup), filledAccount].filter(Boolean).join(" · ")}
+                {". "}{t("Change anything.", "Đổi tuỳ ý.")}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowMore((v) => !v)}
+              aria-expanded={showMore}
+              className="min-h-11 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3 text-sm font-semibold text-[var(--color-text)]"
+            >
+              <span>
+                {t("More details", "Thêm chi tiết")}
+                <span className="ml-2 font-normal text-[var(--color-text-muted)]">{t("payment, project, items, notes", "cách trả, dự án, món hàng, ghi chú")}</span>
+              </span>
+              <ChevronDown size={18} className={`flex-none transition-transform ${showMore ? "rotate-180" : ""}`} aria-hidden />
+            </button>
+
+            {showMore && (
+              <>
+                {isTransfer && groupPicker}
+                <div>
+                  <label className={`${labelClass} mb-2`}>{t("Payment", "Cách trả")}</label>
+                  <div className="relative">
+                    <select
+                      value={formData.paymentMethod}
+                      onChange={(e) => { setPayTouched(true); patch({ paymentMethod: e.target.value }); }}
+                      className={`${inputClass} appearance-none pr-10`}
+                    >
+                      {PAYMENT_METHODS.map((m) => (
+                        <option key={m} value={m}>{t(PAYMENT_METHOD_EN[m] ?? m, PAYMENT_METHOD_LABELS[m])}</option>
+                      ))}
+                    </select>
+                    {chevron}
+                  </div>
+                  {!payTouched && formData.accountId && (
+                    <p className="mt-1.5 text-xs text-[var(--color-text-faint)]">{t("Follows the account above.", "Đi theo tài khoản ở trên.")}</p>
+                  )}
+                </div>
+
+                {/* Phân bổ dự án: chi = vốn/giá thành, thu = doanh thu. */}
+                <ProjectSplitEditor
+                  projects={projects}
+                  value={formData.projectSplits}
+                  onChange={(splits) => patch({ projectSplits: splits })}
+                  type={formData.type}
+                  totalAmount={formData.amount}
+                  categoryGroup={formData.categoryGroup}
+                  selectClassName={inputClass}
+                  labelClassName={`${labelClass} mb-2`}
+                />
+
+                <div>
+                  <div className="flex justify-between items-center gap-3 mb-3">
+                    <h3 className="c-h5 text-[var(--color-text)]">{t("Line items", "Chi tiết món hàng")}</h3>
+                    <button
+                      type="button"
+                      onClick={() => updateItems([...items, { productName: "", quantity: 1, unitPrice: 0, totalPrice: 0 }])}
+                      className="c-btn c-btn-secondary c-btn-sm min-h-11 md:min-h-9"
+                    >
+                      <Plus size={14} /> {t("Add row", "Thêm dòng")}
+                    </button>
+                  </div>
+                  <LineItemsEditor items={items} onChange={handleItemChange} onRemove={handleRemoveItem} />
+                </div>
+
+                <div>
+                  <label className={`${labelClass} mb-2`}>{t("Notes", "Ghi chú")}</label>
+                  <textarea value={formData.notes} onChange={(e) => patch({ notes: e.target.value })} aria-label={t("Notes", "Ghi chú")} className={`${inputClass} min-h-[80px] resize-none`} />
+                </div>
+              </>
+            )}
+
+            {isEditing && (
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={isSubmitting}
+                className={`min-h-11 self-start inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-error)] ${confirmDelete ? "px-4 rounded-full bg-[var(--color-error-tint)]" : ""}`}
               >
-                <Plus size={14} /> {t("Add row", "Thêm dòng")}
+                <Trash2 size={16} aria-hidden />
+                {confirmDelete ? t("Tap again to delete for good", "Bấm lần nữa để xoá hẳn") : t("Delete this entry", "Xoá giao dịch này")}
               </button>
-            </div>
-            
-            <LineItemsEditor
-              items={items}
-              onChange={handleItemChange}
-              onRemove={handleRemoveItem}
-            />
-          </div>
+            )}
           </div>
         </div>
 
-        <div className="shrink-0 p-5 md:p-6 border-t border-[var(--color-border)] bg-[var(--color-surface-2)] flex flex-wrap items-center justify-end gap-3">
+        <div className="shrink-0 px-5 md:px-6 py-4 border-t border-[var(--color-border)]">
+          {error && <p role="alert" className="mb-3 text-sm text-[var(--color-error)] bg-[var(--color-error-tint)] p-3 rounded-xl">{error}</p>}
           <button
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="c-btn c-btn-tertiary"
-          >
-            {t("Cancel", "Huỷ")}
-          </button>
-          <button
+            type="button"
             onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="c-btn c-btn-primary"
+            disabled={isSubmitting || amount <= 0 || needsGroup}
+            className="c-btn c-btn-primary w-full min-h-12 justify-center"
           >
             {isSubmitting && <Loader2 size={16} className="animate-spin" />}
-            {t("Save transaction", "Lưu giao dịch")}
+            <span className="truncate">{saveLabel}</span>
           </button>
         </div>
       </div>

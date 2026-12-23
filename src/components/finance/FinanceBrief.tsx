@@ -126,7 +126,8 @@ function AttentionCard({
   onGo: (go: AttentionGo) => void;
 }) {
   const { t } = useLanguage();
-  const shown = items.slice(0, MAX_ATTENTION);
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, MAX_ATTENTION);
   const more = items.length - shown.length;
   const n = items.length;
   const title =
@@ -166,7 +167,11 @@ function AttentionCard({
           {t("Budgets are holding and nothing is due in the next 7 days.", "Ngân sách trong hạn mức, 7 ngày tới không có khoản đến hạn.")}
         </p>
       )}
-      {more > 0 && <p className="fin-note">{t(`${more} more in the full view`, `Còn ${more} việc khác ở bản đầy đủ`)}</p>}
+      {more > 0 && (
+        <button type="button" className="fin-link min-h-11" onClick={() => setAll(true)}>
+          {t(`Show ${more} more`, `Xem thêm ${more} việc`)}
+        </button>
+      )}
       {unknown.length > 0 && (
         <p className="fin-note" role="status">
           {t(`Could not read all of: ${unknown.join(", ")}.`, `Chưa đọc đủ: ${unknown.join(", ")}.`)}{" "}

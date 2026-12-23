@@ -76,17 +76,40 @@ export default function GroupCoverage({ onPickMonth }: Props) {
     };
   }, [selected]);
 
+  const [open, setOpen] = useState(false);
+  const [kindSel, groupSel = ""] = selected.split("|");
+  const groupName = (kindSel === "income" ? income : expense).label(groupSel);
+  const summary = failed
+    ? t("Could not load.", "Không tải được.")
+    : !series
+      ? t("Loading...", "Đang tải...")
+      : missing.length === 0
+        ? t(`${groupName}: all 12 months recorded`, `${groupName}: đủ cả 12 tháng`)
+        : t(`${groupName}: ${missing.length} of 12 months empty`, `${groupName}: ${missing.length} trong 12 tháng chưa có khoản nào`);
+
   const thisMonth = thisMonthLocalIso();
   /** "2026-10" → "10/2026" — chỉ phần CHỮ; giá trị truyền đi vẫn là YYYY-MM. */
   const mLabel = (k: string) => (k.length >= 7 ? `${k.slice(5, 7)}/${k.slice(0, 4)}` : k);
 
   return (
-    <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-5 md:p-6 flex flex-col gap-4 min-w-0">
+    <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] px-5 py-2 md:px-6 min-w-0">
+      {/* Gập lại từ 24/12/2026: lưới 12 tháng cao 580px trên điện thoại, đẩy danh
+          sách giao dịch xuống tận màn hình thứ ba. Dòng tóm tắt vẫn nói kết quả. */}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="w-full min-h-11 flex items-center gap-3 text-left"
+      >
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold text-[var(--color-text)]">{t("Any period missing?", "Có kỳ nào chưa nhập không?")}</span>
+          <span className="block text-xs text-[var(--color-text-muted)]">{summary}</span>
+        </span>
+        <ChevronDown size={18} aria-hidden className={`flex-none text-[var(--color-text-muted)] transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="flex flex-col gap-4 pt-2 pb-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="c-h5 text-[var(--color-text)]">
-            {t("Any period missing?", "Có kỳ nào chưa nhập không?")}
-          </h3>
           <p className="text-xs text-[var(--color-text-faint)] mt-1">
             {t(
               "12 months back, by group — tap a month to jump there",
@@ -217,6 +240,7 @@ export default function GroupCoverage({ onPickMonth }: Props) {
           </p>
         </>
       )}
+      </div>}
     </div>
   );
 }

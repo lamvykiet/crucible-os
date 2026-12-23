@@ -349,7 +349,7 @@ export default function BudgetTab() {
                     return (
                       <div
                         key={r.group}
-                        className="grid items-center gap-x-3 gap-y-2 py-3 border-b border-[var(--line)] first:pt-0 grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,260px)]"
+                        className="fin-budrow grid items-center gap-x-3 gap-y-2 py-3 border-b border-[var(--line)] first:pt-0 grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,260px)]"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <GlassIcon icon={Icon} tone="spend" />

@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 export interface SupplierDefaults {
   categoryGroup: string;
   subGroup: string | null;
+  /** Tài khoản hay trả nhất ở nơi này. */
+  accountId?: string | null;
 }
 
 export interface SupplierSuggestion {

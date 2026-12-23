@@ -26,6 +26,10 @@ interface Entry {
   spellings: Map<string, number>;
   /** Nhóm/danh mục con hay dùng nhất, tách theo loại giao dịch. */
   defaultsByType: Map<string, Defaults>;
+  /** "loại|nhóm|nhóm phụ" → số lần, và "loại|tài khoản" → số lần. Đếm RIÊNG: quán quen
+   *  trả lúc thẻ lúc tiền mặt thì nhóm vẫn phải cộng đủ. */
+  combos: Map<string, number>;
+  accounts: Map<string, number>;
 }
 
 /**
@@ -54,10 +58,10 @@ export async function GET() {
 
   try {
     const [transactionGroups, vendors] = await Promise.all([
-      // Gộp theo cả bốn cột để vừa đếm được số lần dùng, vừa biết tổ hợp
-      // nhóm/danh mục con nào hay đi với nơi này nhất.
+      // Gộp theo cả năm cột để vừa đếm được số lần dùng, vừa biết tổ hợp
+      // nhóm/danh mục con và tài khoản nào hay đi với nơi này nhất.
       prisma.transaction.groupBy({
-        by: ["supplier", "type", "categoryGroup", "subGroup"],
+        by: ["supplier", "type", "categoryGroup", "subGroup", "accountId"],
         where: { userId: user.id },
         _count: { _all: true },
         _max: { date: true },
@@ -77,7 +81,7 @@ export async function GET() {
 
       let entry = merged.get(key);
       if (!entry) {
-        entry = { name, count: 0, lastUsedAt: null, spellings: new Map(), defaultsByType: new Map() };
+        entry = { name, count: 0, lastUsedAt: null, spellings: new Map(), defaultsByType: new Map(), combos: new Map(), accounts: new Map() };
         merged.set(key, entry);
       }
       entry.spellings.set(name, (entry.spellings.get(name) ?? 0) + 1);
@@ -97,13 +101,20 @@ export async function GET() {
       }
 
       // Nhóm rỗng thì không có gì để gợi ý.
+      if (row.accountId) {
+        const k = `${row.type}|${row.accountId}`;
+        entry.accounts.set(k, (entry.accounts.get(k) ?? 0) + count);
+      }
       if (!row.categoryGroup) continue;
+      const combo = `${row.type}|${row.categoryGroup}|${row.subGroup ?? ""}`;
+      const total = (entry.combos.get(combo) ?? 0) + count;
+      entry.combos.set(combo, total);
       const current = entry.defaultsByType.get(row.type);
-      if (!current || count > current.count) {
+      if (!current || total > current.count) {
         entry.defaultsByType.set(row.type, {
           categoryGroup: row.categoryGroup,
           subGroup: row.subGroup,
-          count,
+          count: total,
         });
       }
     }
@@ -128,9 +139,14 @@ export async function GET() {
       .map((entry) => {
         // Cách viết phổ biến hơn thắng, để gợi ý hiện đúng thứ người dùng quen gõ.
         const name = [...entry.spellings.entries()].sort((a, b) => b[1] - a[1])[0][0];
-        const defaultsByType: Record<string, { categoryGroup: string; subGroup: string | null }> = {};
+        const defaultsByType: Record<string, { categoryGroup: string; subGroup: string | null; accountId: string | null }> = {};
         for (const [type, preset] of entry.defaultsByType) {
-          defaultsByType[type] = { categoryGroup: preset.categoryGroup, subGroup: preset.subGroup };
+          const top = [...entry.accounts.entries()].filter(([k]) => k.startsWith(`${type}|`)).sort((a, b) => b[1] - a[1])[0];
+          defaultsByType[type] = {
+            categoryGroup: preset.categoryGroup,
+            subGroup: preset.subGroup,
+            accountId: top ? top[0].slice(type.length + 1) : null,
+          };
         }
         return { name, count: entry.count, lastUsedAt: entry.lastUsedAt, defaultsByType };
       })

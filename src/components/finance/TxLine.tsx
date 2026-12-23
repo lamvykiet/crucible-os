@@ -29,7 +29,7 @@ export default function TxLine({
   type,
   amount,
   group,
-  actions,
+  onOpen,
   footer,
 }: {
   title: ReactNode;
@@ -40,21 +40,28 @@ export default function TxLine({
   amount: number;
   /** Tên nhóm CHUẨN, để lấy icon. */
   group: string;
-  actions?: ReactNode;
+  /** Có thì cả dòng là một nút (mở form sửa). */
+  onOpen?: () => void;
   footer?: ReactNode;
 }) {
   const sign = amountSign(type);
-  return (
-    <li className="ov-li">
+  const body = (
+    <>
       <span className="c-tile lg nb">{createElement(groupIcon(group), { "aria-hidden": true })}</span>
-      <div className="g">
-        <div className="p">{title}</div>
-        <div className="s">{meta}</div>
-        {note && <div className="s">{note}</div>}
+      <span className="g">
+        <span className="p">{title}</span>
+        <span className="s">{meta}</span>
+        {note && <span className="s">{note}</span>}
         {footer}
-      </div>
-      <div className={`r whitespace-nowrap ${sign === "+" ? "pos" : ""}`}>{sign}{formatVND(amount).replace(/\s*₫$/, "")}<small className="u"> ₫</small></div>
-      {actions}
+      </span>
+      <span className={`r whitespace-nowrap ${sign === "+" ? "pos" : ""}`}>{sign}{formatVND(amount).replace(/\s*₫$/, "")}<small className="u"> ₫</small></span>
+    </>
+  );
+  return onOpen ? (
+    <li className="ov-lw">
+      <button type="button" className="ov-li" onClick={onOpen}>{body}</button>
     </li>
+  ) : (
+    <li className="ov-li">{body}</li>
   );
 }

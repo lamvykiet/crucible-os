@@ -16,6 +16,7 @@ import SegRing from "@/components/charts/SegRing";
 import PetalChart, { type Petal } from "@/components/charts/PetalChart";
 import ProgressRing, { type RingTone } from "@/components/charts/ProgressRing";
 import { en } from "@/lib/plural";
+import { DEBT_CATEGORY_GROUP } from "@/lib/debtTransactions";
 import { INCOME_CATEGORIES } from "@/lib/financeCategories";
 import NetWorthCard from "@/components/finance/NetWorthCard";
 import FinanceBrief, { type BriefProps } from "@/components/finance/FinanceBrief";
@@ -37,6 +38,7 @@ export interface OverviewDash {
   month: string;
   monthlyIncome: number;
   monthlyExpense: number;
+  debtPrincipal?: number;
   transactionCount: number;
   elapsedDays: number;
   daysInMonth: number;
@@ -197,6 +199,9 @@ export default function FinanceOverview({
   const hasBudget = budgetRows.length > 0 && data.totalBudget > 0;
   const budgetSpent = budgetRows.reduce((s, b) => s + b.actual, 0);
   const budgetTotal = budgetRows.reduce((s, b) => s + b.budget, 0);
+  // Ngân sách nhóm nợ tính cả tiền gốc, con số chi tiêu lớn thì không. Không nói ra là
+  // "25,2tr" đứng cạnh "140% của 21,6tr" và người đọc chia lại ra 117%.
+  const principalInBudget = budgetRows.some((b) => b.group === DEBT_CATEGORY_GROUP) ? data.debtPrincipal ?? 0 : 0;
   const usedPct = hasBudget ? Math.round((budgetSpent / budgetTotal) * 100) : null;
 
   // ---- Cột 6 tháng -----------------------------------------------------------
@@ -429,17 +434,21 @@ export default function FinanceOverview({
     );
   const dash = "–";
 
+  // Đã vượt cả hạn mức thì nói thẳng là vượt; "hơi quá nhịp" chỉ dành cho lệch nhỏ.
+  const ahead = usedPct !== null && pace !== null ? usedPct - Math.round(pace * 100) : 0;
   const paceWord =
     usedPct === null
       ? null
-      : pace !== null
-        ? usedPct - Math.round(pace * 100) > 5
-          ? t("a little ahead of pace", "hơi quá nhịp")
+      : pace !== null && usedPct <= 100
+        ? ahead > 5
+          ? ahead > 20
+            ? t("well ahead of pace", "quá nhịp nhiều")
+            : t("a little ahead of pace", "hơi quá nhịp")
           : usedPct - Math.round(pace * 100) < -5
             ? t("under pace", "dưới nhịp")
             : t("on pace", "đúng nhịp")
         : usedPct > 100
-          ? t("over budget", "vượt ngân sách")
+          ? t("over budget", "đã vượt ngân sách")
           : t("within budget", "trong ngân sách");
 
   const hero = (() => {
@@ -544,7 +553,8 @@ export default function FinanceOverview({
               {pace !== null && <u style={{ left: `${pace * 100}%` }} />}
             </div>
             <div className="cp">
-              <span>{t("Spent ", "Đã chi ")}<b>{usedPct}%</b> {t("of", "của")} {short(budgetTotal)}</span>
+              <span>{t("Spent ", "Đã chi ")}<b>{usedPct}%</b> {t("of", "của")} {short(budgetTotal)}
+                {principalInBudget > 0 && t(`, incl. ${short(principalInBudget)} loan principal`, `, tính cả ${short(principalInBudget)} trả gốc nợ`)}</span>
               {pace !== null && <span>{t(`Tick: day ${el}/${dim}`, `Vạch: ngày ${el}/${dim}`)}</span>}
             </div>
           </div>

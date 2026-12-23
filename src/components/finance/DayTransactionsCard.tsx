@@ -244,10 +244,10 @@ export default function DayTransactionsCard({
                 ].filter(Boolean).join(" · ")}
                 footer={
                   gaps.length > 0 && (
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
                       <AlertCircle size={13} className="shrink-0 text-[var(--color-warning)]" />
                       {gaps.join(" · ")}
-                    </p>
+                    </span>
                   )
                 }
               />

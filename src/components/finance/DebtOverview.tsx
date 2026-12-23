@@ -180,7 +180,18 @@ export default function DebtOverview({ refreshKey }: { refreshKey: number }) {
     );
 
   const payoff = totals.payoffDate ? viMonthOf(totals.payoffDate) : null;
-  const yearsLeft = totals.monthsLeft > 0 ? (totals.monthsLeft / 12).toFixed(1) : "0";
+  // Đếm theo LỊCH, từ tháng này tới tháng hết nợ. Đếm số kỳ chưa trả thì mỗi kỳ cũ
+  // quên đánh dấu lại cộng thêm một tháng, và câu tự cãi nhau ("05/2027, còn 2,5 năm").
+  const monthsLeft = totals.payoffDate
+    ? Math.max(0, (Number(totals.payoffDate.slice(0, 4)) - Number(nowMonth.slice(0, 4))) * 12
+        + Number(totals.payoffDate.slice(5, 7)) - Number(nowMonth.slice(5, 7)))
+    : 0;
+  const dec = (n: number, d: number) => (vi ? n.toFixed(d).replace(".", ",") : n.toFixed(d));
+  const timeLeft = monthsLeft === 0
+    ? t("due now", "đã tới hạn")
+    : monthsLeft < 24
+      ? t(`${monthsLeft} ${monthsLeft === 1 ? "month" : "months"} to go`, `còn ${monthsLeft} tháng`)
+      : t(`about ${dec(monthsLeft / 12, 1)} years to go`, `còn khoảng ${dec(monthsLeft / 12, 1)} năm`);
   // Tiền lãi tính theo phần trăm của gốc đã vay — câu "vay 2,1 tỷ trả 3,4 tỷ"
   // nói rõ hơn mọi con số lãi suất.
   const interestTotal = totals.interestPaid + totals.interestLeft;
@@ -191,7 +202,7 @@ export default function DebtOverview({ refreshKey }: { refreshKey: number }) {
 
   // --- 1. Tổng quan ---------------------------------------------------------
   const overviewTitle = payoff
-    ? t(`Debt-free in ${payoff} — about ${yearsLeft} years to go`, `Hết nợ vào ${payoff} — còn khoảng ${yearsLeft} năm`)
+    ? t(`Debt-free in ${payoff}, ${timeLeft}`, `Hết nợ vào ${payoff}, ${timeLeft}`)
     : t("Your debts at a glance", "Tổng quan các khoản nợ");
 
   // --- 2. Dư nợ về 0 --------------------------------------------------------
@@ -268,8 +279,8 @@ export default function DebtOverview({ refreshKey }: { refreshKey: number }) {
       <ChartCard
         title={overviewTitle}
         subtitle={t(
-          `${totals.activeCount} active ${totals.activeCount === 1 ? "loan" : "loans"} · average rate ${totals.weightedRate.toFixed(2)}%/yr · from the repayment schedule`,
-          `${totals.activeCount} khoản đang trả · lãi suất bình quân ${totals.weightedRate.toFixed(2)}%/năm · theo lịch trả nợ`
+          `${totals.activeCount} active ${totals.activeCount === 1 ? "loan" : "loans"} · average rate ${dec(totals.weightedRate, 2)}%/yr · from the repayment schedule`,
+          `${totals.activeCount} khoản đang trả · lãi suất bình quân ${dec(totals.weightedRate, 2)}%/năm · theo lịch trả nợ`
         )}
       >
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
@@ -298,7 +309,7 @@ export default function DebtOverview({ refreshKey }: { refreshKey: number }) {
           <StatTile
             label={t("Debt-free on", "Hết nợ vào")}
             value={payoff ?? "—"}
-            note={t(`${yearsLeft} years to go`, `còn khoảng ${yearsLeft} năm`)}
+            note={payoff ? timeLeft : undefined}
           />
         </div>
       </ChartCard>

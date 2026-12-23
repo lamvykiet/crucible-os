@@ -134,3 +134,14 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   "e-wallet": "Ví điện tử",
   unknown: "Không rõ",
 };
+
+/** Cách trả suy từ loại tài khoản: chọn "Timo" là đã nói chuyển khoản rồi. */
+export function paymentMethodOfAccount(kind: string | undefined): string {
+  switch (kind) {
+    case "credit_card": return "card";
+    case "bank": return "bank_transfer";
+    case "ewallet": return "e-wallet";
+    case "cash": return "cash";
+    default: return "unknown";
+  }
+}

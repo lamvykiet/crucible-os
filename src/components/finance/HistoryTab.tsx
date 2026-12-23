@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Filter, Edit2, Trash2, X } from "lucide-react";
+import { Search, Filter, X } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
 import CustomDatePicker from "@/components/ui/CustomDatePicker";
@@ -71,7 +71,6 @@ export default function HistoryTab() {
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedTx, setSelectedTx] = useState<any>(null);
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
 
   const rangeActive = Boolean(fromDate || toDate);
 
@@ -123,24 +122,6 @@ export default function HistoryTab() {
     setLastMonth(selectedMonth);
     setSelectedDay(null);
   }
-
-  const handleDelete = async (id: string) => {
-    if (!confirm(t("Are you sure you want to delete this transaction?", "Bạn có chắc chắn muốn xoá giao dịch này không?"))) return;
-    
-    setIsDeleting(id);
-    try {
-      const res = await fetch(`/api/finance/transaction?id=${id}`, { method: "DELETE" });
-      if (res.ok) {
-        setTransactions(prev => prev.filter(t => t.id !== id));
-      } else {
-        alert(t("Could not delete the transaction.", "Không xoá được giao dịch."));
-      }
-    } catch (err) {
-      alert(t("Could not delete the transaction.", "Không xoá được giao dịch."));
-    } finally {
-      setIsDeleting(null);
-    }
-  };
 
   // Mọi bộ lọc chạy trong bộ nhớ, không gọi lại máy chủ: dữ liệu của cả tháng
   // đã nằm sẵn trong `transactions`.
@@ -258,31 +239,6 @@ export default function HistoryTab() {
       default: return type;
     }
   };
-  // Vùng chạm 44px và cách nhau 12px. Trước đây hai nút chỉ 28px và sát nhau —
-  // trên điện thoại rất dễ bấm nhầm sang nút xoá, mà xoá thì không lấy lại được.
-  const rowActions = (tx: Transaction) => (
-    <div className="flex flex-none justify-end md:gap-2 -mr-3">
-      <button
-        onClick={() => handleEdit(tx)}
-        disabled={isDeleting === tx.id}
-        aria-label={t("Edit", "Chỉnh sửa")}
-        title={t("Edit", "Chỉnh sửa")}
-        className="w-11 h-11 flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-      >
-        <Edit2 size={16} />
-      </button>
-      <button
-        onClick={() => handleDelete(tx.id)}
-        disabled={isDeleting === tx.id}
-        aria-label={t("Delete", "Xoá")}
-        title={t("Delete", "Xoá")}
-        className="w-11 h-11 flex items-center justify-center rounded-xl text-[var(--color-text-faint)] hover:text-[var(--color-error)] hover:bg-[var(--color-error-tint)] transition-colors disabled:opacity-50"
-      >
-        {isDeleting === tx.id ? <span className="animate-spin inline-block">⍥</span> : <Trash2 size={16} />}
-      </button>
-    </div>
-  );
-
   // Câu kết luận: đếm theo danh sách đang tải (tháng đang chọn hoặc khoảng ngày).
   const nExpense = transactions.filter((x) => x.type.toLowerCase() === "expense").length;
   const nIncome = transactions.filter((x) => x.type.toLowerCase() === "income").length;
@@ -608,7 +564,7 @@ export default function HistoryTab() {
                               t(PAYMENT_METHOD_EN[tx.paymentMethod] ?? tx.paymentMethod, PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod)),
                         ].filter(Boolean).join(" · ")}
                         note={tx.note}
-                        actions={rowActions(tx)}
+                        onOpen={() => handleEdit(tx)}
                       />
                     );
                   })}
