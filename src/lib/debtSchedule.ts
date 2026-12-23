@@ -137,7 +137,10 @@ export function recalcFrom(
 /** Dòng tóm tắt của khoản nợ, suy từ lịch: kỳ đã chốt cuối và kỳ chưa trả kế tiếp. */
 export function debtSummary(rows: ScheduleRow[], fallbackRate: number) {
   const lastPaid = rows.filter((r) => r.status === "paid").at(-1);
-  const next = rows.find((r) => r.status === "projected");
+  // Kỳ kế tiếp là kỳ SAU kỳ đã chốt cuối. Một kỳ cũ quên đánh dấu vẫn còn "projected";
+  // lấy nó thì số trả hàng tháng nhảy về con số của năm ngoái.
+  const open = rows.filter((r) => r.status === "projected");
+  const next = open.find((r) => !lastPaid || r.period > lastPaid.period) ?? open[0];
   return {
     remaining: lastPaid ? lastPaid.closingBalance : rows[0].openingBalance,
     monthlyPayment: next ? next.payment : 0,

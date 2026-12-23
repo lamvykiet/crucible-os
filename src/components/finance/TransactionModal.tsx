@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { X, ChevronDown, Loader2, Plus, Receipt, Trash2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
-import { useCategories } from "@/lib/useCategories";
+import { reloadCategories, useCategories } from "@/lib/useCategories";
 import SubGroupSelect from "./SubGroupSelect";
 import { PAYMENT_METHOD_EN, PAYMENT_METHODS, PAYMENT_METHOD_LABELS, paymentMethodOfAccount } from "@/lib/invoice";
 import { invalidateSuppliers, useSuppliers, type SupplierSuggestion } from "@/lib/useSuppliers";
@@ -85,10 +85,12 @@ function TransactionForm({
   });
 
   const [items, setItems] = useState<LineItem[]>(initialData?.items || []);
-  const { groupNames, label } = useCategories(formData.type);
+  const { groupNames, label, isLoading: groupsLoading } = useCategories(formData.type);
   const suppliers = useSuppliers();
   /** Nơi vừa làm form tự điền nhóm / tài khoản — để nói ra, không điền lén. */
   const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  /** Giá trị do gợi ý điền. Đổi sang nơi khác thì chỉ những ô này được thay. */
+  const [auto, setAuto] = useState<{ group?: string; account?: string }>({});
   // Cách trả suy theo tài khoản cho tới khi người dùng tự chọn.
   const [payTouched, setPayTouched] = useState(isEditing || !!initialData?.paymentMethod);
   // Có sẵn nội dung ở phần chi tiết thì mở ra, đừng để người dùng không biết là có.
@@ -107,43 +109,53 @@ function TransactionForm({
     .map((x: string) => x.trim())
     .filter(Boolean);
 
+  // Chưa tự chọn cách trả thì nó đi theo tài khoản, kể cả tài khoản do ⌘K điền sẵn.
+  const paymentMethod =
+    !payTouched && formData.accountId
+      ? paymentMethodOfAccount(accounts.find((a) => a.id === formData.accountId)?.kind)
+      : formData.paymentMethod;
+
   const patch = (p: Partial<typeof formData>) => setFormData((prev) => ({ ...prev, ...p }));
 
   // Đổi loại thì nhóm cũ không còn thuộc danh sách nào — xoá đi để không lưu nhầm
   // nhóm thu nhập vào một khoản chi.
   const setType = (type: string) => {
     if (type === formData.type) return;
-    patch({ type, categoryGroup: "", subGroup: "" });
+    // Đích đến chỉ thuộc về chuyển khoản: ô bị ẩn mà giá trị còn thì khoản chi lại
+    // cộng tiền cho một tài khoản khác.
+    patch({ type, categoryGroup: "", subGroup: "", ...(type === "Transfer" ? {} : { toAccountId: "" }) });
     setFilledFrom(null);
+    setAuto((a) => ({ account: a.account }));
   };
 
   const pickAccount = (accountId: string) => {
-    const kind = accounts.find((a) => a.id === accountId)?.kind;
-    patch({ accountId, ...(payTouched ? {} : { paymentMethod: paymentMethodOfAccount(kind) }) });
+    patch({ accountId });
+    setAuto((a) => ({ group: a.group }));
   };
 
   /**
    * Chọn một nơi quen thì điền nhóm và tài khoản hay dùng ở đó.
    *
-   * Chỉ điền ô đang TRỐNG: người dùng đã tự chọn rồi thì cái họ chọn mới là đúng.
+   * Chỉ điền ô đang TRỐNG hoặc ô do chính gợi ý trước điền: người dùng đã tự chọn thì
+   * cái họ chọn mới là đúng. Đổi từ nơi A sang nơi B thì thứ của A phải đi theo A.
    * Chỉ dùng gợi ý đúng loại giao dịch — nhóm thu nhập không được rơi vào khoản chi.
    */
   const applySupplierDefaults = (supplier: SupplierSuggestion) => {
     const preset = supplier.defaultsByType[formData.type];
-    if (!preset) return;
     const p: Partial<typeof formData> = {};
-    if (!formData.categoryGroup && preset.categoryGroup) {
-      p.categoryGroup = preset.categoryGroup;
-      p.subGroup = preset.subGroup || "";
+    const next: typeof auto = {};
+    if (!formData.categoryGroup || formData.categoryGroup === auto.group) {
+      p.categoryGroup = preset?.categoryGroup || "";
+      p.subGroup = preset?.subGroup || "";
+      next.group = p.categoryGroup || undefined;
     }
-    const acc = !formData.accountId && accounts.find((a) => a.id === preset.accountId);
-    if (acc) {
-      p.accountId = acc.id;
-      if (!payTouched) p.paymentMethod = paymentMethodOfAccount(acc.kind);
+    if (!formData.accountId || formData.accountId === auto.account) {
+      p.accountId = accounts.find((a) => a.id === preset?.accountId)?.id || "";
+      next.account = p.accountId || undefined;
     }
-    if (Object.keys(p).length === 0) return;
     patch(p);
-    setFilledFrom(supplier.name);
+    setAuto(next);
+    setFilledFrom(next.group || next.account ? supplier.name : null);
   };
 
   /**
@@ -197,6 +209,7 @@ function TransactionForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
+          paymentMethod,
           items: items,
           id: initialData?.id
         })
@@ -254,7 +267,9 @@ function TransactionForm({
   const filledAccount = accounts.find((a) => a.id === formData.accountId)?.name;
 
   // Nút lưu tự nói còn thiếu gì, thay vì bấm rồi mới báo lỗi.
-  const needsGroup = !isTransfer && !formData.categoryGroup && !isEditing;
+  // Danh mục tải hỏng thì không có gì để chọn: vẫn cho lưu (như form cũ), kèm nút tải lại.
+  const groupsFailed = !groupsLoading && groupNames.length === 0;
+  const needsGroup = !isTransfer && !formData.categoryGroup && !isEditing && !groupsFailed;
   const saveLabel = isSubmitting
     ? t("Saving…", "Đang lưu…")
     : amount <= 0
@@ -269,8 +284,10 @@ function TransactionForm({
     ["Transfer", t("Transfer", "Chuyển khoản")],
   ];
   // Sửa một khoản hoàn tiền hay điều chỉnh: loại của nó phải hiện ra và giữ nguyên.
-  if (!typeOptions.some(([v]) => v === formData.type)) {
-    typeOptions.push([formData.type, formData.type === "Refund" ? t("Refund", "Hoàn tiền") : formData.type === "Adjustment" ? t("Adjustment", "Điều chỉnh") : formData.type]);
+  // Lấy theo loại LÚC MỞ, không theo loại đang chọn: bấm nhầm sang "Chi" còn quay lại được.
+  const original = String(initialData?.type || defaultType);
+  if (!typeOptions.some(([v]) => v === original)) {
+    typeOptions.push([original, original === "Refund" ? t("Refund", "Hoàn tiền") : original === "Adjustment" ? t("Adjustment", "Điều chỉnh") : original]);
   }
   const title = isEditing
     ? t("Edit entry", "Sửa giao dịch")
@@ -290,6 +307,12 @@ function TransactionForm({
   const groupPicker = (
     <div role="group" aria-label={t("Category", "Nhóm")}>
       <span className={`${labelClass} mb-2`}>{formData.type === "Income" ? t("Income category", "Nhóm thu nhập") : t("Category", "Nhóm")}</span>
+      {groupsFailed && (
+        <p className="text-sm text-[var(--color-text)]" role="alert">
+          {t("Categories could not be loaded. You can save now and pick one later.", "Chưa tải được danh mục. Có thể lưu trước rồi chọn nhóm sau.")}{" "}
+          <button type="button" className="min-h-11 px-2 underline underline-offset-2 font-semibold" onClick={() => reloadCategories()}>{t("Try again", "Thử lại")}</button>
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {chips.map((g) => (
           <button
@@ -392,7 +415,7 @@ function TransactionForm({
           <div className="flex-1 min-h-0 overflow-y-auto px-5 md:px-6 pb-5 flex flex-col gap-5">
             <div className="c-seg self-stretch" role="group" aria-label={t("Type", "Loại")}>
               {typeOptions.map(([v, name]) => (
-                <button key={v} type="button" aria-pressed={formData.type === v} onClick={() => setType(v)} className={`c-seg-opt flex-1 justify-center min-h-11 ${typeOptions.length > 3 ? "max-sm:px-1.5 max-sm:gap-0" : ""} ${formData.type === v ? "active" : ""}`}>
+                <button key={v} type="button" aria-pressed={formData.type === v} onClick={() => setType(v)} className={`c-seg-opt flex-1 justify-center min-h-11 ${typeOptions.length > 3 ? "max-sm:px-1!" : ""} ${formData.type === v ? "active" : ""}`}>
                   {name}
                 </button>
               ))}
@@ -460,7 +483,7 @@ function TransactionForm({
                 value={formData.accountId}
                 onChange={pickAccount}
                 type={formData.type}
-                paymentMethod={formData.paymentMethod}
+                paymentMethod={paymentMethod}
                 selectClassName={inputClass}
                 labelClassName={`${labelClass} mb-2`}
               />
@@ -511,7 +534,7 @@ function TransactionForm({
                   <label className={`${labelClass} mb-2`}>{t("Payment", "Cách trả")}</label>
                   <div className="relative">
                     <select
-                      value={formData.paymentMethod}
+                      value={paymentMethod}
                       onChange={(e) => { setPayTouched(true); patch({ paymentMethod: e.target.value }); }}
                       className={`${inputClass} appearance-none pr-10`}
                     >

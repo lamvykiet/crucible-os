@@ -74,9 +74,12 @@ export default function HistoryTab() {
 
   const rangeActive = Boolean(fromDate || toDate);
 
-  const loadTransactions = async (controller?: AbortController) => {
-    setIsLoading(true);
-    setDayLimit(DAYS_PER_PAGE);
+  /** `quiet`: tải lại sau khi sửa. Giữ danh sách và số ngày đã mở, để dòng vừa sửa còn trước mắt. */
+  const loadTransactions = async (controller?: AbortController, quiet = false) => {
+    if (!quiet) {
+      setIsLoading(true);
+      setDayLimit(DAYS_PER_PAGE);
+    }
     try {
       const monthParam = selectedMonth || thisMonthLocalIso();
       const params = rangeActive
@@ -177,6 +180,7 @@ export default function HistoryTab() {
     setOnlyIncomplete(false);
     setFromDate("");
     setToDate("");
+    setSelectedDay(null);
   };
 
   const handleEdit = (tx: Transaction) => {
@@ -411,7 +415,7 @@ export default function HistoryTab() {
               </span>
               <CustomDatePicker
                 value={fromDate}
-                onChange={setFromDate}
+                onChange={(d) => { setFromDate(d); setSelectedDay(null); }}
                 allowClear
                 placeholder={t("Any start", "Không giới hạn")}
                 aria-label={t("From date", "Từ ngày")}
@@ -425,7 +429,7 @@ export default function HistoryTab() {
               </span>
               <CustomDatePicker
                 value={toDate}
-                onChange={setToDate}
+                onChange={(d) => { setToDate(d); setSelectedDay(null); }}
                 allowClear
                 placeholder={t("Any end", "Không giới hạn")}
                 aria-label={t("To date", "Đến ngày")}
@@ -587,7 +591,7 @@ export default function HistoryTab() {
       <TransactionModal 
         isOpen={editModalOpen} 
         onClose={() => setEditModalOpen(false)} 
-        onSuccess={() => loadTransactions()} 
+        onSuccess={() => loadTransactions(undefined, true)} 
         defaultType={selectedTx?.type || "Expense"}
         initialData={selectedTx}
       />

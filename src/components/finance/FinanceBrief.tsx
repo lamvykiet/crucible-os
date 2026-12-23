@@ -29,6 +29,9 @@ export interface BriefProps {
   budgets: BudgetRow[];
   debtRatio: number | null;
   drafts: number;
+  /** Không đọc được số bản nháp / khoản thiếu dữ liệu. */
+  gapsFailed: boolean;
+  onRetry: () => void;
   blankDays: number[];
   missingSubGroup: number;
   refreshKey: number;
@@ -89,8 +92,9 @@ export default function FinanceBrief(p: BriefProps) {
         <AttentionCard
           items={items}
           loading={p.isCurrentMonth && dueLoading}
-          unknown={p.isCurrentMonth ? dueUnknown : []}
-          onRetry={retry}
+          unknown={[...(p.isCurrentMonth ? dueUnknown : []), ...(p.gapsFailed ? [t("receipts waiting for review", "hoá đơn chờ duyệt")] : [])]}
+          hasBudget={p.budgets.some((b) => b.budget > 0)}
+          onRetry={() => { retry(); if (p.gapsFailed) p.onRetry(); }}
           onGo={run}
         />
         <BudgetBars rows={p.budgets} pace={p.pace} month={p.month} label={(g) => label(g) || g} money={money} onOpen={() => p.onNavigate?.("budget")} />
@@ -116,12 +120,14 @@ function AttentionCard({
   items,
   loading,
   unknown,
+  hasBudget,
   onRetry,
   onGo,
 }: {
   items: AttentionItem[];
   loading: boolean;
   unknown: string[];
+  hasBudget: boolean;
   onRetry: () => void;
   onGo: (go: AttentionGo) => void;
 }) {
@@ -164,7 +170,9 @@ function AttentionCard({
       {n === 0 && !loading && unknown.length === 0 && (
         <p className="fin-ok">
           <CheckCircle2 size={18} aria-hidden />
-          {t("Budgets are holding and nothing is due in the next 7 days.", "Ngân sách trong hạn mức, 7 ngày tới không có khoản đến hạn.")}
+          {hasBudget
+            ? t("Budgets are holding and nothing is due in the next 7 days.", "Ngân sách trong hạn mức, 7 ngày tới không có khoản đến hạn.")
+            : t("Nothing is due in the next 7 days. No budget is set, so overspending is not checked.", "7 ngày tới không có khoản đến hạn. Chưa đặt ngân sách nên chưa soi được chi vượt.")}
         </p>
       )}
       {more > 0 && (

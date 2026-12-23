@@ -33,11 +33,14 @@ test("giao dịch trước ngày chốt số dư không được cộng lần ha
 const row = { id: "x", date: d("2026-12-01"), supplier: "Vay", type: "Expense", categoryGroup: "g", subGroup: "s",
   totalAmount: 5, paymentMethod: "bank_transfer", source: "debt", notes: "Kỳ 3/240 — lãi 9% × 31 ngày", userId: "u" };
 test("lưu lại kỳ đã trả: giữ tài khoản và ghi chú tay, thay ghi chú máy sinh", () => {
-  const old = { accountId: "timo", toAccountId: null, paymentMethod: "card", notes: "Kỳ 3/240 — lãi 8% × 31 ngày" };
+  const old = { accountId: "timo", toAccountId: null, paymentMethod: "card", notes: "Kỳ 3/240 — lãi 8% × 31 ngày", categoryGroup: "Vay nợ", subGroup: null };
   const r = keepUserFields(row, old);
   assert.equal(r.accountId, "timo");
   assert.equal(r.paymentMethod, "card");
   assert.equal(r.notes, row.notes);
+  // Nhóm đã đổi tên hoặc người dùng tự xếp lại thì không quay về tên viết cứng.
+  assert.equal(r.categoryGroup, "Vay nợ");
+  assert.equal(r.subGroup, "");
   assert.equal(keepUserFields(row, { ...old, notes: "trả sớm" }).notes, "trả sớm");
   assert.deepEqual(keepUserFields(row, undefined), row);
 });
@@ -52,4 +55,18 @@ test("hôm nay: nhận ngày của người dùng, bỏ ngày lệch quá một 
   const now = new Date("2026-12-23T18:30:00Z"); // 01:30 ngày 24 ở Việt Nam
   assert.equal(iso(clientToday("2026-12-24", now)), "2026-12-24");
   for (const bad of [null, "2026-12-30", "2026-13-01", "x"]) assert.equal(iso(clientToday(bad, now)), "2026-12-23");
+});
+test("kỳ kế tiếp là kỳ sau kỳ đã chốt cuối, không phải kỳ cũ quên đánh dấu", () => {
+  const s = (period, status, payment) => ({ period, status, payment, openingBalance: 100, closingBalance: 100 - period, interestRate: 9 });
+  assert.equal(debtSummary([s(1, "projected", 5), s(2, "paid", 7), s(3, "projected", 8)], 9).monthlyPayment, 8);
+  // Chỉ còn mỗi kỳ cũ chưa trả: khoản nợ vẫn đang mở.
+  const only = debtSummary([s(1, "projected", 5), s(2, "paid", 7)], 9);
+  assert.equal(only.monthlyPayment, 5);
+  assert.equal(only.status, "active");
+});
+test("khoản chi còn sót tài khoản đích không cộng tiền cho tài khoản đó", () => {
+  const two = [acc({ openingDate: null }), acc({ id: "b", openingDate: null })];
+  const run = (type) => { const r = accountBalances(two, [tx("2026-12-11", type, 100, { toAccountId: "b" })]); return (r.accounts ?? r.rows).map((x) => x.balance); };
+  assert.deepEqual(run("Expense"), [900, 1000]);
+  assert.deepEqual(run("Transfer"), [900, 1100]);
 });

@@ -42,7 +42,7 @@ export async function POST(req: Request) {
         // Tiền ra/vào tài khoản nào. Rỗng vẫn hợp lệ: giao dịch cũ và giao dịch
         // quét từ hoá đơn chưa chắc biết thẻ nào.
         accountId: accountId || null,
-        toAccountId: toAccountId || null,
+        toAccountId: type === "Transfer" ? toAccountId || null : null,
         source: source || "manual",
         driveFileId: driveFileIds ? (Array.isArray(driveFileIds) ? driveFileIds.join(",") : driveFileIds) : null,
         notes: notes || null,
@@ -146,7 +146,10 @@ export async function PUT(req: Request) {
         // coi "không gửi" là "xoá đi". Chuỗi rỗng mới là bỏ gắn. Phân bổ dự án
         // theo cùng luật, ở `applyProjectSplits` bên dưới.
         ...("accountId" in body && { accountId: accountId || null }),
-        ...("toAccountId" in body && { toAccountId: toAccountId || null }),
+        // Đích đến chỉ có nghĩa với chuyển khoản: đổi loại sang chi thì bỏ, dù form có gửi hay không.
+        ...(type !== "Transfer"
+          ? { toAccountId: null }
+          : "toAccountId" in body && { toAccountId: toAccountId || null }),
         ...(driveFileIds !== undefined && { driveFileId: Array.isArray(driveFileIds) ? driveFileIds.join(",") : driveFileIds }),
         notes: notes || null,
         ...(items !== undefined && {

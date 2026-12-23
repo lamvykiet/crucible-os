@@ -5,7 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { CalendarDays, CalendarRange, CalendarCheck } from "lucide-react";
 import TransactionModal from "./TransactionModal";
 import ScanInvoiceModal from "./ScanInvoiceModal";
@@ -140,10 +140,13 @@ export default function ExpenseTab() {
   const [data, setData] = useState<ExpenseData>(EMPTY);
   const [failed, setFailed] = useState(false);
 
+  // Lưu xong thì tải lại ngầm, không gỡ khối Ngày/Tuần: xem DashboardTab.
+  const shownMonth = useRef<string | null>(null);
+
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
-      setIsLoading(true);
+      if (shownMonth.current !== selectedMonth) setIsLoading(true);
       try {
         const monthParam = selectedMonth || thisMonthLocalIso();
         const res = await fetch(`/api/finance/expense?month=${monthParam}&today=${todayLocalIso()}`, { signal: controller.signal });
@@ -151,6 +154,7 @@ export default function ExpenseTab() {
         if (res.ok && result?.success) {
           setData({ ...EMPTY, ...result.data });
           setFailed(false);
+          shownMonth.current = selectedMonth;
         } else {
           setData(EMPTY);
           setFailed(true);

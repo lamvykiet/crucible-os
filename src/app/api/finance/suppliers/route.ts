@@ -74,7 +74,7 @@ export async function GET() {
 
     const merged = new Map<string, Entry>();
 
-    const entryFor = (rawName: string): Entry | null => {
+    const entryFor = (rawName: string, uses = 1): Entry | null => {
       const name = String(rawName ?? "").trim();
       const key = normalizeSupplier(name);
       if (!key || PLACEHOLDER_NAMES.has(name.toLowerCase())) return null;
@@ -84,12 +84,12 @@ export async function GET() {
         entry = { name, count: 0, lastUsedAt: null, spellings: new Map(), defaultsByType: new Map(), combos: new Map(), accounts: new Map() };
         merged.set(key, entry);
       }
-      entry.spellings.set(name, (entry.spellings.get(name) ?? 0) + 1);
+      entry.spellings.set(name, (entry.spellings.get(name) ?? 0) + uses);
       return entry;
     };
 
     for (const row of transactionGroups) {
-      const entry = entryFor(row.supplier);
+      const entry = entryFor(row.supplier, row._count._all);
       if (!entry) continue;
 
       const count = row._count._all;

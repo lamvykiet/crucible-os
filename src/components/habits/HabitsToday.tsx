@@ -227,7 +227,7 @@ export default function HabitsToday() {
     // Bản cũ nuốt lỗi: số tự tụt lại mà không có lời nào.
     await load();
     if (!saved) {
-      setError(t(`"${habit.name}" was not saved. Check the connection and tap again.`, `Chưa lưu được "${habit.name}". Kiểm tra mạng rồi bấm lại.`));
+      setError(t(`"${habit.name}" may not have been saved. Check the number shown, then tap again if it is wrong.`, `Có thể chưa lưu được "${habit.name}". Xem lại con số đang hiện, sai thì bấm lại.`));
     }
     loadReports();
   };

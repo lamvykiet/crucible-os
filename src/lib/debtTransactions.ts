@@ -64,13 +64,16 @@ export interface DebtTxRow {
 const AUTO_NOTE = /^Kỳ \d+\/\d+ — /;
 
 /**
- * Sửa một kỳ đã trả là xoá rồi tạo lại giao dịch của nó. Những gì NGƯỜI DÙNG đã đặt
+ * Sửa một kỳ đã trả là tính lại giao dịch của nó. Những gì NGƯỜI DÙNG đã đặt
  * trên giao dịch cũ (trả từ tài khoản nào, bằng cách nào, ghi chú tay) phải đi theo
  * sang bản mới; ngày, số tiền và ghi chú máy sinh thì lấy của bản mới.
  */
 export function keepUserFields(
   row: DebtTxRow,
-  old: { accountId: string | null; toAccountId: string | null; paymentMethod: string; notes: string | null } | undefined
+  old: {
+    accountId: string | null; toAccountId: string | null; paymentMethod: string; notes: string | null;
+    categoryGroup: string; subGroup: string | null;
+  } | undefined
 ): DebtTxRow {
   if (!old) return row;
   return {
@@ -78,6 +81,10 @@ export function keepUserFields(
     accountId: old.accountId,
     toAccountId: old.toAccountId,
     paymentMethod: old.paymentMethod || row.paymentMethod,
+    // Nhóm có thể đã đổi tên ở Cài đặt, hoặc người dùng tự xếp lại. Ghi đè tên viết
+    // cứng thì giao dịch rơi vào một nhóm không còn tồn tại.
+    categoryGroup: old.categoryGroup || row.categoryGroup,
+    subGroup: old.categoryGroup ? old.subGroup ?? "" : row.subGroup,
     notes: old.notes && !AUTO_NOTE.test(old.notes) ? old.notes : row.notes,
   };
 }

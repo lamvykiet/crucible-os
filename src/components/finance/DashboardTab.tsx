@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   Calendar, Receipt, DollarSign, CreditCard, ArrowLeftRight, Target,
   PiggyBank, AlertCircle, TrendingUp, CalendarX, ListChecks, CalendarDays,
@@ -165,6 +165,7 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
   const [transactionType, setTransactionType] = useState<"Expense" | "Income" | "Transfer">("Expense");
   const [refreshKey, setRefreshKey] = useState(0);
   const [isIncompleteOpen, setIsIncompleteOpen] = useState(false);
+  const [gapsFailed, setGapsFailed] = useState(false);
   const [gaps, setGaps] = useState({
     missingSubGroup: 0, unknownPayment: 0, noItems: 0, pendingDrafts: 0,
   });
@@ -177,11 +178,15 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
     assets: number; assetCount: number; debt: number; debtCount: number; monthlyPayment: number;
   } | null>(null);
 
+  // Tháng đang hiện trên màn. Lưu một khoản thì tải lại NGẦM: gỡ cả trang xuống là ngày
+  // và tuần đang xem nhảy về hôm nay, khoản vừa ghi như thể chưa lưu.
+  const shownMonth = useRef<string | null>(null);
+
   useEffect(() => {
     const controller = new AbortController();
 
     const fetchDashboardData = async () => {
-      setIsLoading(true);
+      if (shownMonth.current !== selectedMonth) setIsLoading(true);
       setErrorCode(null);
       setApiMessage(null);
       try {
@@ -195,13 +200,16 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
           setErrorCode("api");
           setApiMessage(typeof result?.error === "string" ? result.error : null);
           setData(EMPTY);
+          shownMonth.current = null;
           return;
         }
         setData({ ...EMPTY, ...result.data });
+        shownMonth.current = selectedMonth;
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
         setErrorCode("network");
         setData(EMPTY);
+        shownMonth.current = null;
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -249,8 +257,13 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
     const controller = new AbortController();
     fetch("/api/finance/incomplete", { signal: controller.signal })
       .then((r) => r.json())
-      .then((j) => { if (j?.success) setGaps(j.data.counts); })
-      .catch(() => { /* thẻ tự ẩn khi mọi số bằng 0 */ });
+      .then((j) => {
+        if (!j?.success) throw new Error("incomplete");
+        setGaps(j.data.counts);
+        setGapsFailed(false);
+      })
+      // Chế độ Gọn phải nói ra: không đọc được số bản nháp khác với không có bản nháp.
+      .catch((e) => { if ((e as Error).name !== "AbortError") setGapsFailed(true); });
     return () => controller.abort();
   }, [refreshKey]);
 
@@ -693,6 +706,8 @@ export default function DashboardTab({ onNavigate }: DashboardTabProps) {
         brief={{
           debtRatio: debtServiceRatio,
           drafts: gaps.pendingDrafts,
+          gapsFailed,
+          onRetry: bump,
           blankDays,
           missingSubGroup: gaps.missingSubGroup,
           onIncomplete: () => setIsIncompleteOpen(true),

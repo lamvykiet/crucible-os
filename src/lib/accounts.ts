@@ -123,7 +123,9 @@ export function accountBalances(accounts: AccountRow[], transactions: TxRow[]) {
       const acc = byId.get(tx.accountId);
       if (acc && counts(acc, tx.date)) touch(acc.id, deltaFor(tx, "from", acc.kind), tx.date);
     }
-    if (tx.toAccountId) {
+    // Chỉ chuyển khoản mới có đích đến. Dòng cũ đổi loại từ chuyển khoản sang chi vẫn
+    // còn mang `toAccountId`; tính nó là một khoản chi lại cộng tiền cho tài khoản khác.
+    if (tx.toAccountId && String(tx.type).toLowerCase() === "transfer") {
       const acc = byId.get(tx.toAccountId);
       if (acc && counts(acc, tx.date)) touch(acc.id, deltaFor(tx, "to", acc.kind), tx.date);
     }

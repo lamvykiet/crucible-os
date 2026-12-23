@@ -51,7 +51,9 @@ async function load(): Promise<CategoryData> {
     inFlight = fetch("/api/finance/categories")
       .then((res) => res.json())
       .then((json) => {
-        cache = json?.success ? (json.data as CategoryData) : EMPTY;
+        // Tải hỏng thì KHÔNG nhớ: nhớ EMPTY là mọi form trống nhóm tới khi tải lại trang.
+        if (!json?.success) return EMPTY;
+        cache = json.data as CategoryData;
         return cache;
       })
       .catch(() => EMPTY)

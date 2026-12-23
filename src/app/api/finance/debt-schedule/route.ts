@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { refreshAllocations, syncProjectLedger } from "@/lib/projectLedger";
 import { debtSummary, recalcFrom, type ScheduleRow } from "@/lib/debtSchedule";
 import { buildDebtTransactions, debtTxIds, keepUserFields } from "@/lib/debtTransactions";
+import { patchMoneyParts } from "@/lib/transactionPatch";
 
 // Lịch trả nợ từng kỳ: đọc, và sửa một kỳ rồi tính lại các kỳ sau.
 // Quy tắc tính lại nằm trong @/lib/debtSchedule — tách ra để kiểm chứng được
@@ -262,55 +263,43 @@ export async function PATCH(req: Request) {
       // dư nợ đổi nhưng tiền lãi của kỳ ĐÃ CHỐT thì không đổi, nên giao dịch
       // của chúng vẫn đúng.
       const ids = debtTxIds(id);
-      // Giao dịch trả nợ có thể đã được phân bổ cho dự án (vay để đầu tư dự
-      // án). Xoá rồi tạo lại cùng id thì phân bổ mất theo cascade — giữ lại
-      // để gắn vào bản mới, số tiền tính lại theo tỷ lệ cũ.
-      const keptAllocations = await tx.projectAllocation.findMany({
-        where: { transactionId: { in: [ids.interest, ids.principal] }, userId: user.id },
-      });
+      // Dòng đã có thì CẬP NHẬT tại chỗ, không xoá rồi tạo lại: món hàng, ảnh hoá đơn
+      // và phân bổ dự án gắn với nó sẽ mất theo cascade.
       const oldTx = await tx.transaction.findMany({
-        where: { id: { in: [ids.interest, ids.principal] }, userId: user.id },
-        select: { id: true, accountId: true, toAccountId: true, paymentMethod: true, notes: true },
-      });
-      await tx.transaction.deleteMany({
         where: { id: { in: [ids.interest, ids.principal] }, userId: user.id },
       });
 
       const edited = await tx.debtSchedule.findUnique({ where: { id } });
-      if (edited && edited.status === "paid") {
-        const txRows = buildDebtTransactions({
-          scheduleId: id,
-          userId: user.id,
-          debtName: target.debt.name,
-          period: edited.period,
-          totalPeriods: rows.length,
-          dueDate: edited.dueDate,
-          principal: edited.principal,
-          interest: edited.interest,
-          interestRate: edited.interestRate,
-          interestDays: edited.interestDays,
-        }).map((row) => keepUserFields(row, oldTx.find((o) => o.id === row.id)));
-        if (txRows.length > 0) await tx.transaction.createMany({ data: txRows });
-        for (const row of txRows) {
-          const kept = keptAllocations.filter((a) => a.transactionId === row.id);
-          if (kept.length === 0) continue;
-          await tx.projectAllocation.createMany({
-            data: kept.map((a) => ({
-              transactionId: a.transactionId,
-              projectId: a.projectId,
-              costCategory: a.costCategory,
-              percentage: a.percentage,
-              amount: a.amount,
-              notes: a.notes,
-              userId: a.userId,
-            })),
-          });
-          await refreshAllocations(tx, {
-            transactionId: String(row.id),
-            type: String(row.type),
-            totalAmount: Number(row.totalAmount),
-          });
+      const txRows = edited && edited.status === "paid"
+        ? buildDebtTransactions({
+            scheduleId: id,
+            userId: user.id,
+            debtName: target.debt.name,
+            period: edited.period,
+            totalPeriods: rows.length,
+            dueDate: edited.dueDate,
+            principal: edited.principal,
+            interest: edited.interest,
+            interestRate: edited.interestRate,
+            interestDays: edited.interestDays,
+          }).map((row) => keepUserFields(row, oldTx.find((o) => o.id === row.id)))
+        : [];
+
+      // Kỳ thôi "đã trả", hoặc phần lãi/gốc về 0: dòng cũ không còn lý do tồn tại.
+      const gone = oldTx.filter((o) => !txRows.some((r) => r.id === o.id)).map((o) => o.id);
+      if (gone.length > 0) await tx.transaction.deleteMany({ where: { id: { in: gone }, userId: user.id } });
+
+      for (const row of txRows) {
+        const old = oldTx.find((o) => o.id === row.id);
+        if (!old) {
+          await tx.transaction.create({ data: row });
+          continue;
         }
+        await tx.transaction.update({
+          where: { id: row.id },
+          data: { ...row, ...patchMoneyParts(old, { source: row.source }, row.totalAmount) },
+        });
+        await refreshAllocations(tx, { transactionId: row.id, type: row.type, totalAmount: row.totalAmount });
       }
       await syncProjectLedger(tx, user.id, [ids.interest, ids.principal]);
 

@@ -115,7 +115,7 @@ export default function FinanceOverview({
   density: Density;
   onDensity: (d: Density) => void;
   /** Phần của chế độ Gọn mà trang cha đang giữ số liệu. */
-  brief: Pick<BriefProps, "debtRatio" | "drafts" | "blankDays" | "missingSubGroup" | "onIncomplete" | "onAdd">;
+  brief: Pick<BriefProps, "debtRatio" | "drafts" | "gapsFailed" | "onRetry" | "blankDays" | "missingSubGroup" | "onIncomplete" | "onAdd">;
 }) {
   const { t, language } = useLanguage();
   const vi = language === "vi";
