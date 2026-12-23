@@ -1,0 +1,38 @@
+.panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.45;
+  container-type: inline-size;
+}
+.panel h2 { margin-bottom: 12px; }
+.panel p { margin: 3px 0; }
+.row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 35%);
+  gap: 8px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.row svg { margin-top: 2px; }
+.past { color: var(--bad-t); font-weight: 600; }
+.amount { text-align: end; font-variant-numeric: tabular-nums; }
+.amount strong { display: block; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@container (max-width: 390px) {
+  .row { grid-template-columns: 20px minmax(0, 1fr); gap: 2px 8px; }
+  .amount { grid-column: 2; text-align: start; }
+  .amount strong { display: inline; margin-inline-start: 6px; }
+}

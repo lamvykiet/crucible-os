@@ -2,16 +2,17 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Check, ChevronRight, CreditCard, Landmark, Layers } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Layers } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { useQuickActions } from "@/components/QuickActions";
-import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
+import { thisMonthLocalIso } from "@/lib/localDate";
 import { formatVND } from "@/lib/formatMoney";
 import { groupIcon, rankGroups, OTHER_KEY } from "@/lib/groupViz";
 import { dec, dm, wordMoney } from "@/lib/vizMoney";
 import { moneyBig } from "@/components/SceneSummary";
 import { CardHead, GlassCard } from "@/components/charts/GlassCard";
+import DashboardDue from "@/components/DashboardDue";
 import SegRing from "@/components/charts/SegRing";
 import MiniRing from "@/components/charts/MiniRing";
 import Spark from "@/components/charts/Spark";
@@ -30,7 +31,8 @@ import { en } from "@/lib/plural";
  * gì và việc cần làm — không bao giờ in NaN hay số 0 giả (`fin()` chặn mọi giá trị
  * không phải số hữu hạn).
  *
- *   finance/dashboard   dòng tiền, ngân sách theo nhóm, kỳ trả nợ sắp tới
+ *   finance/dashboard   dòng tiền, ngân sách theo nhóm
+ *   finance/due-schedule   kỳ trả nợ trong khoảng ±30 ngày
  *   finance/networth    tài sản ròng 12 tháng (bản chụp hàng tháng)
  *   habits              việc hôm nay
  *   learning/overview   thẻ ôn đến hạn
@@ -48,7 +50,6 @@ interface Dash {
   daysInMonth: number;
   categoryBreakdown: { group: string; amount: number }[];
   budgetVsActual: { group: string; budget: number; actual: number }[];
-  upcoming: { items: { name: string; dueDate: string; payment: number }[] }[];
 }
 interface Habits {
   doneCount: number;
@@ -75,21 +76,6 @@ interface Snap {
   month: string;
   netWorth: number;
 }
-interface Due {
-  key: string;
-  card: boolean;
-  title: string;
-  amount: number;
-  date: string;
-  days: number;
-}
-
-const DAY = 86400000;
-const dayDiff = (iso: string) => {
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  const [ty, tm, td] = todayLocalIso().split("-").map(Number);
-  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / DAY);
-};
 /** Chỉ nhận số hữu hạn: API thiếu trường hay trả chuỗi thì ô đó nói "chưa đọc được", không in NaN. */
 const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -105,7 +91,6 @@ export default function Home() {
   const [habits, setHabits] = useState<Habits | null>(null);
   const [learn, setLearn] = useState<Learn | null>(null);
   const [txs, setTxs] = useState<Tx[] | null>(null);
-  const [cards, setCards] = useState<Due[]>([]);
   const [snaps, setSnaps] = useState<Snap[] | null>(null);
   const [staleDocs, setStaleDocs] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -122,9 +107,8 @@ export default function Home() {
       get("/api/habits"),
       get("/api/learning/overview"),
       get(`/api/finance/history?month=${month}`),
-      get("/api/finance/accounts"),
       get("/api/knowledge/summary"),
-    ]).then(([d, h, l, hist, acc, kn]) => {
+    ]).then(([d, h, l, hist, kn]) => {
       if (controller.signal.aborted) return;
       const dd = d?.success ? d.data : null;
       if (dd && fin(dd.netCashFlow) && fin(dd.monthlyIncome) && fin(dd.cashOut) && fin(dd.transactionCount)) {
@@ -137,7 +121,6 @@ export default function Home() {
           daysInMonth: fin(dd.daysInMonth) && dd.daysInMonth > 0 ? dd.daysInMonth : 30,
           categoryBreakdown: Array.isArray(dd.categoryBreakdown) ? dd.categoryBreakdown : [],
           budgetVsActual: Array.isArray(dd.budgetVsActual) ? dd.budgetVsActual : [],
-          upcoming: Array.isArray(dd.upcoming) ? dd.upcoming : [],
         });
       }
       if (Array.isArray(h?.habits) && fin(h.doneCount) && fin(h.dueCount)) {
@@ -160,21 +143,6 @@ export default function Home() {
         });
       }
       if (hist?.success && Array.isArray(hist.data)) setTxs(hist.data.slice(0, 5));
-      // Hạn thẻ tín dụng: ngày hạn kế tiếp suy từ `dueDay`, chỉ hiện khi đang có dư nợ.
-      const now = new Date();
-      const list: Due[] = [];
-      for (const a of (acc?.data?.accounts ?? []) as {
-        name: string; kind: string; status: string; dueDay: number | null; balance: number;
-      }[]) {
-        if (a.kind !== "credit_card" || a.status === "closed" || !a.dueDay || !(a.balance > 0)) continue;
-        let y = now.getFullYear(), m = now.getMonth();
-        if (a.dueDay < now.getDate()) m += 1;
-        const dt = new Date(y, m, a.dueDay);
-        y = dt.getFullYear(); m = dt.getMonth();
-        const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-        list.push({ key: `card-${a.name}`, card: true, title: a.name, amount: a.balance, date: iso, days: dayDiff(iso) });
-      }
-      setCards(list);
       setStaleDocs(fin(kn?.data?.staleDocuments) ? kn.data.staleDocuments : 0);
       setLoaded(true);
     });
@@ -283,35 +251,6 @@ export default function Home() {
   const sparkAria = snaps && snaps.length > 1
     ? t("Net worth per month: ", "Tài sản ròng từng tháng: ") + snaps.map((s) => `${nwMonthLabel(s.month)} ${wordMoney(s.netWorth, vi)}`).join(", ")
     : "";
-
-  // ---- Sắp đến hạn -----------------------------------------------------------
-  // Mỗi khoản nợ chỉ lấy kỳ GẦN NHẤT trong cửa sổ [−30, +30] ngày: lịch cũ chưa đánh dấu
-  // đã trả (quá hạn hàng tháng trời) là dữ liệu cũ, không phải việc cần làm hôm nay.
-  const debtDue: Due[] = [];
-  for (const u of dash?.upcoming ?? []) {
-    for (const it of u.items ?? []) {
-      if (!it?.dueDate || !fin(it.payment)) continue;
-      const days = dayDiff(it.dueDate);
-      if (days < -30 || days > 30) continue;
-      const prev = debtDue.findIndex((x) => x.title === it.name);
-      const row: Due = { key: `debt-${it.name}-${it.dueDate}`, card: false, title: it.name, amount: it.payment, date: it.dueDate, days };
-      if (prev === -1) debtDue.push(row);
-      else if (Math.abs(days) < Math.abs(debtDue[prev].days)) debtDue[prev] = row;
-    }
-  }
-  const dueList = [...cards.filter((c) => c.days >= -30 && c.days <= 30), ...debtDue]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 4);
-  const overdue = dueList.filter((d) => d.days < 0);
-  const dueName = (d: Due) => (d.card ? `${t("Card", "Thẻ")} ${d.title}` : d.title);
-  const dueTitle =
-    overdue.length > 0
-      ? t(`${dueName(overdue[0])} is ${en(-overdue[0].days, "day")} overdue`, `${dueName(overdue[0])} quá hạn ${-overdue[0].days} ngày`)
-      : dueList.length > 0
-        ? dueList[0].days === 0
-          ? t(`${dueName(dueList[0])} is due today`, `${dueName(dueList[0])} đến hạn hôm nay`)
-          : t(`Next: ${dueName(dueList[0])} in ${en(dueList[0].days, "day")}`, `Sắp tới: ${dueName(dueList[0])}, còn ${dueList[0].days} ngày`)
-        : t("Nothing due in the next 30 days", "30 ngày tới chưa có khoản nào đến hạn");
 
   const txAmt = (tx: Tx) =>
     tx.type === "Income" || tx.type === "Refund"
@@ -537,37 +476,7 @@ export default function Home() {
           )}
         </GlassCard>
 
-        {/* Sắp đến hạn: tint wine khi có khoản quá hạn */}
-        <GlassCard className={`ov-due ${overdue.length > 0 ? "late" : ""}`} onOpen={go("/finance?tab=debts")}>
-          <CardHead serif title={loaded || dash ? dueTitle : ""} onOpen={go("/finance?tab=debts")} />
-          {dueList.length === 0 ? (
-            <div className="c-empty-box">
-              <div className="ed">{t("Debt instalments and cards with a balance show up here.", "Kỳ trả nợ và thẻ tín dụng đang có dư nợ sẽ hiện ở đây.")}</div>
-            </div>
-          ) : (
-            <div className="ov-list">
-              {dueList.map((d) => {
-                const Icon = d.card ? CreditCard : Landmark;
-                return (
-                  <div key={d.key} className="ov-li ni">
-                    <span className={`c-tile lg ${d.card ? "c-tc2" : "c-tc3"}`}><Icon aria-hidden /></span>
-                    <div className="g">
-                      <div className="p">{d.card ? `${t("Card due", "Hạn thẻ")} ${d.title}` : d.title}</div>
-                      <div className="s">{dm(d.date)} · {formatVND(d.amount)}{d.card ? ` · ${t("balance owed", "dư nợ")}` : ""}</div>
-                    </div>
-                    <span className={`ov-pill ${d.days < 0 ? "bad" : ""}`}>
-                      {d.days < 0
-                        ? t(`${en(-d.days, "day")} overdue`, `Quá hạn ${-d.days} ngày`)
-                        : d.days === 0
-                          ? t("Due today", "Hôm nay")
-                          : t(`${en(d.days, "day")} left`, `Còn ${d.days} ngày`)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </GlassCard>
+        <DashboardDue />
       </div>
 
       {/* Tài liệu bỏ quên: không có ô riêng trong bento, nên chỉ là một dòng khi có */}
