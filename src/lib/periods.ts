@@ -178,3 +178,21 @@ export function pctChange(current: number, base: number): number | null {
   if (base === 0) return null;
   return Math.round(((current - base) / Math.abs(base)) * 1000) / 10;
 }
+
+/**
+ * Ngày cắt cho các tháng đối chiếu của tháng `month` ("YYYY-MM"), hoặc `null`
+ * khi tháng đó đã trọn và so nguyên tháng với nguyên tháng.
+ *
+ * Dành cho các route gộp theo tháng dương lịch (breakdown, income, expense/group)
+ * thay vì theo `Window`. Cùng luật với `buildPeriods("month", today)`.
+ */
+export function sameDayCut(month: string, today: Date): number | null {
+  if (today.toISOString().slice(0, 7) !== month) return null;
+  const p = buildPeriods("month", today);
+  return p.isComplete ? null : p.elapsedDays;
+}
+
+/** Ngày này có nằm trong phần được so của tháng đối chiếu không. */
+export function withinCut(d: Date, cutDay: number | null): boolean {
+  return cutDay === null || d.getUTCDate() <= cutDay;
+}

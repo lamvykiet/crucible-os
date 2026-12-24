@@ -6,6 +6,7 @@ import { ChevronDown, Search, Store, Shapes } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { formatVND, compactMoney } from "@/lib/formatMoney";
+import { todayLocalIso } from "@/lib/localDate";
 import { VIZ, BAR, TOOLTIP, pctChange, refLabel, barLabelAt } from "@/lib/viz";
 import ChartCard, { SeriesKey, Delta, StatTile } from "@/components/charts/ChartCard";
 import { Bullet } from "@/components/charts/RankBar";
@@ -47,6 +48,8 @@ interface Breakdown {
   prevMonth: string;
   lastYearMonth: string;
   year: number;
+  /** Tháng đang chạy: các mốc so chỉ tính tới ngày này. `null` = so trọn tháng. */
+  cutDay: number | null;
   trendMonths: string[];
   expense: SideData;
   income: SideData;
@@ -89,7 +92,7 @@ export default function MonthBreakdown({ month, refreshKey }: { month: string; r
     const controller = new AbortController();
     const load = async () => {
       try {
-        const res = await fetch(`/api/finance/breakdown?month=${month}`, { signal: controller.signal });
+        const res = await fetch(`/api/finance/breakdown?month=${month}&today=${todayLocalIso()}`, { signal: controller.signal });
         const json = await res.json();
         if (!json.success) throw new Error(json.error);
         setData(json.data);
@@ -135,6 +138,8 @@ export default function MonthBreakdown({ month, refreshKey }: { month: string; r
   const T = sideData.totals;
   const thisM = mShort(data.month, vi);
   const prevM = mShort(data.prevMonth, vi);
+  // "1–24/11/2026" khi tháng đang chạy, "11/2026" khi đã trọn.
+  const span = (k: string) => (data.cutDay ? `1–${data.cutDay}/${mLabel(k)}` : mLabel(k));
 
   // --- Câu kết luận ---------------------------------------------------------
   const top = rows[0];
@@ -194,8 +199,8 @@ export default function MonthBreakdown({ month, refreshKey }: { month: string; r
       <ChartCard
         title={headline}
         subtitle={t(
-          `${income ? "Income" : "Spending"} by ${kind}, ${mLabel(data.month)} against ${mLabel(data.prevMonth)}`,
-          `${income ? "Thu" : "Chi"} theo ${kind}, ${mLabel(data.month)} so với ${mLabel(data.prevMonth)}`
+          `${income ? "Income" : "Spending"} by ${kind}, ${span(data.month)} against ${span(data.prevMonth)}`,
+          `${income ? "Thu" : "Chi"} theo ${kind}, ${span(data.month)} so với ${span(data.prevMonth)}`
         )}
       >
 
@@ -205,10 +210,10 @@ export default function MonthBreakdown({ month, refreshKey }: { month: string; r
             emphasis
             label={t(`${thisM} ${data.year}`, `${thisM}/${data.year}`)}
             value={formatVND(T.month)}
-            delta={<Delta pct={pctChange(T.month, T.prev)} upIsGood={income} vs={t(`vs ${prevM}`, `so ${prevM}`)} />}
+            delta={<Delta pct={pctChange(T.month, T.prev)} upIsGood={income} vs={data.cutDay ? t(`vs same days of ${prevM}`, `so cùng kỳ ${prevM}`) : t(`vs ${prevM}`, `so ${prevM}`)} />}
           />
-          <StatTile label={t(`Last month (${mLabel(data.prevMonth)})`, `Tháng trước (${mLabel(data.prevMonth)})`)} value={formatVND(T.prev)} />
-          <StatTile label={t(`Same month last year (${mLabel(data.lastYearMonth)})`, `Cùng tháng năm trước (${mLabel(data.lastYearMonth)})`)} value={formatVND(T.lastYearMonth)} />
+          <StatTile label={t(`Last month (${span(data.prevMonth)})`, `Tháng trước (${span(data.prevMonth)})`)} value={formatVND(T.prev)} />
+          <StatTile label={t(`Same month last year (${span(data.lastYearMonth)})`, `Cùng tháng năm trước (${span(data.lastYearMonth)})`)} value={formatVND(T.lastYearMonth)} />
           <StatTile
             label={t(`${data.year} so far`, `Năm ${data.year} tới nay`)}
             value={formatVND(T.ytd)}
@@ -218,7 +223,7 @@ export default function MonthBreakdown({ month, refreshKey }: { month: string; r
 
         {riser && (
           <p className="text-sm text-[var(--color-text-muted)]">
-            {t("Biggest rise vs last month:", "Tăng nhiều nhất so tháng trước:")}{" "}
+            {data.cutDay ? t("Biggest rise vs the same days last month:", "Tăng nhiều nhất so cùng kỳ tháng trước:") : t("Biggest rise vs last month:", "Tăng nhiều nhất so tháng trước:")}{" "}
             <strong className="text-[var(--color-text)]">{nameOf(riser)}</strong>{" "}
             <span className="tabular-nums whitespace-nowrap">+{money(riser.month - riser.prev)}</span>
           </p>
@@ -227,7 +232,7 @@ export default function MonthBreakdown({ month, refreshKey }: { month: string; r
         <SeriesKey
           items={[
             { label: thisM, color: VIZ.muted, shape: "bar" },
-            { label: prevM, color: VIZ.ink, shape: "tick" },
+            { label: data.cutDay ? span(data.prevMonth) : prevM, color: VIZ.ink, shape: "tick" },
           ]}
         />
 

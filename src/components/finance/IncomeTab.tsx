@@ -71,6 +71,10 @@ interface IncomeData {
   month: string;
   year: number;
   monthlyIncome: number;
+  /** Tháng đang chạy: các mốc so chỉ tính tới ngày này. `null` = so trọn tháng. */
+  cutDay: number | null;
+  prevMonthSamePeriod: number;
+  prevYearSamePeriod: number;
   monthlySeries: SeriesPoint[];
   annualTotals: SeriesPoint[];
   cumulative: CumulativePoint[];
@@ -94,7 +98,7 @@ interface IncomeData {
 }
 
 const EMPTY: IncomeData = {
-  month: "", year: 0, monthlyIncome: 0, monthlySeries: [], annualTotals: [],
+  month: "", year: 0, monthlyIncome: 0, cutDay: null, prevMonthSamePeriod: 0, prevYearSamePeriod: 0, monthlySeries: [], annualTotals: [],
   cumulative: [], seasonality: [],
   yearTotal: 0, prevYearTotal: 0, avgPerMonth: 0, prevAvgPerMonth: 0,
   monthsWithIncome: 0, highestMonth: null, lowestMonth: null,
@@ -185,7 +189,7 @@ export default function IncomeTab() {
   }, [selectedMonth, refreshKey]);
 
   const {
-    month, year, monthlyIncome, monthlySeries, annualTotals, cumulative, seasonality, yearTotal, prevYearTotal,
+    month, year, monthlyIncome, cutDay, prevMonthSamePeriod, prevYearSamePeriod, monthlySeries, annualTotals, cumulative, seasonality, yearTotal, prevYearTotal,
     avgPerMonth, prevAvgPerMonth, highestMonth, lowestMonth,
     sourceComparison, concentration, sourceMonthly, sourceKeys,
     largestSource, hasData,
@@ -276,7 +280,6 @@ export default function IncomeTab() {
 
   // --- 12 tháng: tháng đang chọn so với trung bình 12 tháng ----------------
   const curIdx = monthlySeries.length - 1;
-  const prevMonthAmount = monthlySeries[curIdx - 1]?.amount ?? 0;
   const avg12 = monthlySeries.length
     ? Math.round(monthlySeries.reduce((s, p) => s + p.amount, 0) / monthlySeries.length)
     : 0;
@@ -313,11 +316,11 @@ export default function IncomeTab() {
   // --- Luỹ kế: năm nay đang đi nhanh hay chậm hơn năm ngoái -----------------
   const cumIdx = cumulative.reduce((acc, p, i) => (p.thisYear !== null ? i : acc), -1);
   const thisCum = cumIdx >= 0 ? cumulative[cumIdx].thisYear ?? 0 : 0;
-  const lastCumSame = cumIdx >= 0 ? cumulative[cumIdx].lastYear ?? 0 : 0;
+  const lastCumSame = prevYearSamePeriod;
   const hasLastYear = prevYearTotal > 0;
   const paceHeadline = !hasLastYear
     ? t(`${year} so far: ${money(thisCum)} — no ${year - 1} to compare yet`, `Năm ${year} tới nay: ${money(thisCum)} — chưa có năm ${year - 1} để so`)
-    : cumIdx === 11
+    : cumIdx === 11 && !cutDay
       ? (() => {
           const p = pctChange(thisCum, prevYearTotal) ?? 0;
           return p >= 0
@@ -427,7 +430,7 @@ export default function IncomeTab() {
             value={tileMoney(monthlyIncome)}
             delta={
               curIdx >= 1 ? (
-                <Delta pct={pctChange(monthlyIncome, prevMonthAmount)} upIsGood vs={t("vs last month", "so tháng trước")} />
+                <Delta pct={pctChange(monthlyIncome, prevMonthSamePeriod)} upIsGood vs={cutDay ? t("vs same days last month", "so cùng kỳ tháng trước") : t("vs last month", "so tháng trước")} />
               ) : undefined
             }
           />

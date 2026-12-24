@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { clientToday } from "@/lib/clientToday";
+import { sameDayCut, withinCut } from "@/lib/periods";
 
 // Soi MỘT nhóm chi tiêu.
 //
@@ -113,6 +115,9 @@ export async function GET(req: Request) {
     const prevMonthKey = monthKey(new Date(Date.UTC(year, monthNum - 2, 1)));
     const lastYearMonthKey = monthKey(new Date(Date.UTC(year - 1, monthNum - 1, 1)));
 
+    // Tháng đang chạy: tháng trước và cùng tháng năm trước cắt về cùng số ngày.
+    const cutDay = sameDayCut(monthParam, clientToday(searchParams.get("today")));
+
     let monthTotal = 0;
     let monthCount = 0;
     let prevMonthTotal = 0;
@@ -185,11 +190,11 @@ export async function GET(req: Request) {
         const cur = subMonth.get(sub) || { amount: 0, count: 0 };
         subMonth.set(sub, { amount: cur.amount + amount, count: cur.count + 1 });
       }
-      if (mKey === prevMonthKey) {
+      if (mKey === prevMonthKey && withinCut(r.date, cutDay)) {
         prevMonthTotal += amount;
         prevMonthCount += 1;
       }
-      if (mKey === lastYearMonthKey) {
+      if (mKey === lastYearMonthKey && withinCut(r.date, cutDay)) {
         lastYearMonthTotal += amount;
         lastYearMonthCount += 1;
       }
@@ -204,9 +209,9 @@ export async function GET(req: Request) {
       }
       if (rowYear === year - 1) {
         lastYearFull += amount;
-        // Luỹ kế năm trước CẮT tới cùng tháng, để so cho công bằng: so trọn năm
+        // Luỹ kế năm trước CẮT tới cùng tháng (và cùng ngày khi tháng đang chạy), để so cho công bằng: so trọn năm
         // trước với mấy tháng đầu năm nay thì tháng nào cũng ra "giảm mạnh".
-        if (rowMonth <= monthNum) {
+        if (rowMonth < monthNum || (rowMonth === monthNum && withinCut(r.date, cutDay))) {
           lastYtdTotal += amount;
           lastYtdCount += 1;
         }
@@ -310,6 +315,7 @@ export async function GET(req: Request) {
         kind,
         month: monthParam,
         year,
+        cutDay,
         current: {
           total: monthTotal,
           count: monthCount,

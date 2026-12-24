@@ -318,9 +318,12 @@ export default function BudgetTab() {
                   <div className="v num">{tot.actual.toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></div>
                 </div>
                 <div>
-                  <div className="l">{income ? t("Still to go", "Còn thiếu") : t("Left", "Còn lại")}</div>
+                  {/* Mục tiêu THU: vượt là tin tốt, nên đổi nhãn chứ không để "Còn thiếu −21tr". */}
+                  <div className="l">
+                    {!income ? t("Left", "Còn lại") : hasBudget && tot.remaining < 0 ? t("Above target", "Vượt mục tiêu") : t("Still to go", "Còn thiếu")}
+                  </div>
                   <div className="v num">
-                    {hasBudget ? <>{tot.remaining < 0 ? "−" : ""}{Math.abs(tot.remaining).toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></> : <span style={{ color: "var(--muted)", fontSize: 16, fontWeight: 400 }}>{t("Not set", "Chưa đặt")}</span>}
+                    {hasBudget ? <>{!income && tot.remaining < 0 ? "−" : ""}{Math.abs(tot.remaining).toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></> : <span style={{ color: "var(--muted)", fontSize: 16, fontWeight: 400 }}>{t("Not set", "Chưa đặt")}</span>}
                   </div>
                 </div>
               </div>
@@ -515,7 +518,7 @@ function YearGrid({ data, income, catLabel }: { data: YearData; income: boolean;
           </div>
         </div>
         <div>
-          <div className="l">{t("Used to date", "Đã dùng tới nay")}</div>
+          <div className="l">{income ? t("Reached to date", "Đã đạt tới nay") : t("Used to date", "Đã dùng tới nay")}</div>
           <div className="v num">{e.pctToDate === null ? "—" : `${e.pctToDate}%`}</div>
         </div>
       </div>

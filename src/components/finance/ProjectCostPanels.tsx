@@ -68,6 +68,10 @@ export function CostPanel({
   const { t } = useLanguage();
   const totalOf = (code: string) => (cogs.wip[code] ?? 0) + (cogs.cogs[code] ?? 0);
   const rows = COST_CATEGORIES.map((c) => ({ ...c, total: totalOf(c.code) }));
+  // Lãi gộp = doanh thu − giá vốn ĐÃ KẾT CHUYỂN. Chưa kết chuyển đồng nào thì
+  // phép trừ cho ra "biên 100%", cạnh ô Lãi ròng nói một chuyện khác hẳn — nên
+  // để trống và chỉ việc cần làm thay vì in một con số vô nghĩa.
+  const waitingForCogs = cogs.revenue > 0 && cogs.totalCogs <= 0 && cogs.totalWip > 0;
   const margin = cogs.revenue > 0 ? Math.round((cogs.grossProfit / cogs.revenue) * 1000) / 10 : null;
 
   const budgetPct = cogs.budget ? Math.round((cogs.totalCost / cogs.budget) * 1000) / 10 : null;
@@ -112,8 +116,8 @@ export function CostPanel({
         <StatTile label={t("Work in progress", "Dở dang (WIP)")} value={formatVND(cogs.totalWip)} />
         <StatTile label={t("Cost of goods sold", "Giá vốn (COGS)")} value={formatVND(cogs.totalCogs)} />
         <StatTile
-          label={cogs.grossProfit < 0 ? t("Gross loss", "Lỗ gộp") : t("Gross profit", "Lợi nhuận gộp")}
-          value={
+          label={!waitingForCogs && cogs.grossProfit < 0 ? t("Gross loss", "Lỗ gộp") : t("Gross profit", "Lợi nhuận gộp")}
+          value={waitingForCogs ? "—" : (
             // Màu trạng thái chỉ trên con số, nhãn ô đã nói bằng chữ là lãi hay lỗ.
             <span
               className={
@@ -122,8 +126,16 @@ export function CostPanel({
             >
               {`${cogs.grossProfit < 0 ? "−" : ""}${formatVND(Math.abs(cogs.grossProfit))}`}
             </span>
+          )}
+          note={
+            waitingForCogs
+              ? t("move costs to COGS to work this out", "kết chuyển giá vốn để tính được")
+              : margin === null
+                ? t("no revenue yet", "chưa có doanh thu")
+                : cogs.totalWip > 0
+                  ? t(`margin ${margin}% · ${money(cogs.totalWip)} still in progress`, `biên ${margin}% · còn ${money(cogs.totalWip)} chưa kết chuyển`)
+                  : t(`margin ${margin}%`, `biên ${margin}%`)
           }
-          note={margin !== null ? t(`margin ${margin}%`, `biên ${margin}%`) : t("no revenue yet", "chưa có doanh thu")}
         />
       </div>
 

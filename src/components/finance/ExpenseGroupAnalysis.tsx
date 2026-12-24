@@ -9,7 +9,7 @@ import { ChevronDown, AlertCircle, ScanSearch } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { formatVND, compactMoney } from "@/lib/formatMoney";
-import { thisMonthLocalIso } from "@/lib/localDate";
+import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
 import { VIZ, GRID, yAxis, xAxis, BAR, STACK_GAP, LINE, TOOLTIP, TOOLTIP_LINE, labelAt, pctChange, catColor, refLabel, barLabelAt, drawnIndex, stackTotalAt } from "@/lib/viz";
 import ChartCard, { Delta, StatTile } from "@/components/charts/ChartCard";
@@ -42,6 +42,8 @@ interface GroupData {
   group: string;
   month: string;
   year: number;
+  /** Tháng đang chạy: các mốc so chỉ tính tới ngày này. `null` = so trọn tháng. */
+  cutDay: number | null;
   current: { total: number; count: number; avg: number };
   prevMonth: { label: string; total: number; count: number };
   lastYearMonth: { label: string; total: number; count: number };
@@ -229,7 +231,7 @@ export default function ExpenseGroupAnalysis({
     (async () => {
       try {
         const res = await fetch(
-          `/api/finance/expense/group?group=${encodeURIComponent(group)}&month=${month}`,
+          `/api/finance/expense/group?group=${encodeURIComponent(group)}&month=${month}&today=${todayLocalIso()}`,
           { signal: controller.signal }
         );
         const json = await res.json();
@@ -397,7 +399,8 @@ function GroupCharts({
   // --- 2. Luỹ kế năm nay vs năm trước -------------------------------------------
   const curIdx = Math.max(0, Number(data.month.slice(5, 7)) - 1);
   const cumNow = data.cumulative[curIdx]?.thisYear ?? 0;
-  const cumThen = data.cumulative[curIdx]?.lastYear ?? 0;
+  // Cùng kỳ tính tới cùng NGÀY khi tháng đang chạy, không phải tới hết tháng.
+  const cumThen = data.lastYtd.total;
   const cumPct = change(cumNow, cumThen);
   const cumHeadline =
     cumNow === 0 && cumThen === 0
@@ -511,19 +514,19 @@ function GroupCharts({
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           <StatTile
             emphasis
-            label={`${t("This month", "Tháng này")} · ${data.month}`}
+            label={`${t("This month", "Tháng này")} · ${data.month.slice(5, 7)}/${data.month.slice(0, 4)}`}
             value={formatVND(data.current.total)}
             note={`${data.current.count} ${t("transactions", "giao dịch")}${
               data.current.count > 0 ? ` · ${t("avg", "BQ")} ${formatVND(data.current.avg)}` : ""
             }`}
           />
           <StatTile
-            label={`${t("Last month", "Tháng trước")} · ${data.prevMonth.label}`}
+            label={`${t("Last month", "Tháng trước")} · ${data.cutDay ? `1–${data.cutDay}/` : ""}${data.prevMonth.label.slice(5, 7)}/${data.prevMonth.label.slice(0, 4)}`}
             value={formatVND(data.prevMonth.total)}
             delta={<Delta pct={change(data.current.total, data.prevMonth.total)} upIsGood={false} vs={t(`${mm} vs this figure`, `${mm} so với mốc này`)} />}
           />
           <StatTile
-            label={`${t("Same month last year", "Cùng kỳ năm trước")} · ${data.lastYearMonth.label}`}
+            label={`${t("Same month last year", "Cùng kỳ năm trước")} · ${data.cutDay ? `1–${data.cutDay}/` : ""}${data.lastYearMonth.label.slice(5, 7)}/${data.lastYearMonth.label.slice(0, 4)}`}
             value={formatVND(data.lastYearMonth.total)}
             delta={<Delta pct={change(data.current.total, data.lastYearMonth.total)} upIsGood={false} vs={t(`${mm} vs this figure`, `${mm} so với mốc này`)} />}
           />

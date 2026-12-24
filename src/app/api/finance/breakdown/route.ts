@@ -3,10 +3,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { normalizeSupplier } from "@/lib/invoice";
+import { clientToday } from "@/lib/clientToday";
+import { sameDayCut, withinCut } from "@/lib/periods";
 
 // Chi vào đâu, thu từ đâu: theo NƠI CHI (vendor) và theo NHÓM DANH MỤC, cho
 // tháng báo cáo so với tháng trước, cùng tháng năm trước, và luỹ kế năm nay so
-// với cùng kỳ năm trước.
+// với cùng kỳ năm trước. Tháng đang chạy thì các mốc cắt về cùng số ngày
+// (`cutDay`), như /api/finance/compare — nếu không hai thẻ trên cùng màn Tổng
+// quan nói hai con số khác nhau cho một câu hỏi.
 //
 // Cùng luật thu/chi với /api/finance/dashboard: Expense cộng vào chi, Refund
 // TRỪ khỏi chi (tiền hoàn), Income là thu, Transfer/Adjustment bỏ qua. Lệch
@@ -41,8 +45,9 @@ export async function GET(req: Request) {
   if (!user) return response;
 
   try {
-    const param = new URL(req.url).searchParams.get("month") ?? "";
-    const now = new Date();
+    const { searchParams } = new URL(req.url);
+    const param = searchParams.get("month") ?? "";
+    const now = clientToday(searchParams.get("today"));
     const [Y, M] = /^\d{4}-\d{2}$/.test(param)
       ? param.split("-").map(Number)
       : [now.getUTCFullYear(), now.getUTCMonth() + 1];
@@ -50,6 +55,7 @@ export async function GET(req: Request) {
     const monthKey = `${Y}-${pad(M)}`;
     const prevKey = M === 1 ? `${Y - 1}-12` : `${Y}-${pad(M - 1)}`;
     const lastYearKey = `${Y - 1}-${pad(M)}`;
+    const cutDay = sameDayCut(monthKey, now);
     const trendKeys: string[] = [];
     for (let i = 11; i >= 0; i--) {
       const d = new Date(Date.UTC(Y, M - 1 - i, 1));
@@ -72,15 +78,16 @@ export async function GET(req: Request) {
       trend: new Array(12).fill(0),
     });
 
-    const add = (m: Metrics, mk: string, amount: number) => {
+    // `inCut`: ngày của khoản này có nằm trong phần được đem so không.
+    const add = (m: Metrics, mk: string, amount: number, inCut: boolean) => {
       const [y, mo] = mk.split("-").map(Number);
       if (mk === monthKey) { m.month += amount; m.count += 1; }
-      if (mk === prevKey) m.prev += amount;
-      if (mk === lastYearKey) m.lastYearMonth += amount;
+      if (mk === prevKey && inCut) m.prev += amount;
+      if (mk === lastYearKey && inCut) m.lastYearMonth += amount;
       if (y === Y && mo <= M) m.ytd += amount;
       if (y === Y - 1) {
         m.lastYearTotal += amount;
-        if (mo <= M) m.lastYtd += amount;
+        if (mo < M || (mo === M && inCut)) m.lastYtd += amount;
       }
       const ti = trendKeys.indexOf(mk);
       if (ti >= 0) m.trend[ti] += amount;
@@ -95,8 +102,9 @@ export async function GET(req: Request) {
       const side = t.type === "Income" ? sides.income : sides.expense;
       const amount = t.type === "Refund" ? -Math.abs(t.totalAmount) : Math.abs(t.totalAmount);
       const mk = t.date.toISOString().slice(0, 7);
+      const inCut = withinCut(t.date, cutDay);
 
-      add(side.totals, mk, amount);
+      add(side.totals, mk, amount, inCut);
 
       const supplier = (t.supplier || "").trim() || "N/A";
       const vKey = normalizeSupplier(supplier) || "n a";
@@ -106,7 +114,7 @@ export async function GET(req: Request) {
         side.vendors.set(vKey, v);
       }
       v.names.set(supplier, (v.names.get(supplier) ?? 0) + 1);
-      add(v, mk, amount);
+      add(v, mk, amount, inCut);
 
       const gKey = t.categoryGroup || "Other";
       let g = side.groups.get(gKey);
@@ -114,14 +122,14 @@ export async function GET(req: Request) {
         g = { key: gKey, name: gKey, children: new Map(), ...blank() };
         side.groups.set(gKey, g);
       }
-      add(g, mk, amount);
+      add(g, mk, amount, inCut);
       const cKey = t.subGroup || "";
       let c = g.children.get(cKey);
       if (!c) {
         c = { key: cKey, name: cKey, ...blank() };
         g.children.set(cKey, c);
       }
-      add(c, mk, amount);
+      add(c, mk, amount, inCut);
     }
 
     // Chỉ giữ dòng có số ở ít nhất một cột đang hiển thị; xếp theo tháng báo
@@ -158,6 +166,7 @@ export async function GET(req: Request) {
         prevMonth: prevKey,
         lastYearMonth: lastYearKey,
         year: Y,
+        cutDay,
         trendMonths: trendKeys,
         expense: finish(sides.expense),
         income: finish(sides.income),

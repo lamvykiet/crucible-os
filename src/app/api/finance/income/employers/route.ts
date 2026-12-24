@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { tailAmount } from "@/lib/incomeTail";
 
 // Thu nhập nhìn theo CẢ SỰ NGHIỆP, không theo tháng báo cáo.
 //
@@ -270,9 +271,7 @@ export async function GET() {
         row[`e${i}b`] = bonusByEmployerMonth.get(e)?.get(name) || 0;
       });
       if (employerTailUsed) {
-        let tail = 0;
-        for (const e of employerNames.slice(4)) tail += byEmployerMonth.get(e)?.get(name) || 0;
-        row[OTHER_KEY] = tail;
+        row[OTHER_KEY] = tailAmount(employerNames, namedEmployers, (e) => byEmployerMonth.get(e)?.get(name) || 0);
       }
       return row;
     });

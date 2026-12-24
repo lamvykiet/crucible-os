@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { clientToday } from "@/lib/clientToday";
+import { sameDayCut, withinCut } from "@/lib/periods";
 
 // Cấp số liệu thật cho tab Income. Trước đây toàn bộ tab này chạy trên 4 mảng
 // hardcode (monthlyIncomeData, yearlyData, annualComparison, companyComparison),
@@ -60,6 +61,13 @@ export async function GET(req: Request) {
       .filter((t) => t.date >= monthStart && t.date < monthEnd)
       .reduce((s, t) => s + t.totalAmount, 0);
 
+    // Tháng trước để so: tháng đang chạy thì cắt về cùng số ngày, như Tổng quan.
+    const cutDay = sameDayCut(month, now);
+    const prevMonthStart = new Date(Date.UTC(year, monthNum - 2, 1));
+    const prevMonthSamePeriod = incomes
+      .filter((t) => t.date >= prevMonthStart && t.date < monthStart && withinCut(t.date, cutDay))
+      .reduce((s, t) => s + t.totalAmount, 0);
+
     // --- Chuỗi 12 tháng gần nhất tính tới tháng đang chọn ---
     const seriesMap = new Map<string, number>();
     for (let i = 11; i >= 0; i--) {
@@ -90,6 +98,15 @@ export async function GET(req: Request) {
 
     const yearTotal = thisYear.reduce((s, t) => s + t.totalAmount, 0);
     const prevYearTotal = prevYear.reduce((s, t) => s + t.totalAmount, 0);
+
+    // Năm trước tính tới cùng tháng, cùng ngày — mốc cho câu "đang đi trước /
+    // chậm hơn cùng kỳ".
+    const prevYearSamePeriod = prevYear
+      .filter((t) => {
+        const m = t.date.getUTCMonth() + 1;
+        return m < monthNum || (m === monthNum && withinCut(t.date, cutDay));
+      })
+      .reduce((s, t) => s + t.totalAmount, 0);
 
     // Chia trung bình cho số tháng THỰC SỰ có thu nhập, không phải 12 —
     // chia cho 12 ở năm mới bắt đầu sẽ ra con số vô nghĩa.
@@ -271,6 +288,9 @@ export async function GET(req: Request) {
         month,
         year,
         monthlyIncome,
+        cutDay,
+        prevMonthSamePeriod,
+        prevYearSamePeriod,
         monthlySeries,
         annualTotals,
         cumulative,
