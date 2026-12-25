@@ -59,6 +59,9 @@ export interface DebtInput {
   principal: number;
   remaining: number;
   schedule: DebtScheduleInput[];
+  /** Đã tất toán thì `dueDate` là ngày kết thúc: từ ngày đó không còn nợ. */
+  status?: string;
+  dueDate?: Date | null;
 }
 
 export interface NetWorthInput {
@@ -132,6 +135,7 @@ export function assetWorthAt(a: AssetInput, asOf: Date): number {
 /** Dư nợ một khoản vay tại `asOf`; `estimated` là chỉ số dựa vào `Debt.remaining` thay vì lịch. */
 export function debtOutstandingAt(d: DebtInput, asOf: Date): { value: number; fallback: boolean } {
   if (d.startDate.getTime() > asOf.getTime()) return { value: 0, fallback: false };
+  if (d.status === "settled" && d.dueDate && d.dueDate.getTime() <= asOf.getTime()) return { value: 0, fallback: false };
   if (d.schedule.length === 0) return { value: d.remaining, fallback: true };
 
   const rows = [...d.schedule].sort((a, b) => a.period - b.period);

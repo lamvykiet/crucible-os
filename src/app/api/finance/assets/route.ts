@@ -42,6 +42,8 @@ export async function GET() {
             startDate: true,
             principal: true,
             remaining: true,
+            status: true,
+            dueDate: true,
             schedule: {
               orderBy: { period: "asc" },
               select: { openingBalance: true, closingBalance: true, period: true, dueDate: true, status: true },
@@ -58,7 +60,7 @@ export async function GET() {
           id: d.id,
           name: d.name,
           // Vay mới chưa trả kỳ nào vẫn là nợ. Cùng công thức với tài sản ròng.
-          outstanding: lastPaid ? lastPaid.closingBalance : debtOutstandingAt(d, now).value,
+          outstanding: d.status === "settled" ? 0 : lastPaid ? lastPaid.closingBalance : debtOutstandingAt(d, now).value,
           asOf: lastPaid ? iso(lastPaid.dueDate) : null,
         };
       });

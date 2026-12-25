@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { sendDebt } from "@/lib/debtApi";
+import { refreshWorkQueue } from "@/lib/useWorkQueue";
 import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import PageIntro from "@/components/PageIntro";
 import { PageActions } from "@/components/Scene";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
 import { GlassCard } from "@/components/charts/GlassCard";
 import DebtModal from "./DebtModal";
+import DebtSettleModal from "./DebtSettleModal";
 import DebtScheduleModal from "./DebtScheduleModal";
 import LoadFailed from "./LoadFailed";
 import PeriodComparison from "./PeriodComparison";
@@ -68,7 +71,10 @@ export default function DebtsTab() {
   const [data, setData] = useState<DebtsData>(EMPTY);
   
   const [failed, setFailed] = useState(false);
-  const [isDebtModalOpen, setIsDebtModalOpen] = useState(false);
+  // "new" = thêm, một khoản = sửa.
+  const [form, setForm] = useState<LoanBasics | "new" | null>(null);
+  const [settling, setSettling] = useState<LoanBasics | null>(null);
+  const [actionError, setActionError] = useState<{ id: string; text: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -102,20 +108,45 @@ export default function DebtsTab() {
   const words = useWords(NO_ACCOUNTS);
   const res = useAnalysis(refreshKey);
   const analysis = res && res !== "err" && res.hasData ? res : null;
-  const reload = () => setRefreshKey((k) => k + 1);
+  const reload = () => {
+    setActionError(null);
+    setRefreshKey((k) => k + 1);
+    refreshWorkQueue();
+  };
+
+  const act = async (d: LoanBasics, method: "PUT" | "DELETE", body: Record<string, unknown>) => {
+    const failedWith = await sendDebt(method, { id: d.id, ...body }, t);
+    if (failedWith) setActionError({ id: d.id, text: failedWith });
+    else reload();
+  };
+  const remove = (d: LoanBasics) => {
+    if (!window.confirm(t(
+      `Delete "${d.name}"${d.locked ? " and its payment schedule" : ""}? This cannot be undone. Payments already in the ledger stay. If you have paid the loan off, choose "Mark as settled" instead to keep its history.`,
+      `Xoá "${d.name}"${d.locked ? " và lịch trả nợ của nó" : ""}? Không hoàn tác được. Các khoản đã trả vẫn nằm trong sổ. Nếu bạn đã trả hết nợ, hãy chọn "Đánh dấu đã tất toán" để giữ lại lịch sử.`,
+    ))) return;
+    void act(d, "DELETE", {});
+  };
+  const reopen = (d: LoanBasics) => {
+    if (!window.confirm(t(
+      `Reopen "${d.name}"? Its balance counts as debt again and the settlement date is cleared.`,
+      `Mở lại "${d.name}"? Dư nợ được tính lại vào tổng nợ và ngày tất toán bị bỏ.`,
+    ))) return;
+    void act(d, "PUT", { action: "reopen" });
+  };
   const hasDue = dueThisMonth.length > 0;
 
   return (
     <div className="space-y-6">
       <PageIntro title={t("Debts & Loans", "Nợ & Khoản vay")} aside={<CustomMonthPicker value={selectedMonth} onChange={setSelectedMonth} />} />
       <PageActions>
-        <button type="button" onClick={() => setIsDebtModalOpen(true)} aria-label={t("Add Debt", "Thêm khoản nợ")} className="c-btn c-btn-primary">
+        <button type="button" onClick={() => setForm("new")} aria-label={t("Add Debt", "Thêm khoản nợ")} className="c-btn c-btn-primary">
           <Plus size={18} />
           <span className="c-tl">{t("Add Debt", "Thêm khoản nợ")}</span>
         </button>
       </PageActions>
 
-      <DebtModal isOpen={isDebtModalOpen} onClose={() => setIsDebtModalOpen(false)} onSuccess={reload} />
+      {form && <DebtModal debt={form === "new" ? null : form} onClose={() => setForm(null)} onSuccess={reload} />}
+      {settling && <DebtSettleModal id={settling.id} name={settling.name} onClose={() => setSettling(null)} onDone={reload} />}
 
       {failed && !isLoading ? (
         <LoadFailed what={t("debts", "khoản nợ")} onRetry={reload} />
@@ -125,7 +156,7 @@ export default function DebtsTab() {
         <GlassCard>
           <h2 className="fs-h">{t("No debts recorded yet", "Chưa ghi khoản nợ nào")}</h2>
           <p className="fs-sub">{t("Add a loan with its principal, rate and due day to see the payoff date and the interest still to pay.", "Thêm khoản vay kèm gốc, lãi suất và ngày đến hạn để thấy ngày hết nợ và tiền lãi còn phải trả.")}</p>
-          <div className="fs-acts"><button type="button" onClick={() => setIsDebtModalOpen(true)} className="c-btn c-btn-primary"><Plus size={16} /> {t("Add Debt", "Thêm khoản nợ")}</button></div>
+          <div className="fs-acts"><button type="button" onClick={() => setForm("new")} className="c-btn c-btn-primary"><Plus size={16} /> {t("Add Debt", "Thêm khoản nợ")}</button></div>
         </GlassCard>
       ) : (
         <>
@@ -138,9 +169,12 @@ export default function DebtsTab() {
             {analysis && <InterestByYear data={analysis} words={words} />}
             {analysis && <PaidOnTime data={analysis} words={words} />}
             {debtsList.map((d) => (
-              <LoanCard key={d.id} loan={d} more={analysis?.debts.find((x) => x.id === d.id)} words={words} className={debtsList.length === 1 ? "fs-w12" : "fs-w6"}>
-                <button type="button" onClick={() => setScheduleFor({ id: d.id, name: d.name, filter: "projected" })} className="c-btn c-btn-primary c-btn-sm min-h-11">{t("Record Payment", "Ghi nhận thanh toán")}</button>
+              <LoanCard key={d.id} loan={d} more={analysis?.debts.find((x) => x.id === d.id)} words={words} className={debtsList.length === 1 ? "fs-w12" : "fs-w6"} onEdit={() => setForm(d)} onDelete={() => remove(d)} error={actionError?.id === d.id ? actionError.text : null}>
+                {d.status === "active" && <button type="button" onClick={() => setScheduleFor({ id: d.id, name: d.name, filter: "projected" })} className="c-btn c-btn-primary c-btn-sm min-h-11">{t("Record Payment", "Ghi nhận thanh toán")}</button>}
                 <button type="button" onClick={() => setScheduleFor({ id: d.id, name: d.name, filter: "all" })} className="c-btn c-btn-secondary c-btn-sm min-h-11">{t("Schedule", "Lịch trả nợ")}</button>
+                {d.status === "active"
+                  ? <button type="button" onClick={() => setSettling(d)} className="c-btn c-btn-secondary c-btn-sm min-h-11">{t("Mark as settled", "Đánh dấu đã tất toán")}</button>
+                  : <button type="button" onClick={() => reopen(d)} className="c-btn c-btn-secondary c-btn-sm min-h-11">{t("Reopen", "Mở lại")}</button>}
               </LoanCard>
             ))}
           </div>

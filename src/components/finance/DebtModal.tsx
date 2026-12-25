@@ -6,9 +6,12 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { todayLocalIso } from "@/lib/localDate";
 import AmountInput from "@/components/ui/AmountInput";
 import CustomDatePicker from "@/components/ui/CustomDatePicker";
+import { sendDebt } from "@/lib/debtApi";
+import type { LoanBasics } from "./explore/debtCards";
 
 interface DebtModalProps {
-  isOpen: boolean;
+  /** Có thì là sửa. Khoản có lịch trả (`locked`) chỉ sửa được tên và loại. */
+  debt?: LoanBasics | null;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -17,25 +20,26 @@ interface DebtModalProps {
 const inputClass =
   "w-full bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 min-h-11 text-base md:text-sm text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]";
 const labelClass = "c-overline block";
+const TYPES = ["Mortgage", "Auto Loan", "Personal Loan", "Credit Card", "Student Loan", "Other"];
 
-export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps) {
+/** Thêm hoặc sửa một khoản nợ. Gắn vào cây khi mở, nên lần nào cũng bắt đầu từ số mới nhất. */
+export default function DebtModal({ debt, onClose, onSuccess }: DebtModalProps) {
   const { t } = useLanguage();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const locked = debt?.locked ?? false;
+  const settled = debt ? debt.status !== "active" : false;
 
-  const [formData, setFormData] = useState({
-    name: "",
-    type: "Personal Loan",
-    startDate: todayLocalIso(),
-    dueDate: "",
-    principal: "",
-    remaining: "",
-    monthlyPayment: "",
-    interestRate: "0",
-    status: "active"
-  });
-
-  if (!isOpen) return null;
+  const [formData, setFormData] = useState(() => ({
+    name: debt?.name ?? "",
+    type: debt?.type ?? "Personal Loan",
+    startDate: debt?.startDate ?? todayLocalIso(),
+    dueDate: debt && debt.dueDate !== "N/A" ? debt.dueDate : "",
+    principal: debt ? String(debt.principal) : "",
+    remaining: debt ? String(debt.savedRemaining) : "",
+    monthlyPayment: debt?.monthlyPayment ? String(debt.monthlyPayment) : "",
+    interestRate: String(debt?.interestRate ?? 0),
+  }));
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -43,53 +47,21 @@ export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps
 
   const handleSubmit = async () => {
     setError("");
-    if (!formData.name) {
+    if (!formData.name.trim()) {
       setError(t("Please enter debt name", "Vui lòng nhập tên khoản nợ"));
       return;
     }
-    if (!formData.principal || isNaN(Number(formData.principal)) || Number(formData.principal) <= 0) {
+    if (!locked && !(Number(formData.principal) > 0)) {
       setError(t("Please enter valid principal amount", "Vui lòng nhập số tiền gốc hợp lệ"));
       return;
     }
 
     setIsSubmitting(true);
-    try {
-      const res = await fetch("/api/finance/debts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          principal: Number(formData.principal),
-          remaining: formData.remaining ? Number(formData.remaining) : Number(formData.principal),
-          monthlyPayment: formData.monthlyPayment ? Number(formData.monthlyPayment) : 0,
-          interestRate: Number(formData.interestRate),
-        })
-      });
-      const data = await res.json();
-      
-      if (res.ok && data.success) {
-        if (onSuccess) onSuccess();
-        onClose();
-        // Reset form
-        setFormData({
-          name: "",
-          type: "Personal Loan",
-          startDate: todayLocalIso(),
-          dueDate: "",
-          principal: "",
-          remaining: "",
-          monthlyPayment: "",
-          interestRate: "0",
-          status: "active"
-        });
-      } else {
-        setError(data.error || t("Something went wrong", "Có lỗi xảy ra"));
-      }
-    } catch (err) {
-      setError(t("Cannot reach the server", "Không thể kết nối đến máy chủ"));
-    } finally {
-      setIsSubmitting(false);
-    }
+    const failed = await sendDebt(debt ? "PUT" : "POST", { ...formData, id: debt?.id }, t);
+    setIsSubmitting(false);
+    if (failed) return setError(failed);
+    onSuccess?.();
+    onClose();
   };
 
   return (
@@ -97,7 +69,7 @@ export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps
       <div className="bg-[var(--color-surface)] rounded-3xl w-full max-w-2xl max-h-[calc(100dvh-2rem)] shadow-xl overflow-hidden flex flex-col">
         <div className="shrink-0 p-5 md:p-6 border-b border-[var(--color-border)] flex justify-between items-center gap-3">
           <h2 className="c-h3 text-[var(--color-text)]">
-            {t("Add Debt / Loan", "Thêm khoản nợ / vay")}
+            {debt ? t("Edit debt", "Sửa khoản nợ") : t("Add Debt / Loan", "Thêm khoản nợ / vay")}
           </h2>
           <button
             onClick={onClose}
@@ -123,6 +95,7 @@ export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps
               <label className={labelClass}>{t("Type", "Loại hình")}</label>
               <div className="relative">
                 <select name="type" value={formData.type} onChange={handleChange} className={`${inputClass} appearance-none pr-10`}>
+                  {debt && !TYPES.includes(debt.type) && <option value={debt.type}>{debt.type}</option>}
                   <option value="Mortgage">{t("Mortgage", "Vay thế chấp")}</option>
                   <option value="Auto Loan">{t("Auto loan", "Vay mua xe")}</option>
                   <option value="Personal Loan">{t("Personal loan", "Vay tiêu dùng cá nhân")}</option>
@@ -134,6 +107,13 @@ export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps
               </div>
             </div>
 
+            {locked && (
+              <p className="col-span-1 md:col-span-2 text-sm text-[var(--color-text-muted)] bg-[var(--color-surface-2)] p-3 rounded-xl">
+                {t("Balance, monthly payment, rate and dates come from the payment schedule. To change them, close this and open Schedule.", "Dư nợ, số trả mỗi tháng, lãi suất và ngày tháng lấy từ lịch trả nợ. Muốn đổi, hãy đóng hộp này và mở Lịch trả nợ.")}
+              </p>
+            )}
+
+            {!locked && <>
             {/* Principal */}
             <div className="space-y-2">
               <label className={labelClass}>{t("Principal (VND)", "Tiền gốc ban đầu (VND)")}</label>
@@ -169,7 +149,7 @@ export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps
             </div>
 
             {/* Due Date */}
-            <div className="space-y-2">
+            {!settled && <div className="space-y-2">
               <label className={labelClass}>{t("Due Date", "Ngày đáo hạn / Kết thúc")}</label>
               <CustomDatePicker
                 value={formData.dueDate}
@@ -177,7 +157,8 @@ export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps
                 allowClear
                 aria-label={t("Due date", "Ngày đáo hạn")}
               />
-            </div>
+            </div>}
+            </>}
 
           </div>
         </div>
@@ -196,7 +177,7 @@ export default function DebtModal({ isOpen, onClose, onSuccess }: DebtModalProps
             className="c-btn c-btn-primary"
           >
             {isSubmitting && <Loader2 size={16} className="animate-spin" />}
-            {t("Save debt", "Lưu khoản nợ")}
+            {debt ? t("Save changes", "Lưu thay đổi") : t("Save debt", "Lưu khoản nợ")}
           </button>
         </div>
       </div>

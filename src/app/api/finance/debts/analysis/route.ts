@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { isSettled } from "@/lib/debtEdit";
 
 // Phân tích nợ, đọc thẳng từ lịch trả nợ.
 //
@@ -26,7 +27,7 @@ export async function GET() {
   if (!user) return response;
 
   try {
-    const debts = await prisma.debt.findMany({
+    const found = await prisma.debt.findMany({
       where: { userId: user.id },
       orderBy: [{ status: "asc" }, { remaining: "desc" }],
       include: {
@@ -44,6 +45,10 @@ export async function GET() {
         },
       },
     });
+
+    // Đã tất toán: dư nợ là 0 và chỉ các kỳ ĐÃ TRẢ còn nghĩa. Lịch cũ vẫn nằm trong DB để
+    // mở lại được, nhưng tính vào đây là phải trả một món nợ không còn tồn tại.
+    const debts = found.map((d) => (isSettled(d) ? { ...d, remaining: 0, monthlyPayment: 0, schedule: d.schedule.filter((s) => s.status === "paid") } : d));
 
     if (debts.length === 0) {
       return NextResponse.json({ success: true, data: { hasData: false } });
@@ -76,7 +81,7 @@ export async function GET() {
         interestLeft,
         /** Tổng còn phải trả = gốc còn lại + lãi còn lại. */
         totalLeft: left.reduce((s, x) => s + x.payment, 0),
-        payoffDate: last ? last.dueDate.toISOString().slice(0, 10) : null,
+        payoffDate: (isSettled(d) ? d.dueDate ?? last?.dueDate : last?.dueDate)?.toISOString().slice(0, 10) ?? null,
         nextDue: next
           ? {
               period: next.period,
@@ -103,7 +108,9 @@ export async function GET() {
       const from = monthKey(
         allPeriods.reduce((a, b) => (a.dueDate < b.dueDate ? a : b)).dueDate
       );
-      const to = monthKey(allPeriods.reduce((a, b) => (a.dueDate > b.dueDate ? a : b)).dueDate);
+      // Khoản tất toán sớm: vẽ tới tháng tất toán để thấy đường nợ về 0.
+      const ends = [...allPeriods.map((s) => s.dueDate), ...debts.flatMap((d) => (isSettled(d) && d.dueDate ? [d.dueDate] : []))];
+      const to = monthKey(ends.reduce((a, b) => (a > b ? a : b)));
       let cur = from;
       while (cur <= to) {
         months.push(cur);
@@ -126,7 +133,8 @@ export async function GET() {
 
     for (const d of debts) {
       const key = named.some((n) => n.id === d.id) ? d.id : OTHER_KEY;
-      let running = d.principal;
+      const ended = isSettled(d) ? d.dueDate && monthKey(d.dueDate) : null;
+      let running = d.schedule.length > 0 ? d.principal : d.remaining;
       let cursor = 0;
       for (let i = 0; i < months.length; i++) {
         while (
@@ -139,7 +147,7 @@ export async function GET() {
         // Trước kỳ đầu tiên của khoản này thì chưa vay — để 0, đừng vẽ một
         // khoản nợ tồn tại trước khi nó ra đời.
         const started = monthKey(d.schedule[0]?.dueDate ?? new Date()) <= months[i];
-        const v = started ? Math.max(0, running) : 0;
+        const v = started && !(ended && ended <= months[i]) ? Math.max(0, running) : 0;
         balanceSeries[i][key] = (balanceSeries[i][key] as number) + v;
         balanceSeries[i].total = (balanceSeries[i].total as number) + v;
       }

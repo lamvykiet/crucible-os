@@ -2,6 +2,9 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { dayOf, isSettled, parseDebt } from "@/lib/debtEdit";
+import { debtSummary, type ScheduleRow } from "@/lib/debtSchedule";
+import { DEBT_TX_SOURCE, debtTxIds } from "@/lib/debtTransactions";
 
 interface DueEntry {
   id: string;
@@ -44,6 +47,8 @@ export async function GET(req: Request) {
     const monthRows = await prisma.debtSchedule.findMany({
       where: {
         debt: { userId },
+        // Khoản đã tất toán: kỳ đã trả vẫn hiện, kỳ còn lại trong lịch thì không ai phải trả nữa.
+        OR: [{ status: "paid" }, { debt: { status: "active" } }],
         dueDate: { gte: new Date(Date.UTC(year, monthNum - 1, 1)), lt: new Date(Date.UTC(year, monthNum, 1)) },
       },
       orderBy: { dueDate: "asc" },
@@ -80,12 +85,15 @@ export async function GET(req: Request) {
     const debtsList: DebtEntry[] = [];
 
     debts.forEach(d => {
-      totalOutstanding += d.remaining;
-      monthlyPayment += d.monthlyPayment;
-      principalPaid += (d.principal - d.remaining);
-      
-      if (d.status === 'active') active++;
-      else settled++;
+      const done = isSettled(d);
+      const remaining = done ? 0 : d.remaining;
+      const schedule = done ? [] : d.schedule;
+      totalOutstanding += remaining;
+      if (!done) monthlyPayment += d.monthlyPayment;
+      principalPaid += d.principal - remaining;
+
+      if (done) settled++;
+      else active++;
 
       // Khoản KHÔNG có lịch thì mới dùng ngày đến hạn ghi trên khoản nợ.
       if (d.dueDate && d.status === "active" && d._count.schedule === 0) {
@@ -107,26 +115,32 @@ export async function GET(req: Request) {
         name: d.name,
         startDate: d.startDate.toISOString().split('T')[0],
         principal: d.principal,
-        remaining: d.remaining,
+        remaining,
+        status: d.status,
+        // Khoản có lịch thì form chỉ cho sửa tên và loại.
+        locked: d._count.schedule > 0,
+        // Dư nợ đang lưu, cho form sửa: `remaining` ở trên là 0 khi đã tất toán, lưu lại
+        // số 0 đó là mở lại khoản nợ thì mất dư nợ.
+        savedRemaining: d.remaining,
         monthlyPayment: d.monthlyPayment,
         interestRate: d.interestRate,
         dueDate: d.dueDate ? d.dueDate.toISOString().split('T')[0] : 'N/A',
         // Có lịch trả thì đếm số kỳ còn lại cho đúng. Công thức cũ lấy dư nợ
         // GỐC chia cho khoản trả GỒM CẢ LÃI nên luôn ra ít hơn thực tế — khoản
         // vay mua nhà ra 77 kỳ trong khi thật ra còn 164.
-        remainingMonths: d.schedule.length > 0
-          ? d.schedule.length
-          : (d.monthlyPayment > 0 ? Math.ceil(d.remaining / d.monthlyPayment) : 0),
-        hasSchedule: d.schedule.length > 0,
-        nextPeriod: d.schedule.length > 0
+        remainingMonths: schedule.length > 0
+          ? schedule.length
+          : (d.monthlyPayment > 0 ? Math.ceil(remaining / d.monthlyPayment) : 0),
+        hasSchedule: schedule.length > 0,
+        nextPeriod: schedule.length > 0
           ? {
-              period: d.schedule[0].period,
-              dueDate: d.schedule[0].dueDate.toISOString().slice(0, 10),
-              payment: d.schedule[0].payment,
-              interestRate: d.schedule[0].interestRate,
+              period: schedule[0].period,
+              dueDate: schedule[0].dueDate.toISOString().slice(0, 10),
+              payment: schedule[0].payment,
+              interestRate: schedule[0].interestRate,
             }
           : null,
-        paidPercentage: d.principal > 0 ? Math.round(((d.principal - d.remaining) / d.principal) * 100) : 0,
+        paidPercentage: d.principal > 0 ? Math.round(((d.principal - remaining) / d.principal) * 100) : 0,
         type: d.type,
       } as any);
     });
@@ -158,31 +172,83 @@ export async function POST(req: Request) {
   if (!user) return response;
 
   try {
-    const body = await req.json();
-    const { name, type, startDate, dueDate, principal, remaining, monthlyPayment, interestRate, status } = body;
-
-    if (!name || !type || principal === undefined) {
-      return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 });
-    }
-
-    const debt = await prisma.debt.create({
-      data: {
-        userId: user.id,
-        name,
-        type,
-        startDate: new Date(startDate || new Date()),
-        dueDate: dueDate ? new Date(dueDate) : null,
-        principal: Number(principal),
-        remaining: remaining !== undefined ? Number(remaining) : Number(principal),
-        monthlyPayment: Number(monthlyPayment || 0),
-        interestRate: Number(interestRate || 0),
-        status: status || 'active'
-      }
-    });
+    const parsed = parseDebt(await req.json(), false);
+    if (parsed.error !== undefined) return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
+    const debt = await prisma.debt.create({ data: { ...parsed.data, userId: user.id, status: "active" } });
 
     return NextResponse.json({ success: true, data: debt });
   } catch (error) {
     console.error("Failed to create debt:", error);
     return NextResponse.json({ success: false, error: "Server Error" }, { status: 500 });
+  }
+}
+
+const fail = (error: string, status: number) => NextResponse.json({ success: false, error }, { status });
+
+/** Sửa thông tin, tất toán (`action: "settle"`, kèm `date`) hoặc mở lại (`action: "reopen"`). */
+export async function PUT(req: Request) {
+  const { user, response } = await requireUser();
+  if (!user) return response;
+
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const debt = await prisma.debt.findFirst({
+      where: { id: String(body.id ?? ""), userId: user.id },
+      include: { schedule: { orderBy: { period: "asc" } } },
+    });
+    if (!debt) return fail("Không tìm thấy khoản nợ này", 404);
+
+    if (body.action === "settle") {
+      const date = dayOf(body.date);
+      if (!date) return fail("Ngày tất toán không hợp lệ", 400);
+      // Nới một ngày vì máy chủ chạy giờ UTC, còn ngày này theo giờ của người dùng.
+      if (date.getTime() > Date.now() + 86_400_000) return fail("Ngày tất toán không thể ở tương lai", 400);
+      if (date < debt.startDate) return fail("Ngày tất toán phải sau ngày vay", 400);
+      await prisma.debt.update({ where: { id: debt.id }, data: { status: "settled", dueDate: date } });
+      return NextResponse.json({ success: true });
+    }
+    if (body.action === "reopen") {
+      // Lịch có thể đã được sửa trong lúc khoản nợ đóng, nên tính lại dòng tóm tắt.
+      const summary = debt.schedule.length > 0 ? debtSummary(debt.schedule as ScheduleRow[], debt.interestRate) : { status: "active" };
+      if (summary.status !== "active") return fail("Mọi kỳ trong lịch đều đã trả. Bỏ đánh dấu một kỳ trong Lịch trả nợ để mở lại.", 409);
+      await prisma.debt.update({ where: { id: debt.id }, data: { ...summary, dueDate: null } });
+      return NextResponse.json({ success: true });
+    }
+
+    const parsed = parseDebt(body, debt.schedule.length > 0);
+    if (parsed.error !== undefined) return fail(parsed.error, 400);
+    // Khoản đã tất toán thì `dueDate` là ngày tất toán. Để trống là tài sản ròng tính lại món nợ.
+    if (isSettled(debt) && "dueDate" in parsed.data) parsed.data.dueDate = debt.dueDate;
+    const renamed = parsed.data.name !== debt.name;
+    await prisma.$transaction([
+      prisma.debt.update({ where: { id: debt.id }, data: parsed.data }),
+      // Giao dịch sinh từ lịch mang tên khoản nợ. Bỏ sót chúng thì phân tích "Nơi chi"
+      // tách một khoản vay thành hai. Dòng người dùng đã tự đổi tên thì để yên.
+      ...(renamed && debt.schedule.length > 0
+        ? [prisma.transaction.updateMany({
+            where: { userId: user.id, source: DEBT_TX_SOURCE, supplier: debt.name, id: { in: debt.schedule.flatMap((r) => Object.values(debtTxIds(r.id))) } },
+            data: { supplier: parsed.data.name },
+          })]
+        : []),
+    ]);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Failed to update debt:", error);
+    return fail("Server Error", 500);
+  }
+}
+
+/** Xoá khoản nợ và lịch của nó. Giao dịch đã ghi thì GIỮ: tiền đã thật sự rời ví. */
+export async function DELETE(req: Request) {
+  const { user, response } = await requireUser();
+  if (!user) return response;
+
+  try {
+    const id = new URL(req.url).searchParams.get("id") ?? "";
+    const { count } = await prisma.debt.deleteMany({ where: { id, userId: user.id } });
+    return count ? NextResponse.json({ success: true }) : fail("Không tìm thấy khoản nợ này", 404);
+  } catch (error) {
+    console.error("Failed to delete debt:", error);
+    return fail("Server Error", 500);
   }
 }

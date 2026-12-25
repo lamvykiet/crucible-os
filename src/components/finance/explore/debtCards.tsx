@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { Landmark } from "lucide-react";
+import { Landmark, Pencil, Trash2 } from "lucide-react";
 import { GlassCard } from "@/components/charts/GlassCard";
 import { dmy } from "@/lib/dayNav";
 import { en } from "@/lib/plural";
@@ -290,13 +290,13 @@ export function DueCard({ due, month, today, loans, words: w, className }: { due
   );
 }
 
-export interface LoanBasics { id: string; name: string; type: string; startDate: string; principal: number; remaining: number; monthlyPayment: number; interestRate: number; dueDate: string; remainingMonths: number; paidPercentage: number; nextPeriod: { dueDate: string; payment: number } | null }
+export interface LoanBasics { id: string; name: string; type: string; status: string; locked: boolean; savedRemaining: number; startDate: string; principal: number; remaining: number; monthlyPayment: number; interestRate: number; dueDate: string; remainingMonths: number; paidPercentage: number; nextPeriod: { dueDate: string; payment: number } | null }
 /** Một khoản vay: dư nợ, phần gốc đã trả, kỳ tới và các nút. `more` vắng khi phần phân tích chưa tải được. */
-export function LoanCard({ loan: d, more, words: w, className, children }: { loan: LoanBasics; more?: LoanFigures; words: Words; className: string; children: ReactNode }) {
+export function LoanCard({ loan: d, more, words: w, className, onEdit, onDelete, error, children }: { loan: LoanBasics; more?: LoanFigures; words: Words; className: string; onEdit: () => void; onDelete: () => void; error?: string | null; children: ReactNode }) {
   const { t, vi, money, full, monthYear } = w;
   const look = loanLook(more?.colourIndex);
   const rate = vi ? String(d.interestRate).replace(".", ",") : d.interestRate;
-  const settled = more !== undefined && more.status !== "active";
+  const settled = d.status !== "active";
   const next = more?.nextDue;
   const nextDate = next?.dueDate ?? d.nextPeriod?.dueDate ?? (d.dueDate !== "N/A" ? d.dueDate : null);
   return (
@@ -304,6 +304,10 @@ export function LoanCard({ loan: d, more, words: w, className, children }: { loa
       <div className="fs-top" style={lookStyle(look)}>
         <Tile look={look} />
         <div><h3 title={d.name}>{d.name}</h3><p>{t(`${d.type}, ${rate}% a year, from ${dmy(d.startDate)}`, `${d.type}, ${rate}%/năm, từ ${dmy(d.startDate)}`)}</p></div>
+        <span className="act">
+          <button type="button" onClick={onEdit} aria-label={t(`Edit ${d.name}`, `Sửa ${d.name}`)}><Pencil size={17} /></button>
+          <button type="button" onClick={onDelete} aria-label={t(`Delete ${d.name}`, `Xoá ${d.name}`)}><Trash2 size={17} /></button>
+        </span>
       </div>
       <div className="fs-fig">{full(d.remaining).replace(/\s*₫$/, "")}<small> ₫</small></div>
       <p className="fs-sub">{t(`left of ${full(d.principal)} borrowed`, `dư nợ, trên ${full(d.principal)} gốc`)}</p>
@@ -313,14 +317,15 @@ export function LoanCard({ loan: d, more, words: w, className, children }: { loa
         {more && more.totalPeriods > 0 && <span>{t(`${more.paidPeriods} of ${more.totalPeriods} payments`, `${more.paidPeriods}/${more.totalPeriods} kỳ`)}</span>}
       </div>
       <Trio items={[
-        [t("Monthly", "Mỗi tháng"), money(d.monthlyPayment)],
-        more ? [t("Interest left", "Lãi còn lại"), money(more.interestLeft)] : null,
-        more?.payoffDate ? [t("Debt-free", "Hết nợ vào"), monthYear(more.payoffDate)] : null,
-        [t("Remaining", "Còn"), t(`~${en(d.remainingMonths, "month")}`, `~${d.remainingMonths} tháng`)],
+        settled ? null : [t("Monthly", "Mỗi tháng"), money(d.monthlyPayment)],
+        more && !settled ? [t("Interest left", "Lãi còn lại"), money(more.interestLeft)] : null,
+        more?.payoffDate ? [settled ? t("Settled", "Tất toán") : t("Debt-free", "Hết nợ vào"), monthYear(more.payoffDate)] : null,
+        settled ? null : [t("Remaining", "Còn"), t(`~${en(d.remainingMonths, "month")}`, `~${d.remainingMonths} tháng`)],
       ]} />
       <p className="fs-sub fs-gap">
-        {settled ? t("Settled", "Đã tất toán") : nextDate ? <>{t("Next payment", "Kỳ tới")} {dmy(nextDate)}{next && <>: <b style={{ color: "var(--ink)", fontWeight: 600 }}>{full(next.payment)}</b>, {t(`${money(next.principal)} principal and ${money(next.interest)} interest`, `gồm ${money(next.principal)} gốc và ${money(next.interest)} lãi`)}</>}</> : t("No due date set", "Chưa đặt ngày đến hạn")}
+        {settled ? t("Settled, no longer counted as debt", "Đã tất toán, không còn tính vào tổng nợ") : nextDate ? <>{t("Next payment", "Kỳ tới")} {dmy(nextDate)}{next && <>: <b style={{ color: "var(--ink)", fontWeight: 600 }}>{full(next.payment)}</b>, {t(`${money(next.principal)} principal and ${money(next.interest)} interest`, `gồm ${money(next.principal)} gốc và ${money(next.interest)} lãi`)}</>}</> : t("No due date set", "Chưa đặt ngày đến hạn")}
       </p>
+      {error && <p role="alert" className="fs-sub" style={{ color: "var(--color-error)" }}>{error}</p>}
       <div className="fs-acts">{children}</div>
     </GlassCard>
   );

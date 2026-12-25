@@ -358,6 +358,14 @@ sửa một giao dịch ở tab History là nó lặng lẽ rời thẻ. `PUT
 nguồn nào mở `TransactionModal` để sửa vẫn phải trả về đủ. (Phân bổ dự án
 theo cùng luật: không gửi khoá `projectSplits` = giữ tỷ lệ cũ, tính lại tiền.)
 
+**Cộng dư nợ ở bất kỳ đâu** → khoản `Debt.status = "settled"` là **0 đồng nợ** và
+không còn kỳ nào phải trả, dù `remaining` và lịch trong DB vẫn còn số: tất toán
+chỉ đổi trạng thái và đặt `dueDate` = ngày tất toán, để còn mở lại được. Hỏi
+`isSettled` (`src/lib/debtEdit.ts`) hoặc lọc `status: "active"` trước khi cộng.
+Sửa lịch thì qua `statusAfterSchedule`, nếu không khoản đã đóng tự sống lại. Khoản
+có lịch chỉ sửa được tên và loại ở form; số tiền suy từ lịch. Xoá khoản nợ KHÔNG
+xoá giao dịch đã ghi.
+
 **Dự án không có sổ thu chi riêng.** Chi/thu phân bổ cho dự án vẫn nằm trong
 Chi tiêu/Thu nhập chung; tab Dự án chỉ gom lại. `Refund` phân bổ cho dự án trừ
 vào vốn, không cộng vào doanh thu. Đừng tách khoản chi dự án ra khỏi sổ cá nhân

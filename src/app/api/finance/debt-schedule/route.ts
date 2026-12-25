@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { refreshAllocations, syncProjectLedger } from "@/lib/projectLedger";
 import { debtSummary, recalcFrom, type ScheduleRow } from "@/lib/debtSchedule";
 import { buildDebtTransactions, debtTxIds, keepUserFields } from "@/lib/debtTransactions";
+import { statusAfterSchedule } from "@/lib/debtEdit";
 import { patchMoneyParts } from "@/lib/transactionPatch";
 
 // Lịch trả nợ từng kỳ: đọc, và sửa một kỳ rồi tính lại các kỳ sau.
@@ -110,7 +111,7 @@ export async function PATCH(req: Request) {
       }
       const owned = await prisma.debt.findFirst({
         where: { id: body.debtId, userId: user.id },
-        select: { id: true, startDate: true },
+        select: { id: true, startDate: true, status: true },
       });
       if (!owned) {
         return NextResponse.json(
@@ -159,7 +160,8 @@ export async function PATCH(req: Request) {
         // Dòng tóm tắt cũng phải theo lãi suất mới, nếu không thẻ khoản nợ và "trả
         // mỗi tháng" ở Tổng quan vẫn là số của lãi suất cũ.
         if (rows.length > 0) {
-          await tx.debt.update({ where: { id: owned.id }, data: debtSummary(rows, rate) });
+          const summary = debtSummary(rows, rate);
+          await tx.debt.update({ where: { id: owned.id }, data: { ...summary, status: statusAfterSchedule(owned.status, summary.status, false) } });
         }
         return changed.length;
       }, { timeout: 120000 });
@@ -177,7 +179,7 @@ export async function PATCH(req: Request) {
 
     const target = await prisma.debtSchedule.findUnique({
       where: { id },
-      include: { debt: { select: { id: true, userId: true, name: true, startDate: true } } },
+      include: { debt: { select: { id: true, userId: true, name: true, startDate: true, status: true } } },
     });
     if (!target || target.debt.userId !== user.id) {
       return NextResponse.json(
@@ -305,7 +307,9 @@ export async function PATCH(req: Request) {
 
       // Dòng tóm tắt phải bám theo lịch, không nhập tay: dư nợ = số cuối của kỳ
       // đã chốt gần nhất, trả hàng tháng = kỳ chưa trả kế tiếp.
-      await tx.debt.update({ where: { id: debtId }, data: debtSummary(rows, target.interestRate) });
+      const summary = debtSummary(rows, target.interestRate);
+      const reopened = target.status === "paid" && data.status === "projected";
+      await tx.debt.update({ where: { id: debtId }, data: { ...summary, status: statusAfterSchedule(target.debt.status, summary.status, reopened) } });
 
       return { recalculated: changed.length };
     }, { timeout: 20000 });

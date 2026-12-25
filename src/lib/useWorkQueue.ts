@@ -108,6 +108,9 @@ function load() {
     });
 }
 
+/** Tải lại hàng việc mà không dựng lại trang, vd. sau khi tất toán hay xoá một khoản nợ. */
+export const refreshWorkQueue = () => load();
+
 export type WorkKind = "bill" | "cards" | "debt" | "done";
 export interface Work {
   kind: WorkKind;
