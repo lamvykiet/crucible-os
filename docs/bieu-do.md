@@ -11,7 +11,8 @@ Bộ công cụ: `src/lib/viz.tsx` (màu, trục, lưới, cột, đường, too
 điểm), `src/components/charts/ChartCard.tsx` (khung thẻ, chú giải, `Delta`,
 `StatTile`), `src/components/charts/{MetricCard,SectionHeader,RankBar}.tsx`
 (xem mục 7), `src/components/finance/MonthAxisTick.tsx` (`monthAxis` cho trục
-tháng). Mẫu chuẩn: `src/components/finance/MonthBreakdown.tsx`.
+tháng). Mẫu chuẩn cho thu chi:
+`src/components/finance/explore/` (mục 9).
 
 ## 1. Bắt đầu từ câu muốn nói, không từ loại biểu đồ
 
@@ -161,3 +162,20 @@ phải bán kính. Chữ luôn `--ink` (≥ 4.5:1 trên cả lớp mờ và lớ
 vượt ngân sách chi tô `--bad`, vượt mục tiêu thu tô `--good`, chữ lúc đó là
 `--on-bad` / `--on-good`. Có công tắc Chi phí / Doanh thu. Chưa có số liệu: cánh mờ
 + một câu nói việc tiếp theo + một nút — không số 0 làm nội dung chính.
+
+## 9. Thu chi: màu dòng tiền và bảng Phân tích (25/12/2026)
+
+**Màu nói CHIỀU tiền, không nói tốt xấu.** Thu `--flow-in` (Pine), tiền ra `--flow-out`
+(Gingerbread), giống nhau ở mọi thẻ của Tổng quan, Thu nhập, Chi tiêu. Gạch chéo = phần
+dự án / kinh doanh; nhạt = phần phụ (trả gốc, thu khác). Tăng giảm tốt hay xấu vẫn là
+`--good*` / `--bad*`, luôn kèm mũi tên hoặc dấu.
+
+**Một bảng thay nhiều biểu đồ.** Câu hỏi dạng "chi/thu theo X, trong khoảng Y, so với Z"
+thuộc về `ExplorePanel`: năm cách xem (xếp hạng, vì sao thay đổi, theo thời gian, cộng
+dồn, bản đồ nhiệt). Câu hỏi hay dùng thì thêm một nút "câu hỏi nhanh", không thêm thẻ.
+
+**Số trên cột.** Chỉ cột đang chọn hoặc cột cao nhất mang số, trừ khi MỌI cột đủ chỗ
+(≥ 48px). Biểu đồ nào bỏ số trên cột thì phải có "Xem bảng số" hoặc chú thích khi chạm.
+
+**Bản đồ nhiệt** dừng hoặc nhảy bậc màu (`--heat-*`) để chữ trong ô luôn ≥ 4,5:1. Đổi
+`--flow-*` thì phải tính lại ba số đó.

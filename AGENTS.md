@@ -292,7 +292,7 @@ with Data*). Tóm tắt: tiêu đề là câu kết luận tính từ dữ liệ
 định, màu nhấn `VIZ.accent` chỉ cho điểm câu chuyện nói tới; cơ cấu theo nhóm dùng vòng cung rời
 (chủ dự án bỏ luật cấm biểu đồ tròn ngày 17/11/2026), không hai trục Y, không `<Legend>` dưới đáy, lưới chỉ ngang và nét liền. Dùng
 `src/lib/viz.tsx` + `src/components/charts/ChartCard.tsx`; mẫu chuẩn là
-`MonthBreakdown.tsx`. globals.css KHÔNG còn ép màu dữ liệu — các class
+`finance/explore/` (thu chi). globals.css KHÔNG còn ép màu dữ liệu — các class
 `.c-chart-multi` / `.c-series-*` đã gỡ; mỗi `<Bar>/<Line>/<Area>` phải tự đặt
 `fill`/`stroke` bằng token `--viz-*`. `--viz-cat-1..4` lấy từ bảng nhóm (Pine, Gingerbread, lam tro, Clay — khác hue và
 độ sáng); màu nhóm là `--rg-1..6`. Đừng tự thêm màu thứ bảy — gộp vào "Khác".
@@ -468,8 +468,20 @@ ghi "trong sai số", không tô xanh/đỏ.
 
 ## Finance v2: các sợi dây mới (24/12/2026)
 
-- **Chế độ Gọn / Đầy đủ** (`src/lib/useDensity.ts`): Gọn vẽ `FinanceBrief`, Đầy đủ
-  vẽ mọi thẻ. Thêm cảnh báo thì thêm vào `buildAttention()`
+- **Ba tab Tổng quan, Thu nhập, Chi tiêu tính từ MỘT sổ rút gọn** (bố cục duyệt
+  25/12/2026, demo `thiet-ke/finance-thu-chi/`): `/api/finance/explore` (chỉ đọc) →
+  `useExplore()` → `src/lib/explore.ts`. Tổng tháng, chiều phân tích, so kỳ, "còn lại"
+  đều chỉ tính ở `explore.ts` (test: `scripts/test-explore.mjs`); đừng cộng lại ở
+  component. Ba điều dễ sai: chi = Expense − Refund; trả gốc nợ (`Transfer`,
+  `source = "debt"`) là tiền ra nhưng KHÔNG phải chi tiêu; giao dịch chia cho dự án
+  thành nhiều dòng cùng `id`, nên đếm số khoản là đếm `id`, không đếm dòng.
+- **Thêm một chiều hay một kiểu xem** cho bảng Phân tích → `DIMS` + `slice()` trong
+  `explore.ts`, tên hiện ở `explore/words.ts`, hình ở `explore/views.tsx`. Đừng thêm
+  biểu đồ rời cho câu hỏi mà bảng này trả lời được: đó là lý do nó thay chúng.
+- **Thu ngoài lương**: `incomeSource()` xếp "Main Income" là lương, "Side Income",
+  "Business" và mọi phần thuộc dự án là kinh doanh, còn lại là khác.
+- **Chế độ Gọn / Đầy đủ** (`src/lib/useDensity.ts`): cả hai cùng nửa trên và
+  `FinanceBrief`; Đầy đủ thêm danh sách khoản dưới bảng Phân tích và `OverviewFull`. Thêm cảnh báo thì thêm vào `buildAttention()`
   (`src/lib/financeAttention.ts`, có test), đừng đặt thêm thẻ cảnh báo riêng.
 - **"Hôm nay" do trình duyệt gửi** (`today=`, đọc bằng `src/lib/clientToday.ts`).
   Máy chủ chạy giờ UTC: tự lấy `new Date()` thì từ 0h tới 7h sáng nó còn ở hôm qua.

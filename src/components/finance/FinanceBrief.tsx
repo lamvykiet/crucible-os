@@ -11,17 +11,13 @@ import { buildAttention, type AttentionGo, type AttentionItem } from "@/lib/fina
 import { CardHead, GlassCard } from "@/components/charts/GlassCard";
 
 /**
- * Nửa dưới của Tổng quan ở chế độ GỌN: khối đặc Chi tiêu tháng (truyền vào) ·
- * Cần xem · Ngân sách bằng thanh ngang · Đang đứng ở đâu.
- *
- * Thứ tự là trạng thái → việc phải làm → bối cảnh. Mọi biểu đồ còn lại nằm ở
- * chế độ Đầy đủ; ở đây không lặp lại số nào đã có trong hai thẻ Ngày và Tuần.
+ * Dưới bảng Phân tích của Tổng quan, ở cả hai chế độ: Việc cần xem · Tài sản ròng ·
+ * Ngân sách bằng thanh ngang. Chế độ Gọn dừng ở đây, kèm nút mở bản đầy đủ.
  */
 
 interface BudgetRow { group: string; budget: number; actual: number }
 
 export interface BriefProps {
-  hero: ReactNode;
   month: string;
   isCurrentMonth: boolean;
   /** Phần tháng đã trôi qua, 0–1. `null` khi tháng đã trọn. */
@@ -39,7 +35,8 @@ export interface BriefProps {
   onReview: () => void;
   onIncomplete: () => void;
   onAdd: (date: string) => void;
-  onFull: () => void;
+  /** Chỉ truyền ở chế độ Gọn. */
+  onFull?: () => void;
 }
 
 const MAX_ATTENTION = 5;
@@ -88,7 +85,6 @@ export default function FinanceBrief(p: BriefProps) {
   return (
     <>
       <div className="fin brief">
-        {p.hero}
         <AttentionCard
           items={items}
           loading={p.isCurrentMonth && dueLoading}
@@ -97,21 +93,21 @@ export default function FinanceBrief(p: BriefProps) {
           onRetry={() => { retry(); if (p.gapsFailed) p.onRetry(); }}
           onGo={run}
         />
-        <BudgetBars rows={p.budgets} pace={p.pace} month={p.month} label={(g) => label(g) || g} money={money} onOpen={() => p.onNavigate?.("budget")} />
         <StandingCard
           refreshKey={p.refreshKey}
           next={[...dueRows].filter((r) => r.days >= 0).sort((a, b) => a.days - b.days)[0] ?? null}
           nextState={dueLoading ? "loading" : dueUnknown.length ? "partial" : "ok"}
           onNavigate={p.onNavigate}
         />
+        <BudgetBars rows={p.budgets} pace={p.pace} month={p.month} label={(g) => label(g) || g} money={money} onOpen={() => p.onNavigate?.("budget")} />
       </div>
-      <div className="fin-more">
+      {p.onFull && <div className="fin-more">
         <button type="button" className="c-btn c-btn-secondary min-h-11" onClick={p.onFull}>
           {t("Open the full view", "Mở bản đầy đủ")}
           <ArrowRight size={16} aria-hidden />
         </button>
-        <p className="fin-note">{t("Trends, spending groups, comparisons, debt ratios", "Xu hướng, nhóm chi, so sánh các kỳ, tỷ lệ nợ")}</p>
-      </div>
+        <p className="fin-note">{t("Entries behind each number, 12 months of net worth, debt ratios, missing data", "Các khoản làm nên từng con số, tài sản ròng 12 tháng, tỷ lệ nợ, dữ liệu còn thiếu")}</p>
+      </div>}
     </>
   );
 }
