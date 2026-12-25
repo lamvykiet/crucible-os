@@ -1,14 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowUpRight, Banknote, CalendarClock, CalendarDays, CreditCard, ListChecks, Receipt, Scale } from "lucide-react";
+import { ArrowUpRight, Banknote, CalendarClock, CalendarDays, CreditCard, ListChecks, Scale } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { compactMoney, formatVND } from "@/lib/formatMoney";
-import { groupIcon } from "@/lib/groupViz";
-import { dm } from "@/lib/vizMoney";
-import { en } from "@/lib/plural";
-import { CardHead, GlassCard } from "@/components/charts/GlassCard";
 import ChartCard from "@/components/charts/ChartCard";
 import MetricCard from "@/components/charts/MetricCard";
 import SectionHeader from "@/components/charts/SectionHeader";
@@ -32,7 +28,6 @@ export interface OverviewData {
 }
 export interface Gaps { missingSubGroup: number; unknownPayment: number; pendingDrafts: number }
 
-interface Draft { id: string; date: string | null; supplier: string | null; categoryGroup: string | null; totalAmount: number | null; createdAt: string }
 interface Worth { assets: number; assetCount: number; debt: number; debtCount: number; monthlyPayment: number }
 type Band = "good" | "warn" | "bad" | null;
 
@@ -51,10 +46,10 @@ const band = (v: number | null, good: number, warn: number, lowerIsBetter: boole
   : v >= good ? "good" : v >= warn ? "warn" : "bad";
 
 /**
- * Phần chỉ có ở chế độ Đầy đủ của Tổng quan: những thứ bảng Phân tích KHÔNG trả lời được.
- * Hoá đơn chờ duyệt · tài sản ròng 12 tháng · tài sản và nợ · bốn tỷ lệ sức khoẻ · còn thiếu gì.
+ * Phần chỉ có ở chế độ Đầy đủ của Tổng quan:
+ * tài sản ròng 12 tháng · tài sản và nợ · bốn tỷ lệ sức khoẻ · còn thiếu gì.
  */
-export default function OverviewFull({ data, month, isCurrentMonth, refreshKey, gaps, blankDays, daysToCheck, onNavigate, onReview, onIncomplete }: {
+export default function OverviewFull({ data, month, isCurrentMonth, refreshKey, gaps, blankDays, daysToCheck, onNavigate, onIncomplete }: {
   data: OverviewData;
   month: string;
   isCurrentMonth: boolean;
@@ -63,23 +58,11 @@ export default function OverviewFull({ data, month, isCurrentMonth, refreshKey, 
   blankDays: number[];
   daysToCheck: number;
   onNavigate?: (tab: string) => void;
-  onReview: () => void;
   onIncomplete: () => void;
 }) {
   const { t, language } = useLanguage();
   const { label } = useCategories();
   const money = (n: number) => compactMoney(n, language === "vi");
-
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  useEffect(() => {
-    const c = new AbortController();
-    // Hỏng thì ẩn thẻ này; số bản nháp vẫn được báo ở "Việc cần xem".
-    fetch("/api/finance/transaction/drafts", { signal: c.signal })
-      .then((r) => r.json())
-      .then((j) => { if (j?.success) setDrafts(j.drafts ?? []); })
-      .catch(() => {});
-    return () => c.abort();
-  }, [refreshKey]);
 
   // Lấy thẳng từ hai API của tab Tài sản và tab Nợ, không tính lại khấu hao và dư nợ ở đây.
   const [worth, setWorth] = useState<Worth | "err" | null>(null);
@@ -150,7 +133,6 @@ export default function OverviewFull({ data, month, isCurrentMonth, refreshKey, 
   const gapTotal = gaps.missingSubGroup + gaps.unknownPayment + gaps.pendingDrafts;
   const toFill = gapTotal > 0 || silent.length > 0 || data.unclassified.length > 0;
   const cards = 1 + (data.upcoming.length > 0 ? 1 : 0) + (toFill ? 1 : 0);
-  const draftBlank = drafts.filter((d) => !d.totalAmount).length;
 
   const nav = (tab: string, name: string) => (
     <button type="button" onClick={() => onNavigate?.(tab)} className="c-btn c-btn-secondary c-btn-sm min-h-11 md:min-h-9">
@@ -161,37 +143,6 @@ export default function OverviewFull({ data, month, isCurrentMonth, refreshKey, 
 
   return (
     <>
-      {drafts.length > 0 && (
-        <GlassCard className="fin-pend">
-          <CardHead serif title={t(`${en(drafts.length, "receipt")} waiting, not in the ledger yet`, `${drafts.length} hoá đơn chờ duyệt, chưa vào sổ`)} />
-          <div className="ov-list">
-            {[...drafts].reverse().slice(0, 3).map((d) => {
-              const Icon = d.categoryGroup ? groupIcon(d.categoryGroup) : Receipt;
-              return (
-                <button key={d.id} type="button" className="ov-li" onClick={onReview}>
-                  <span className="c-tile lg c-tc5"><Icon aria-hidden /></span>
-                  <div className="g">
-                    <div className="p">{d.supplier || t("Unknown merchant", "Chưa rõ nơi chi")}</div>
-                    <div className="s">{dm(d.date ?? d.createdAt)}{d.categoryGroup ? ` · ${t("suggested", "gợi ý")} ${label(d.categoryGroup)}` : ""}</div>
-                  </div>
-                  <div className="r">{d.totalAmount ? formatVND(d.totalAmount) : t("No amount", "Chưa có số tiền")}</div>
-                </button>
-              );
-            })}
-          </div>
-          <div className="fin-psum">
-            <span>
-              {t("Not counted in this month's spending", "Chưa tính vào chi tháng này")}
-              {draftBlank > 0 && ` · ${t(`${draftBlank} without an amount`, `${draftBlank} chưa đọc được số tiền`)}`}
-            </span>
-            <b>{formatVND(drafts.reduce((a, d) => a + (d.totalAmount ?? 0), 0))}</b>
-          </div>
-          <button type="button" className="c-btn c-btn-primary fin-wide" onClick={onReview}>
-            {drafts.length > 1 ? t(`Review all ${drafts.length} receipts`, `Duyệt cả ${drafts.length} hoá đơn`) : t("Review it", "Duyệt hoá đơn")}
-          </button>
-        </GlassCard>
-      )}
-
       {/* Nút "Dựng lại từ dữ liệu" của lịch sử tài sản ròng nằm trong thẻ này. */}
       <NetWorthCard refreshKey={refreshKey} />
 

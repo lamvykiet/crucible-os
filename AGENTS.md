@@ -469,19 +469,26 @@ ghi "trong sai số", không tô xanh/đỏ.
 ## Finance v2: các sợi dây mới (24/12/2026)
 
 - **Ba tab Tổng quan, Thu nhập, Chi tiêu tính từ MỘT sổ rút gọn** (bố cục duyệt
-  25/12/2026, demo `thiet-ke/finance-thu-chi/`): `/api/finance/explore` (chỉ đọc) →
+  25/12/2026, demo `thiet-ke/finance-2027/`): `/api/finance/explore` (chỉ đọc) →
   `useExplore()` → `src/lib/explore.ts`. Tổng tháng, chiều phân tích, so kỳ, "còn lại"
   đều chỉ tính ở `explore.ts` (test: `scripts/test-explore.mjs`); đừng cộng lại ở
   component. Ba điều dễ sai: chi = Expense − Refund; trả gốc nợ (`Transfer`,
   `source = "debt"`) là tiền ra nhưng KHÔNG phải chi tiêu; giao dịch chia cho dự án
   thành nhiều dòng cùng `id`, nên đếm số khoản là đếm `id`, không đếm dòng.
-- **Thêm một chiều hay một kiểu xem** cho bảng Phân tích → `DIMS` + `slice()` trong
-  `explore.ts`, tên hiện ở `explore/words.ts`, hình ở `explore/views.tsx`. Đừng thêm
-  biểu đồ rời cho câu hỏi mà bảng này trả lời được: đó là lý do nó thay chúng.
+- **Thêm một chiều hay một kiểu nhìn** cho khung Phân tích (`explore/Stage.tsx`, năm kiểu:
+  vòng, bong bóng, 12 tháng, lịch, so sánh) → `DIMS` + `slice()` trong `explore.ts`, tên
+  hiện ở `explore/words.ts`, hình ở `explore/stageCharts.tsx`. Đừng thêm biểu đồ rời cho
+  câu hỏi mà khung này trả lời được. Khoá rỗng `""` là "chưa ghi", đừng dùng làm khoá khác.
+- **Màu và ký hiệu của một mục chỉ lấy từ `useLook()`** (`explore/look.tsx`): nhóm nào màu
+  nấy ở mọi biểu đồ và mọi tháng. Tự chọn màu theo thứ hạng là "Mua sắm" đổi màu khi đổi tháng.
+- **Ngôn ngữ biểu đồ Finance là khối `fs-*`** cuối `globals.css`: một khối Pine đặc mỗi
+  trang (`GlassCard variant="solid"` + `fs-hero`), câu kết luận serif (`fs-h`), cột gạch chéo
+  có viên số (`Pills`), hàng có ô icon màu (`fs-row` + `Tile`). Chủ dự án đã bác bản dùng
+  thanh ngang đơn thuần (25/12/2026), đừng quay lại.
 - **Thu ngoài lương**: `incomeSource()` xếp "Main Income" là lương, "Side Income",
   "Business" và mọi phần thuộc dự án là kinh doanh, còn lại là khác.
 - **Chế độ Gọn / Đầy đủ** (`src/lib/useDensity.ts`): cả hai cùng nửa trên và
-  `FinanceBrief`; Đầy đủ thêm danh sách khoản dưới bảng Phân tích và `OverviewFull`. Thêm cảnh báo thì thêm vào `buildAttention()`
+  `FinanceBrief`; Gọn có "Giao dịch gần nhất", Đầy đủ thay bằng Ngày, Tuần và `OverviewFull`. Thêm cảnh báo thì thêm vào `buildAttention()`
   (`src/lib/financeAttention.ts`, có test), đừng đặt thêm thẻ cảnh báo riêng.
 - **"Hôm nay" do trình duyệt gửi** (`today=`, đọc bằng `src/lib/clientToday.ts`).
   Máy chủ chạy giờ UTC: tự lấy `new Date()` thì từ 0h tới 7h sáng nó còn ở hôm qua.
@@ -492,8 +499,8 @@ ghi "trong sai số", không tô xanh/đỏ.
 - **Sửa giao dịch**: trường không gửi thì giữ nguyên (`src/lib/transactionPatch.ts`).
   Sinh lại giao dịch của một kỳ nợ thì gọi `keepUserFields`, nếu không tài khoản và
   ghi chú người dùng đã chọn sẽ mất.
-- **Thẻ trong `.c-fin` gần đặc.** Khối màu đặc phải đặt `--card-fill`, không chỉ
-  `background`: lớp nền `.c-card::before` khai sau nên thắng.
+- **Thẻ Finance là kính như mọi trang** (bỏ luật "gần đặc" ngày 25/12/2026). Khối màu đặc
+  phải đặt `--card-fill`, không chỉ `background`: lớp nền `.c-card::before` khai sau nên thắng.
 - **Bảng mới trong schema tự có trong bản sao lưu** (`src/lib/backup.ts`) nếu có
   `userId` hoặc quan hệ về bảng có `userId`; không có thì `npm test` báo lỗi.
 

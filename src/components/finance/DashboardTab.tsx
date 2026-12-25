@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarX, RefreshCw } from "lucide-react";
+import { ArrowRight, CalendarX, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { setDensity, useDensity, type Density } from "@/lib/useDensity";
 import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
 import { useExplore } from "@/lib/useExplore";
+import type { LedgerRow } from "@/lib/explore";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
 import { Segmented } from "@/components/charts/GlassCard";
 import TransactionModal from "./TransactionModal";
@@ -15,14 +16,22 @@ import LoadFailed from "./LoadFailed";
 import TodayAndWeek from "./TodayAndWeek";
 import FinanceBrief from "./FinanceBrief";
 import OverviewFull, { type Gaps, type OverviewData } from "./OverviewFull";
-import MoneyEquation, { InOutYear } from "./explore/MoneyEquation";
-import ExplorePanel from "./explore/ExplorePanel";
+import { KeptHero } from "./explore/heroes";
+import River from "./explore/River";
+import { SixMonths } from "./explore/incomeCards";
+import { BudgetPetals, DraftsCard, RecentCard, useDrafts } from "./explore/overviewCards";
+import TwelveMonths from "./explore/TwelveMonths";
+import { useLook } from "./explore/look";
 import { useWords } from "./explore/words";
 
+const NO_ROWS: LedgerRow[] = [];
+const NO_ACCOUNTS: Record<string, string> = {};
+
 /**
- * Tài chính › Tổng quan (bố cục duyệt 25/12/2026, demo ở `thiet-ke/finance-thu-chi/`):
- * Thu − Chi tiêu − Trả gốc = Còn lại · Hôm nay và Tuần này · 12 tháng · bảng Phân tích ·
- * Việc cần xem, Tài sản ròng, Ngân sách. Chế độ Đầy đủ thêm `OverviewFull` ở cuối.
+ * Tài chính › Tổng quan (duyệt 25/12/2026, demo `thiet-ke/finance-2027/`): giữ lại bao
+ * nhiêu · dòng tiền · 6 tháng · hoá đơn chờ · cánh hoa ngân sách · việc cần xem · tài sản
+ * ròng. Gọn thêm giao dịch gần nhất; Đầy đủ thêm Ngày, Tuần và `OverviewFull`.
+ * Phân tích đa chiều nằm ở hai tab Thu nhập và Chi tiêu.
  *
  * Hai nguồn số liệu, cố ý tách:
  *  - `useExplore`: sổ rút gọn, tải một lần. Nửa trên tính từ đó nên đổi tháng là đổi ngay.
@@ -43,7 +52,13 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
   const [incomplete, setIncomplete] = useState(false);
 
   const { book, failed } = useExplore(refreshKey);
-  const words = useWords(book?.accounts ?? {});
+  const rows = book?.rows ?? NO_ROWS;
+  const accounts = book?.accounts ?? NO_ACCOUNTS;
+  const words = useWords(accounts);
+  const lookIn = useLook(rows, "in", accounts, words.vi);
+  const lookOut = useLook(rows, "out", accounts, words.vi);
+  const drafts = useDrafts(refreshKey);
+  const [flow, setFlow] = useState<"out" | "in">("out");
 
   // Ghi thêm một khoản thì tải NGẦM, số cũ vẫn hiện; đổi tháng thì số tháng cũ bị bỏ.
   const [res, setRes] = useState<{ month: string; data: OverviewData | null } | null>(null);
@@ -80,7 +95,7 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
 
   // Ngày đang soi: hôm nay nếu xem tháng này; tháng cũ thì ngày cuối có ghi sổ, vì mở
   // tháng 6 mà hiện "hôm nay" là vô nghĩa. Lấy từ sổ rút gọn để không chờ dashboard.
-  const lastInBook = (book?.rows ?? []).reduce<string | null>((a, r) => (r.date.startsWith(month) && (!a || r.date > a) ? r.date : a), null);
+  const lastInBook = rows.reduce<string | null>((a, r) => (r.date.startsWith(month) && (!a || r.date > a) ? r.date : a), null);
   const focusDate = isCurrent ? today : lastInBook;
 
   // Ngày chưa ghi sổ. Tháng đang chạy chỉ tính tới hôm nay: đếm ngày chưa tới là trách vô lý.
@@ -88,11 +103,10 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
   const blankDays = Array.from({ length: daysToCheck }, (_, i) => i + 1).filter((d) => !recorded.includes(d));
   const pace = dash && isCurrent && dash.elapsedDays < dash.daysInMonth ? dash.elapsedDays / dash.daysInMonth : null;
 
-  const budgets = dash ? dash.budgetVsActual.filter((b) => b.budget > 0) : dash;
   const addOn = (date: string) => setAdding({ date });
 
   const empty = (
-    <div className="c-glass c-gcard flex flex-col items-center gap-4 text-center">
+    <div className="c-glass c-gcard fs-w12 items-center gap-4 text-center">
       <CalendarX size={26} className="text-[var(--color-text-faint)]" aria-hidden />
       <div>
         <p className="c-h4 text-[var(--color-text)]">{t(`Nothing recorded in ${tag}`, `Tháng ${tag} chưa có giao dịch nào`)}</p>
@@ -107,6 +121,11 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
       )}
     </div>
   );
+
+  const go = (tab: string, name: string) => onNavigate && (
+    <button type="button" onClick={() => onNavigate(tab)} className="c-btn c-btn-secondary c-btn-sm min-h-11">{name}</button>
+  );
+  const allEntries = go("history", t("All transactions", "Toàn bộ giao dịch"));
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -135,23 +154,24 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
         </p>
       ) : (
         <>
-          <MoneyEquation rows={book.rows} month={month} today={today} words={words} />
-          {/* `empty` chỉ hiện ở tháng cũ không có khoản nào; tháng này luôn có thẻ Hôm nay. */}
-          <TodayAndWeek
-            brief={brief}
-            date={focusDate}
-            isCurrent={isCurrent}
-            refreshKey={refreshKey}
-            onAdd={addOn}
-            weekActions={onNavigate && (
-              <button type="button" onClick={() => onNavigate("history")} className="c-btn c-btn-secondary c-btn-sm min-h-11 md:min-h-9">
-                {t("All transactions", "Toàn bộ giao dịch")}
-              </button>
-            )}
-            empty={empty}
-          />
-          <InOutYear rows={book.rows} month={month} today={today} onMonth={setMonth} words={words} />
-          <ExplorePanel book={book} month={month} today={today} words={words} budgets={budgets} transactions={!brief} />
+          <div className="fs-grid">
+            {lastInBook ? (
+              <>
+                <KeptHero rows={rows} month={month} today={today} words={words} />
+                <River
+                  rows={rows} month={month} today={today} words={words} lookIn={lookIn} lookOut={lookOut}
+                  actions={<>{go("expense", t("Analyse spending", "Phân tích chi tiêu"))}{go("income", t("Analyse income", "Phân tích thu nhập"))}</>}
+                />
+              </>
+            ) : empty}
+            <SixMonths
+              side={flow} rows={rows} month={month} today={today} onMonth={setMonth} words={words} className={drafts.length ? "fs-w7" : "fs-w12"}
+              head={<Segmented<"out" | "in"> value={flow} onChange={setFlow} label={t("Spending or income", "Chi hay thu")} options={[{ value: "out", label: t("Spending", "Chi") }, { value: "in", label: t("Income", "Thu") }]} />}
+              foot={<TwelveMonths rows={rows} month={month} today={today} words={words} />}
+            />
+            {drafts.length > 0 && <DraftsCard drafts={drafts} words={words} look={lookOut} onReview={() => setReviewing(true)} />}
+            {dash && <BudgetPetals rows={dash.budgetVsActual} pace={pace} month={month} words={words} look={lookOut} onOpen={onNavigate && (() => onNavigate("budget"))} />}
+          </div>
         </>
       )}
 
@@ -164,7 +184,6 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
           <FinanceBrief
             month={month}
             isCurrentMonth={isCurrent}
-            pace={pace}
             budgets={dash.budgetVsActual}
             debtRatio={dash.debtServiceRatio}
             drafts={gaps.pendingDrafts}
@@ -177,8 +196,20 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
             onReview={() => setReviewing(true)}
             onIncomplete={() => setIncomplete(true)}
             onAdd={addOn}
-            onFull={brief ? () => setDensity("full") : undefined}
           />
+          {book && (brief
+            ? <div className="fs-grid"><RecentCard rows={rows} month={month} words={words} lookIn={lookIn} lookOut={lookOut} action={allEntries} /></div>
+            : focusDate && <TodayAndWeek date={focusDate} isCurrent={isCurrent} refreshKey={refreshKey} onAdd={addOn} weekActions={allEntries} />
+          )}
+          {brief && (
+            <div className="fin-more">
+              <button type="button" className="c-btn c-btn-secondary min-h-11" onClick={() => setDensity("full")}>
+                {t("Open the full view", "Mở bản đầy đủ")}
+                <ArrowRight size={16} aria-hidden />
+              </button>
+              <p className="fin-note">{t("Day and week, 12 months of net worth, debt ratios, missing data", "Từng ngày và tuần, tài sản ròng 12 tháng, tỷ lệ nợ, dữ liệu còn thiếu")}</p>
+            </div>
+          )}
           {!brief && (
             <OverviewFull
               data={dash}
@@ -189,7 +220,6 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
               blankDays={blankDays}
               daysToCheck={daysToCheck}
               onNavigate={onNavigate}
-              onReview={() => setReviewing(true)}
               onIncomplete={() => setIncomplete(true)}
             />
           )}

@@ -6,22 +6,27 @@ import { useLanguage } from "@/lib/LanguageContext";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
 import PageIntro from "@/components/PageIntro";
 import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
-import { firstMonth } from "@/lib/explore";
+import { firstMonth, type LedgerRow } from "@/lib/explore";
 import { useExplore, useMonthBudget } from "@/lib/useExplore";
 import TransactionModal from "./TransactionModal";
 import PendingReviewButton from "./PendingReviewButton";
 import LoadFailed from "./LoadFailed";
 import IncomeCareer from "./IncomeCareer";
-import SideSummary from "./explore/SideSummary";
-import ExplorePanel from "./explore/ExplorePanel";
+import { IncomeHero } from "./explore/heroes";
+import { GoalCard, PaydayCard, SixMonths } from "./explore/incomeCards";
+import Stage from "./explore/Stage";
+import { useLook } from "./explore/look";
 import AcrossYears from "./explore/AcrossYears";
 import More from "./explore/More";
 import { useWords } from "./explore/words";
 
+const NO_ROWS: LedgerRow[] = [];
+const NO_ACCOUNTS: Record<string, string> = {};
+
 /**
- * Thu nhập: cùng khung với Chi tiêu (tổng tháng + mục tiêu · 12 tháng · bảng Phân tích ·
- * các khoản đang xem), rồi hai mục thu gọn cần cả lịch sử: nơi đã làm, và nhiều năm.
- * Bố cục duyệt 25/12/2026, demo ở `thiet-ke/finance-thu-chi/`.
+ * Thu nhập (duyệt 25/12/2026, demo `thiet-ke/finance-2027/`): tổng tháng và mục tiêu ·
+ * vòng mục tiêu (chưa đặt thì 6 tháng) · khung Phân tích · lịch tiền về · hai mục thu gọn
+ * cần cả lịch sử: nơi đã làm, và nhiều năm.
  */
 export default function IncomeTab() {
   const { t } = useLanguage();
@@ -33,24 +38,16 @@ export default function IncomeTab() {
 
   const { book, failed } = useExplore(refreshKey);
   const budgets = useMonthBudget("income", month, refreshKey);
-  const words = useWords(book?.accounts ?? {});
+  const rows = book?.rows ?? NO_ROWS;
+  const accounts = book?.accounts ?? NO_ACCOUNTS;
+  const words = useWords(accounts);
+  const look = useLook(rows, "in", accounts, words.vi);
 
   const start = book ? firstMonth(book.rows, "in") : null;
-  // Câu đầu trang nói CẢ NĂM tới tháng đang xem; tổng tháng đã nằm ở thẻ ngay dưới.
-  const year = month.slice(0, 4);
-  const inYear = (book?.rows ?? []).filter((r) => r.kind === "income" && r.date.slice(0, 4) === year && r.date.slice(0, 7) <= month);
-  const yearSum = inYear.reduce((a, r) => a + r.amount, 0);
-  const from = start && start > `${year}-01` ? Number(start.slice(5, 7)) : 1;
-  const perMonth = yearSum / Math.max(1, Number(month.slice(5, 7)) - from + 1);
-  const lede = yearSum > 0
-    ? t(`${year} up to ${words.month(month)}: ${words.money(yearSum)}, about ${words.money(perMonth)} a month.`, `Năm ${year} tới ${words.month(month)} thu ${words.money(yearSum)}, bình quân ${words.money(perMonth)} mỗi tháng.`)
-    : undefined;
-
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <PageIntro
         title={t("Income", "Thu nhập")}
-        lede={lede}
         aside={
           <>
             <CustomMonthPicker value={month} onChange={setMonth} />
@@ -77,13 +74,19 @@ export default function IncomeTab() {
         </div>
       ) : (
         <>
-          <SideSummary side="in" rows={book.rows} month={month} today={today} onMonth={setMonth} budgets={budgets} words={words} />
-          <ExplorePanel side="in" book={book} month={month} today={today} words={words} budgets={null} transactions />
+          <div className="fs-grid">
+            <IncomeHero rows={rows} month={month} today={today} words={words} budgets={budgets} />
+            {budgets?.length
+              ? <GoalCard goals={budgets} words={words} />
+              : <SixMonths side="in" rows={rows} month={month} today={today} onMonth={setMonth} words={words} />}
+            <Stage side="in" book={book} month={month} today={today} words={words} onMonth={setMonth} />
+            <PaydayCard rows={rows} month={month} today={today} words={words} look={look} onMonth={setMonth} />
+          </div>
           <More title={t("Workplaces and pay at each", "Nơi làm việc và lương qua từng nơi")} note={t("The whole history, not the selected month", "Toàn bộ lịch sử, không phụ thuộc tháng đang chọn")}>
             <IncomeCareer refreshKey={refreshKey} />
           </More>
           <More title={t("Across the years", "Nhìn qua nhiều năm")} note={t("Total per year, which months usually pay best", "Tổng từng năm, tháng nào thường thu cao")}>
-            <AcrossYears side="in" rows={book.rows} month={month} today={today} words={words} />
+            <AcrossYears side="in" rows={rows} month={month} today={today} words={words} />
           </More>
         </>
       )}

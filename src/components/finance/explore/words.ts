@@ -5,7 +5,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { formatVND } from "@/lib/formatMoney";
 import { shortMoney } from "@/lib/vizMoney";
-import { PROJECT_PREFIX, type Against, type Dim, type Measure, type Side, type Slice, type Span, type View } from "@/lib/explore";
+import { PROJECT_PREFIX, type Against, type Dim, type Side, type Slice, type Span, type View } from "@/lib/explore";
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -28,7 +28,6 @@ export function useWords(accounts: Record<string, string>) {
   const monthYear = (m: string) => `${m.slice(5, 7)}/${m.slice(0, 4)}`;
   const spanText = (ms: string[]) => (ms.length === 1 ? monthYear(ms[0]) : `${monthYear(ms[0])} – ${monthYear(ms[ms.length - 1])}`);
   const times = (n: number) => t(`${n} ${n === 1 ? "time" : "times"}`, `${n} lần`);
-  const measured = (v: number, m: Measure) => (m === "count" ? times(Math.round(v)) : money(v));
 
   const dim: Record<Dim, string> = {
     group: t("Group", "Nhóm"),
@@ -61,32 +60,35 @@ export function useWords(accounts: Record<string, string>) {
   };
 
   const views: Record<View, string> = {
-    rank: t("Ranking", "Xếp hạng"), why: t("Why it changed", "Vì sao thay đổi"), time: t("Over time", "Theo thời gian"),
-    cum: t("Running total", "Cộng dồn"), heat: t("Heatmap", "Bản đồ nhiệt"),
+    ring: t("Ring", "Vòng"), bubble: t("Bubbles", "Bong bóng"), year: t("12 months", "12 tháng"),
+    calendar: t("Calendar", "Lịch"), compare: t("Compare", "So sánh"),
   };
   const spans = (oneMonth: string): Record<Span, string> => ({
     "1": oneMonth, "3": t("3 months", "3 tháng"), "6": t("6 months", "6 tháng"), y: t("Year to date", "Từ đầu năm"), "12": t("12 months", "12 tháng"),
   });
-  const againsts: Record<Against, string> = {
-    prev: t("Period before", "Kỳ liền trước"), year: t("Same period last year", "Cùng kỳ năm trước"), none: t("No comparison", "Không so"),
+  const againsts = (oneMonth: boolean): Record<Against, string> => (oneMonth
+    ? { prev: t("last month", "tháng trước"), avg: t("3-month average", "trung bình 3 tháng"), year: t("a year ago", "năm trước") }
+    : { prev: t("the period before", "kỳ liền trước"), avg: t("average of 3 periods", "trung bình 3 kỳ"), year: t("a year ago", "năm trước") });
+
+  /** "cùng kỳ tháng 11" · "3 tháng trước đó" · "cùng kỳ năm trước" · "trung bình 3 tháng trước" */
+  const versus = (s: Slice) => {
+    const n = s.months.length;
+    if (s.query.against === "year") return t("the same period last year", "cùng kỳ năm trước");
+    if (s.query.against === "avg") return n > 1 ? t("the average of 3 periods", "trung bình 3 kỳ trước") : t("the 3-month average", "trung bình 3 tháng trước");
+    if (n > 1) return t(`the ${n} months before`, `${n} tháng trước đó`);
+    const last = s.againstMonths[0];
+    return s.cutDay !== null ? t(`the same days of ${month(last)}`, `cùng kỳ ${month(last)}`) : month(last);
   };
-  const measures: Record<Measure, string> = { sum: t("Amount", "Số tiền"), count: t("Entries", "Số lần"), avg: t("Average per entry", "Trung bình mỗi lần") };
 
-  /** "cùng kỳ tháng 11" · "3 tháng trước đó" · "cùng kỳ năm trước" */
-  const versus = (s: Slice) =>
-    s.query.against === "year"
-      ? t("the same period last year", "cùng kỳ năm trước")
-      : s.months.length > 1
-        ? t(`the ${s.months.length} months before`, `${s.months.length} tháng trước đó`)
-        : s.cutDay !== null
-          ? t(`the same days of ${month(s.againstMonths[0])}`, `cùng kỳ ${month(s.againstMonths[0])}`)
-          : month(s.againstMonths[0]);
+  const accountName = (id: string) => accounts[id] ?? "";
 
-  return { t, vi, label, money, full, month, monthShort, monthYear, spanText, times, measured, dimName, keyName, views, spans, againsts, measures, versus };
+  return { t, vi, accountName, label, money, full, month, monthShort, monthYear, spanText, times, dimName, keyName, views, spans, againsts, versus };
 }
 export type Words = ReturnType<typeof useWords>;
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Tên gọn cho chỗ hẹp: "Ăn uống & Nhà hàng" thành "Ăn uống", "Khác (lãi, quà)" thành "Khác". */
+export const shortName = (s: string) => s.split(/\s*[&/,(]\s*/)[0].trim() || s;
 
 /** Bề rộng thật của một khối, để vẽ SVG đúng tỷ lệ chữ. 0 = chưa đo. */
 export function useWidth<T extends HTMLElement>() {

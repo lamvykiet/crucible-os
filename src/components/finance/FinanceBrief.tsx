@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowRight, CheckCircle2, CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { useDashboardDue } from "@/lib/useDashboardDue";
@@ -11,8 +11,7 @@ import { buildAttention, type AttentionGo, type AttentionItem } from "@/lib/fina
 import { CardHead, GlassCard } from "@/components/charts/GlassCard";
 
 /**
- * Dưới bảng Phân tích của Tổng quan, ở cả hai chế độ: Việc cần xem · Tài sản ròng ·
- * Ngân sách bằng thanh ngang. Chế độ Gọn dừng ở đây, kèm nút mở bản đầy đủ.
+ * Cuối Tổng quan, ở cả hai chế độ: Việc cần xem · Tài sản ròng. Ngân sách nằm ở `explore/overviewCards.tsx`.
  */
 
 interface BudgetRow { group: string; budget: number; actual: number }
@@ -20,8 +19,6 @@ interface BudgetRow { group: string; budget: number; actual: number }
 export interface BriefProps {
   month: string;
   isCurrentMonth: boolean;
-  /** Phần tháng đã trôi qua, 0–1. `null` khi tháng đã trọn. */
-  pace: number | null;
   budgets: BudgetRow[];
   debtRatio: number | null;
   drafts: number;
@@ -35,12 +32,9 @@ export interface BriefProps {
   onReview: () => void;
   onIncomplete: () => void;
   onAdd: (date: string) => void;
-  /** Chỉ truyền ở chế độ Gọn. */
-  onFull?: () => void;
 }
 
 const MAX_ATTENTION = 5;
-const MAX_BARS = 6;
 const TONE_ICON = { bad: CircleAlert, warn: TriangleAlert, note: Info } as const;
 
 export default function FinanceBrief(p: BriefProps) {
@@ -83,32 +77,22 @@ export default function FinanceBrief(p: BriefProps) {
   };
 
   return (
-    <>
-      <div className="fin brief">
-        <AttentionCard
-          items={items}
-          loading={p.isCurrentMonth && dueLoading}
-          unknown={[...(p.isCurrentMonth ? dueUnknown : []), ...(p.gapsFailed ? [t("receipts waiting for review", "hoá đơn chờ duyệt")] : [])]}
-          hasBudget={p.budgets.some((b) => b.budget > 0)}
-          onRetry={() => { retry(); if (p.gapsFailed) p.onRetry(); }}
-          onGo={run}
-        />
-        <StandingCard
-          refreshKey={p.refreshKey}
-          next={[...dueRows].filter((r) => r.days >= 0).sort((a, b) => a.days - b.days)[0] ?? null}
-          nextState={dueLoading ? "loading" : dueUnknown.length ? "partial" : "ok"}
-          onNavigate={p.onNavigate}
-        />
-        <BudgetBars rows={p.budgets} pace={p.pace} month={p.month} label={(g) => label(g) || g} money={money} onOpen={() => p.onNavigate?.("budget")} />
-      </div>
-      {p.onFull && <div className="fin-more">
-        <button type="button" className="c-btn c-btn-secondary min-h-11" onClick={p.onFull}>
-          {t("Open the full view", "Mở bản đầy đủ")}
-          <ArrowRight size={16} aria-hidden />
-        </button>
-        <p className="fin-note">{t("Entries behind each number, 12 months of net worth, debt ratios, missing data", "Các khoản làm nên từng con số, tài sản ròng 12 tháng, tỷ lệ nợ, dữ liệu còn thiếu")}</p>
-      </div>}
-    </>
+    <div className="fin brief">
+      <AttentionCard
+        items={items}
+        loading={p.isCurrentMonth && dueLoading}
+        unknown={[...(p.isCurrentMonth ? dueUnknown : []), ...(p.gapsFailed ? [t("receipts waiting for review", "hoá đơn chờ duyệt")] : [])]}
+        hasBudget={p.budgets.some((b) => b.budget > 0)}
+        onRetry={() => { retry(); if (p.gapsFailed) p.onRetry(); }}
+        onGo={run}
+      />
+      <StandingCard
+        refreshKey={p.refreshKey}
+        next={[...dueRows].filter((r) => r.days >= 0).sort((a, b) => a.days - b.days)[0] ?? null}
+        nextState={dueLoading ? "loading" : dueUnknown.length ? "partial" : "ok"}
+        onNavigate={p.onNavigate}
+      />
+    </div>
   );
 }
 
@@ -181,87 +165,6 @@ function AttentionCard({
           {t(`Could not read all of: ${unknown.join(", ")}.`, `Chưa đọc đủ: ${unknown.join(", ")}.`)}{" "}
           <button type="button" className="fin-link" onClick={onRetry}>{t("Try again", "Thử lại")}</button>
         </p>
-      )}
-    </GlassCard>
-  );
-}
-
-function BudgetBars({
-  rows,
-  pace,
-  month,
-  label,
-  money,
-  onOpen,
-}: {
-  rows: BudgetRow[];
-  pace: number | null;
-  month: string;
-  label: (g: string) => string;
-  money: (n: number) => string;
-  onOpen: () => void;
-}) {
-  const { t } = useLanguage();
-  const mNo = Number(month.slice(5, 7));
-  const set = rows.filter((r) => r.budget > 0).map((r) => ({ ...r, f: r.actual / r.budget }));
-  const sorted = [...set].sort((a, b) => b.f - a.f);
-  const shown = sorted.slice(0, MAX_BARS);
-  const rest = sorted.length - shown.length;
-  const over = set.filter((r) => r.f > 1).length;
-  const fast = pace === null ? 0 : set.filter((r) => r.f <= 1 && r.f > pace).length;
-
-  const title =
-    set.length === 0
-      ? t(`No budget set for month ${mNo}`, `Tháng ${mNo} chưa có ngân sách`)
-      : over > 0
-        ? t(`${over} of ${set.length} groups are over budget`, `${over}/${set.length} nhóm đã vượt ngân sách`)
-        : fast > 0
-          ? t(`${fast} group${fast > 1 ? "s are" : " is"} ahead of pace`, `${fast} nhóm đang quá nhịp`)
-          : t(`All ${set.length} groups are within budget`, `Cả ${set.length} nhóm trong ngân sách`);
-
-  return (
-    <GlassCard className="fin-bb">
-      <CardHead
-        serif
-        title={title}
-        wrap
-        actions={
-          <button type="button" className="c-btn c-btn-secondary c-btn-sm min-h-11 md:min-h-9" onClick={onOpen}>
-            {set.length ? t("Edit budget", "Sửa ngân sách") : t("Set a budget", "Đặt ngân sách")}
-          </button>
-        }
-      />
-      {set.length === 0 ? (
-        <p className="fin-note">{t("Set an amount per group and each one gets a bar here.", "Đặt số tiền cho từng nhóm, mỗi nhóm sẽ có một thanh ở đây.")}</p>
-      ) : (
-        <>
-          <ul className="fin-bars">
-            {shown.map((r) => {
-              const pc = Math.round(r.f * 100);
-              const isOver = r.f > 1;
-              const left = r.budget - r.actual;
-              return (
-                <li key={r.group}>
-                  <div className="tx">
-                    <span className="nm">{label(r.group)}</span>
-                    <span className={`st ${isOver ? "bad" : ""}`}>
-                      {isOver ? `▲ ${t("over", "vượt")} ${money(-left)}` : t(`${money(left)} left`, `còn ${money(left)}`)}
-                    </span>
-                  </div>
-                  <div className="bar" role="img" aria-label={t(`${label(r.group)}: ${pc}% of budget`, `${label(r.group)}: ${pc}% ngân sách`)}>
-                    <i className={isOver ? "over" : ""} style={{ width: `${Math.min(100, pc)}%` }} />
-                    {pace !== null && <u style={{ left: `${pace * 100}%` }} />}
-                  </div>
-                  <div className="am">{money(r.actual)} / {money(r.budget)} · {pc}%</div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="fin-note">
-            {pace !== null && t("The tick is how much of the month has passed.", "Vạch đứng là phần tháng đã trôi qua.")}
-            {rest > 0 && ` ${t(`${rest} more group${rest > 1 ? "s" : ""} in Budget.`, `Còn ${rest} nhóm ở tab Ngân sách.`)}`}
-          </p>
-        </>
       )}
     </GlassCard>
   );

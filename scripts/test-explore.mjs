@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  slice, startQuery, drill, undrill, monthFigures, transactionsOf, runningTotals, timeBuckets,
-  acrossYears, chartMonths, cutOf, countOf, sumOf, weekdayOf, unevenness, DIMS,
+  slice, startQuery, drill, undrill, monthFigures, transactionsOf, cumulative, fixedCosts, weekdayAverages,
+  acrossYears, chartMonths, cutOf, countOf, sumOf, weekdayOf, DIMS,
 } from "../src/lib/explore.ts";
 import { toLedger } from "../src/lib/exploreLedger.ts";
 
@@ -56,35 +56,59 @@ test("tháng đang chạy so cùng số ngày; tháng đã đóng so trọn thá
   assert.equal(cut({ against: "year" }).totalBefore, 900); // bỏ khoản 28/12/2025
 });
 test("tổng các mục luôn bằng tổng kỳ, ở mọi chiều, khoảng và mốc", () => {
-  for (const side of ["in", "out"]) for (const dim of DIMS[side]) for (const span of ["1", "3", "6", "y", "12"]) for (const against of ["prev", "year", "none"]) {
+  for (const side of ["in", "out"]) for (const dim of DIMS[side]) for (const span of ["1", "3", "6", "y", "12"]) for (const against of ["prev", "year", "avg"]) {
     const s = slice(book, side, q(side, { dim, span, against }), "2026-12", T);
     assert.equal(s.items.reduce((a, i) => a + i.sum, 0), s.total);
-    assert.equal(s.items.reduce((a, i) => a + i.wasSum, 0), s.totalBefore);
-    assert.equal(timeBuckets(s).length, side && s.months.length === 1 ? 24 : s.months.length);
-    assert.equal(runningTotals(book, s).now.filter((v) => v !== null).at(-1), s.total);
+    assert.ok(Math.abs(s.items.reduce((a, i) => a + i.was, 0) - s.totalBefore) < 1e-6);
   }
 });
 test("mốc nằm trước ngày bắt đầu ghi sổ thì không so", () => {
   assert.equal(cut({ span: "12" }).comparable, false);
   assert.equal(cut({ span: "12" }).totalBefore, 0);
   assert.equal(slice(book, "in", q("in"), "2026-12", T).comparable, false); // thu mới có từ 12/2026
-  assert.equal(cut({ against: "none" }).comparable, false);
+  assert.equal(cut({ against: "avg" }).comparable, true);
 });
 test("soi sâu: lọc đúng phần, bỏ lọc quay về chiều cũ, không lặp chiều đã lọc", () => {
   const a = drill("out", q("out"), "Shopping");
   assert.deepEqual(a.filters, [["group", "Shopping"]]);
-  assert.equal(a.dim, "who");
+  assert.equal(a.dim, "sub");
   assert.equal(slice(book, "out", a, "2026-12", T).total, 400);
-  const b = drill("out", a, "Uniqlo");
-  assert.equal(b.dim, "sub");
-  assert.deepEqual(undrill(b, 1), { ...a, dim: "who" });
+  const b = drill("out", a, "");
+  assert.equal(b.dim, "who");
+  assert.deepEqual(undrill(b, 1), { ...a, dim: "sub" });
   assert.equal(drill("in", q("in", { dim: "account" }), "").dim, "source");
 });
-test("đếm và trung bình theo giao dịch; Vì sao/Cộng dồn luôn tính bằng tiền", () => {
-  assert.equal(cut({ measure: "count" }).items.reduce((s, i) => s + i.now, 0), 2); // khoản chia hiện ở hai nhóm
-  assert.equal(cut({ measure: "count" }).count, 1);
-  assert.equal(cut({ measure: "avg", dim: "who" }).items[0].now, 900);
-  assert.equal(cut({ measure: "count", view: "why" }).measure, "sum");
+test("đếm theo giao dịch: khoản chia hiện ở hai nhóm nhưng chỉ là một lần", () => {
+  assert.equal(cut().items.reduce((s, i) => s + i.count, 0), 2);
+  assert.equal(cut().count, 1);
+});
+test("mốc trung bình ba kỳ: chia ba, và tháng nào cũng cắt về cùng số ngày", () => {
+  const rows = toLedger([
+    tx("2026-08-01", "Expense", "A", 1, "X"),
+    tx("2026-09-10", "Expense", "A", 300, "X"), tx("2026-09-29", "Expense", "A", 9000, "X"),
+    tx("2026-10-10", "Expense", "A", 600, "X"), tx("2026-11-30", "Expense", "A", 9000, "X"), tx("2026-12-01", "Expense", "A", 50, "X"),
+  ]);
+  assert.equal(slice(rows, "out", q("out", { against: "avg" }), "2026-12", T).totalBefore, 300);
+});
+test("cộng dồn: phần tử cuối bằng tổng tháng, tháng đang chạy dừng ở ngày cắt", () => {
+  assert.equal(cumulative(book, "out", "2026-11").at(-1), 10499);
+  assert.equal(cumulative(book, "out", "2026-11").length, 31);
+  assert.equal(cumulative(book, "out", "2026-12", 24).length, 25);
+  assert.equal(cumulative(book, "out", "2026-12", 24).at(-1), 900);
+});
+test("khoản cố định: đủ bốn tháng, mỗi tháng một lần, lệch ít", () => {
+  const four = (who, amounts, o = {}) => amounts.map((a, i) => tx(`2026-${String(9 + i).padStart(2, "0")}-05`, "Expense", who, a, "Nhà", o));
+  const rows = toLedger([
+    ...four("Phí quản lý", [1100, 1100, 1100, 1200]), ...four("Điện", [900, 1000, 1300, 1200]), ...four("Siêu thị", [100, 500, 90, 1000]),
+    ...four("Cà phê", [50, 50, 50, 50]), tx("2026-12-09", "Expense", "Cà phê", 50, "Nhà"), ...four("Mới", [10, 10, 10]).slice(0, 3),
+  ]);
+  assert.deepEqual(fixedCosts(rows, "2026-12").map((r) => [r.who, r.amount]), [["Phí quản lý", 1200], ["Điện", 1200]].sort((a, b) => b[1] - a[1]));
+});
+test("trung bình theo thứ: chia cho số ngày thật đã qua, không cho số ngày có chi", () => {
+  const rows = toLedger([tx("2026-12-05", "Expense", "A", 300, "X"), tx("2026-12-12", "Expense", "A", 300, "X"), tx("2026-12-07", "Expense", "B", 999, "X")]);
+  const v = weekdayAverages(rows, "2026-12", T, 3, (r) => r.who === "B");
+  assert.equal(v[5], 200); // 3 thứ Bảy tới ngày 24
+  assert.equal(v[0], 0);
 });
 test("cỡ khoản xếp theo cả giao dịch, không theo phần đã chia", () => {
   const big = toLedger([tx("2026-12-01", "Expense", "A", 6_000_000, "X", { allocations: [{ amount: 90_000, project: { name: "P" } }] })]);
@@ -102,10 +126,8 @@ test("nhiều năm: tổng từng năm, mùa vụ bỏ tháng đang chạy và t
   assert.deepEqual(y.season[0], { month: 1, avg: 0, years: 1 });
   assert.equal(y.season[10].years, 2);
 });
-test("thứ trong tuần bắt đầu từ thứ Hai; độ đều", () => {
+test("thứ trong tuần bắt đầu từ thứ Hai", () => {
   assert.equal(weekdayOf("2026-12-21"), 0);
   assert.equal(weekdayOf("2026-12-27"), 6);
-  assert.equal(unevenness([5, 5, 5]), 0);
-  assert.equal(unevenness([]), 0);
   assert.equal(sumOf([]), 0);
 });

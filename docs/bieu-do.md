@@ -163,19 +163,21 @@ vượt ngân sách chi tô `--bad`, vượt mục tiêu thu tô `--good`, chữ
 `--on-bad` / `--on-good`. Có công tắc Chi phí / Doanh thu. Chưa có số liệu: cánh mờ
 + một câu nói việc tiếp theo + một nút — không số 0 làm nội dung chính.
 
-## 9. Thu chi: màu dòng tiền và bảng Phân tích (25/12/2026)
+## 9. Finance: ngôn ngữ `fs-*` (duyệt 25/12/2026)
 
-**Màu nói CHIỀU tiền, không nói tốt xấu.** Thu `--flow-in` (Pine), tiền ra `--flow-out`
-(Gingerbread), giống nhau ở mọi thẻ của Tổng quan, Thu nhập, Chi tiêu. Gạch chéo = phần
-dự án / kinh doanh; nhạt = phần phụ (trả gốc, thu khác). Tăng giảm tốt hay xấu vẫn là
-`--good*` / `--bad*`, luôn kèm mũi tên hoặc dấu.
+Demo `thiet-ke/finance-2027/`, code `src/components/finance/explore/`.
 
-**Một bảng thay nhiều biểu đồ.** Câu hỏi dạng "chi/thu theo X, trong khoảng Y, so với Z"
-thuộc về `ExplorePanel`: năm cách xem (xếp hạng, vì sao thay đổi, theo thời gian, cộng
-dồn, bản đồ nhiệt). Câu hỏi hay dùng thì thêm một nút "câu hỏi nhanh", không thêm thẻ.
+**Màu đi theo MỤC, không theo thứ hạng.** `useLook()` cấp màu một lần từ cả sổ; nhóm phụ và
+nơi chi dùng màu của nhóm chứa nó, đậm nhạt khác nhau, ký hiệu là chữ cái đầu. Mulled Wine
+chỉ cho "xấu" và vạch trung bình.
 
-**Số trên cột.** Chỉ cột đang chọn hoặc cột cao nhất mang số, trừ khi MỌI cột đủ chỗ
-(≥ 48px). Biểu đồ nào bỏ số trên cột thì phải có "Xem bảng số" hoặc chú thích khi chạm.
+**Mỗi câu hỏi một dạng hình.** Tỷ lệ giữ lại: đồng hồ vạch. Ngân sách: mã vạch (tổng) và cánh
+hoa (từng nhóm). Tiền từ đâu, đi đâu: dòng tiền. Nhịp chi: cộng dồn so tháng trước. Cố định
+hay linh hoạt: trăm chấm. Mục tiêu thu: vòng đồng tâm. Ngày lương: lịch chấm. So vài tháng:
+cột gạch chéo có viên số, đúng một cột đặc.
 
-**Bản đồ nhiệt** dừng hoặc nhảy bậc màu (`--heat-*`) để chữ trong ô luôn ≥ 4,5:1. Đổi
-`--flow-*` thì phải tính lại ba số đó.
+**Phân tích nhiều chiều** thuộc về `Stage`: một danh sách mục, năm kiểu nhìn, hạt icon trượt
+sang chỗ mới khi đổi kiểu để mắt không mất dấu. Diện tích tỷ lệ với tiền, không phải bán kính.
+
+**Số trên cột.** Cột từ 36px trở lên mang số; hẹp hơn thì chỉ cột đặc có số, phần còn lại xem
+khi chạm hoặc trong "Xem bảng số".

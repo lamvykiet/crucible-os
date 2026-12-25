@@ -42,10 +42,11 @@ export interface LedgerRow {
 // ---------------------------------------------------------------------------
 
 export type Dim = "group" | "source" | "sub" | "who" | "scope" | "account" | "dow" | "size";
-export type View = "rank" | "why" | "time" | "cum" | "heat";
+/** ring: vòng cung · bubble: bong bóng · year: 12 tháng · calendar: lịch · compare: so sánh. */
+export type View = "ring" | "bubble" | "year" | "calendar" | "compare";
 export type Span = "1" | "3" | "6" | "y" | "12";
-export type Against = "prev" | "year" | "none";
-export type Measure = "sum" | "count" | "avg";
+/** prev: kỳ liền trước · avg: trung bình ba kỳ trước · year: cùng kỳ năm trước. */
+export type Against = "prev" | "avg" | "year";
 export type Filter = [Dim, string];
 
 export interface Query {
@@ -53,7 +54,6 @@ export interface Query {
   view: View;
   span: Span;
   against: Against;
-  measure: Measure;
   filters: Filter[];
 }
 
@@ -110,21 +110,15 @@ const isSide = (side: Side, r: LedgerRow) =>
 export const sumOf = (rows: LedgerRow[]) => rows.reduce((s, r) => s + r.amount, 0);
 /** Số GIAO DỊCH (không tính hoàn tiền); giao dịch chia nhiều phần vẫn là một lần. */
 export const countOf = (rows: LedgerRow[]) => new Set(rows.filter((r) => r.kind !== "refund").map((r) => r.id)).size;
-export function measureOf(rows: LedgerRow[], m: Measure): number {
-  if (m === "count") return countOf(rows);
-  if (m === "sum") return sumOf(rows);
-  const n = countOf(rows);
-  return n ? sumOf(rows) / n : 0;
-}
 
-const daysIn = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
-const dayOf = (iso: string) => Number(iso.slice(8, 10));
-const monthOf = (iso: string) => iso.slice(0, 7);
+export const daysIn = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+export const dayOf = (iso: string) => Number(iso.slice(8, 10));
+export const monthOf = (iso: string) => iso.slice(0, 7);
 
 /** Ngày cắt của tháng `month` khi hôm nay là `today` (YYYY-MM-DD); `null` = tháng đã trọn. */
 export const cutOf = (month: string, today: string) => sameDayCut(month, new Date(`${today}T00:00:00Z`));
 
-const monthsBack = (end: string, n: number, shift = 0) =>
+export const monthsBack = (end: string, n: number, shift = 0) =>
   Array.from({ length: n }, (_, i) => shiftMonth(end, -(n - 1 - i) - shift));
 
 /** Tháng đầu tiên có dữ liệu của một phía; `null` khi chưa có gì. */
@@ -181,20 +175,16 @@ export function monthFigures(rows: LedgerRow[], month: string, cutDay: number | 
 export interface Item {
   key: string;
   rows: LedgerRow[];
-  /** Theo thước đang chọn. */
-  now: number;
-  was: number;
-  /** Luôn là tiền. */
   sum: number;
-  wasSum: number;
+  /** Kỳ đối chiếu; 0 khi không so được. */
+  was: number;
   count: number;
 }
 
 export interface Slice {
   side: Side;
   query: Query;
-  measure: Measure;
-  /** Các tháng của kỳ này và của kỳ đối chiếu (rỗng khi không so). */
+  /** Các tháng của kỳ này và của kỳ đối chiếu. */
   months: string[];
   againstMonths: string[];
   /** Có đủ dữ liệu ở kỳ đối chiếu để so không. */
@@ -212,30 +202,31 @@ export interface Slice {
 
 /** Số tháng của khoảng: "y" = từ tháng 1 tới tháng đang xem. */
 export const spanLength = (span: Span, month: string) => (span === "y" ? Number(month.slice(5, 7)) : Number(span));
-/** Hai kiểu xem này chỉ có nghĩa với số tiền. */
-export const moneyOnly = (v: View) => v === "why" || v === "cum";
+
+/** Dòng thuộc một phía và qua hết các bộ lọc. */
+export const matcher = (side: Side, filters: Filter[]) => (r: LedgerRow) => isSide(side, r) && filters.every(([d, k]) => dimKey(d, r) === k);
 
 export function slice(ledger: LedgerRow[], side: Side, q: Query, month: string, today: string): Slice {
   const n = spanLength(q.span, month);
-  const measure = moneyOnly(q.view) ? "sum" : q.measure;
   const months = monthsBack(month, n);
-  const againstMonths = q.against === "none" ? [] : monthsBack(month, n, q.against === "year" ? 12 : n);
+  const periods = q.against === "avg" ? 3 : 1;
+  const againstMonths = monthsBack(month, n * periods, q.against === "year" ? 12 : n);
   const first = firstMonth(ledger, side);
-  const comparable = againstMonths.length > 0 && first !== null && againstMonths[0] >= first;
+  const comparable = first !== null && againstMonths[0] >= first;
   const cutDay = cutOf(month, today);
 
-  const match = (r: LedgerRow) => isSide(side, r) && q.filters.every(([d, k]) => dimKey(d, r) === k);
+  const match = matcher(side, q.filters);
   const inNow = new Set(months);
   const inWas = new Set(comparable ? againstMonths : []);
-  const lastWas = againstMonths[againstMonths.length - 1];
+  // Chỉ tháng CUỐI của mỗi kỳ đối chiếu bị cắt: các tháng trước nó đều đã trọn ở cả hai kỳ.
+  const lastOnes = new Set(againstMonths.filter((_, i) => (i + 1) % n === 0));
   const rows: LedgerRow[] = [];
   const before: LedgerRow[] = [];
   for (const r of ledger) {
     if (!match(r)) continue;
     const m = monthOf(r.date);
     if (inNow.has(m)) rows.push(r);
-    // Chỉ tháng CUỐI của kỳ đối chiếu bị cắt: các tháng trước nó đều đã trọn ở cả hai kỳ.
-    if (inWas.has(m) && (cutDay === null || m !== lastWas || dayOf(r.date) <= cutDay)) before.push(r);
+    if (inWas.has(m) && (cutDay === null || !lastOnes.has(m) || dayOf(r.date) <= cutDay)) before.push(periods === 1 ? r : { ...r, amount: r.amount / periods });
   }
 
   const buckets = new Map<string, { a: LedgerRow[]; b: LedgerRow[] }>();
@@ -248,52 +239,21 @@ export function slice(ledger: LedgerRow[], side: Side, q: Query, month: string, 
   rows.forEach((r) => put(r, "a"));
   before.forEach((r) => put(r, "b"));
   const items = [...buckets].map(([key, { a, b }]): Item => ({
-    key, rows: a, now: measureOf(a, measure), was: measureOf(b, measure), sum: sumOf(a), wasSum: sumOf(b), count: countOf(a),
+    key, rows: a, sum: sumOf(a), was: sumOf(b), count: countOf(a),
   }));
   const order = ORDERED[q.dim];
-  items.sort(order ? (x, y) => order.indexOf(x.key) - order.indexOf(y.key) : (x, y) => y.now - x.now || y.was - x.was);
+  items.sort(order ? (x, y) => order.indexOf(x.key) - order.indexOf(y.key) : (x, y) => y.sum - x.sum || y.was - x.was);
 
   return {
-    side, query: q, measure, months, againstMonths, comparable, cutDay, rows, before, items,
+    side, query: q, months, againstMonths, comparable, cutDay, rows, before, items,
     total: sumOf(rows), totalBefore: sumOf(before), count: countOf(rows), first,
   };
 }
 
-/** Các cột thời gian của một lát: từng ngày khi xem một tháng, từng tháng khi xem nhiều tháng. */
-export function timeBuckets(s: Slice): { key: string; day: number | null }[] {
-  if (s.months.length > 1) return s.months.map((key) => ({ key, day: null }));
-  const last = Math.max(s.cutDay ?? daysIn(s.months[0]), 1, ...s.rows.map((r) => dayOf(r.date)));
-  return Array.from({ length: last }, (_, i) => ({ key: `${s.months[0]}-${String(i + 1).padStart(2, "0")}`, day: i + 1 }));
-}
-export const inBucket = (key: string) => (r: LedgerRow) => (key.length > 7 ? r.date === key : monthOf(r.date) === key);
-
-/** Cộng dồn; kỳ đối chiếu lấy TRỌN để thấy nó đi tới đâu, `null` ở chỗ chưa tới. */
-export function runningTotals(ledger: LedgerRow[], s: Slice): { now: (number | null)[]; was: (number | null)[]; labels: string[] } {
-  const one = s.months.length === 1;
-  const len = one ? 31 : s.months.length;
-  const upto = timeBuckets(s).length;
-  const run = (rows: LedgerRow[], months: string[], to: number) => {
-    const v = new Array<number>(len).fill(0);
-    for (const r of rows) v[one ? dayOf(r.date) - 1 : months.indexOf(monthOf(r.date))] += r.amount;
-    let acc = 0;
-    return v.map((x, i) => ((acc += x), i < to ? acc : null));
-  };
-  const was = !s.comparable
-    ? []
-    : one
-      ? run(
-          ledger.filter((r) => isSide(s.side, r) && monthOf(r.date) === s.againstMonths[0] && s.query.filters.every(([d, k]) => dimKey(d, r) === k)),
-          s.againstMonths,
-          daysIn(s.againstMonths[0])
-        )
-      : run(s.before, s.againstMonths, len);
-  return { now: run(s.rows, s.months, upto), was, labels: one ? Array.from({ length: 31 }, (_, i) => String(i + 1)) : s.months };
-}
-
 /** Bấm vào một dòng: thêm bộ lọc và nhảy sang chiều soi tiếp hợp lý nhất. */
 const NEXT: Record<Dim, Dim[]> = {
-  group: ["who", "sub", "dow"], sub: ["who", "dow", "account"], who: ["sub", "dow", "account"], scope: ["group", "source", "who"],
-  account: ["group", "source", "who"], dow: ["group", "who"], size: ["who", "group"], source: ["who", "sub", "account"],
+  group: ["sub", "who", "dow"], sub: ["who", "dow", "account"], who: ["sub", "dow", "account"], scope: ["group", "source", "who"],
+  account: ["group", "source", "who"], dow: ["group", "who"], size: ["who", "group"], source: ["sub", "who", "account"],
 };
 export function drill(side: Side, q: Query, key: string): Query {
   const filters: Filter[] = [...q.filters, [q.dim, key]];
@@ -305,7 +265,7 @@ export function drill(side: Side, q: Query, key: string): Query {
 export const undrill = (q: Query, i: number): Query => ({ ...q, dim: q.filters[i][0], filters: q.filters.filter((_, j) => j !== i) });
 
 export const startQuery = (side: Side): Query => ({
-  dim: side === "in" ? "source" : "group", view: "rank", span: "1", against: "prev", measure: "sum", filters: [],
+  dim: side === "in" ? "source" : "group", view: "ring", span: "1", against: "prev", filters: [],
 });
 
 /** Các giao dịch làm nên một lát: gộp các phần của cùng giao dịch lại một dòng. */
@@ -322,11 +282,56 @@ export function transactionsOf(rows: LedgerRow[]) {
   return [...m.values()];
 }
 
-/** Lên xuống nhiều hay ít: độ lệch chuẩn chia trung bình. 0 = đều tăm tắp. */
-export function unevenness(values: number[]): number {
-  const mean = values.reduce((s, v) => s + v, 0) / (values.length || 1);
-  if (!mean) return 0;
-  return Math.sqrt(values.reduce((s, v) => s + (v - mean) ** 2, 0) / values.length) / Math.abs(mean);
+/** Cộng dồn từng ngày của một tháng, phần tử 0 = 0. Dừng ở `upTo` (tháng đang chạy). */
+export function cumulative(rows: LedgerRow[], side: Side, month: string, upTo: number | null = null): number[] {
+  const perDay = new Array<number>((upTo ?? daysIn(month)) + 1).fill(0);
+  for (const r of rows) if (isSide(side, r) && monthOf(r.date) === month && dayOf(r.date) < perDay.length) perDay[dayOf(r.date)] += r.amount;
+  let acc = 0;
+  return perDay.map((v) => (acc += v));
+}
+
+/** Khoản cố định: mỗi tháng một lần, đủ bốn tháng liền, lệch nhau không quá `STEADY` lần. */
+const STEADY = 1.7;
+const FIXED_MONTHS = 4;
+/**
+ * Khoản cố định trong tháng. Tháng đang chạy: chỉ tính khoản ĐÃ ghi. Khoá là
+ * nơi chi + nhóm phụ, vì một nơi có thể vừa thu phí tháng vừa bán lẻ.
+ */
+export function fixedCosts(rows: LedgerRow[], month: string): LedgerRow[] {
+  const ms = monthsBack(month, FIXED_MONTHS);
+  const seen = new Map<string, Map<string, LedgerRow[]>>();
+  for (const r of rows) {
+    if (r.kind !== "expense" || !r.who || !ms.includes(monthOf(r.date))) continue;
+    const k = `${r.who}|${r.sub}`;
+    const m = seen.get(k) ?? new Map<string, LedgerRow[]>();
+    m.set(monthOf(r.date), [...(m.get(monthOf(r.date)) ?? []), r]);
+    seen.set(k, m);
+  }
+  const out: LedgerRow[] = [];
+  for (const m of seen.values()) {
+    if (m.size < FIXED_MONTHS || [...m.values()].some((list) => countOf(list) !== 1)) continue;
+    const sums = [...m.values()].map(sumOf);
+    if (Math.max(...sums) <= Math.min(...sums) * STEADY) out.push(...(m.get(month) ?? []));
+  }
+  return out.sort((a, b) => b.amount - a.amount);
+}
+
+/** Chi trung bình MỖI NGÀY theo thứ, trong `n` tháng tới tháng đang xem; bỏ các khoản cố định `skip`. */
+export function weekdayAverages(rows: LedgerRow[], month: string, today: string, n: number, skip: (r: LedgerRow) => boolean): number[] {
+  const total = new Array<number>(7).fill(0);
+  const days = new Array<number>(7).fill(0);
+  const ms = monthsBack(month, n);
+  const first = firstMonth(rows, "out");
+  for (const m of ms) {
+    if (!first || m < first) continue;
+    for (let d = 1; d <= (cutOf(m, today) ?? daysIn(m)); d++) days[weekdayOf(`${m}-${String(d).padStart(2, "0")}`)] += 1;
+  }
+  for (const r of rows) {
+    const m = monthOf(r.date);
+    if (!isSide("out", r) || !ms.includes(m) || dayOf(r.date) > (cutOf(m, today) ?? 31) || skip(r)) continue;
+    total[weekdayOf(r.date)] += r.amount;
+  }
+  return total.map((v, i) => (days[i] ? v / days[i] : 0));
 }
 
 /** Tổng từng năm và trung bình từng tháng dương lịch, gộp mọi năm có dữ liệu. */
