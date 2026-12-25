@@ -14,7 +14,7 @@ import { todayLocalIso } from "@/lib/localDate";
 // Ô này giữ nguyên hợp đồng của thẻ input cũ: `value` và `onChange` đều là
 // chuỗi YYYY-MM-DD, nên chỗ gọi không phải đổi cách lưu hay cách gửi lên API.
 //
-// Tuần bắt đầu từ THỨ HAI. Lịch tháng bên tab Lịch sử (TransactionCalendar)
+// Tuần bắt đầu từ THỨ HAI. Lịch tháng bên tab Lịch sử (MonthCalendar)
 // bắt đầu từ Chủ nhật vì nó là lịch giấy để soát cả tháng; ô chọn ngày này đi
 // theo lối lịch của điện thoại.
 

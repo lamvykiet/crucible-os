@@ -16,16 +16,22 @@ const GOAL_SLOT: Record<string, number> = { "Main Income": 2, "Side Income": 1, 
 const FREE_SLOTS = [4, 6, 3];
 const MAX_GOALS = 3;
 
+/** Màu của các nhóm thu, theo thứ tự đã xếp; nhóm quen thuộc giữ màu của chiều Nguồn. */
+export function goalLooks(groups: string[]): Look[] {
+  const slots = groups.reduce<number[]>((acc, g) => {
+    const want = GOAL_SLOT[g];
+    return [...acc, want && !acc.includes(want) ? want : FREE_SLOTS.find((s) => !acc.includes(s)) ?? 5];
+  }, []);
+  return groups.map((g, i) => ({ slot: slots[i], shade: 100, icon: groupIcon(g), letter: "" }));
+}
+
 /** Vòng đồng tâm: mỗi mục tiêu thu một vòng, chạm đích là khép kín. */
-export function GoalCard({ goals, words: w }: { goals: BudgetLine[]; words: Words }) {
+export function GoalCard({ goals, words: w, more }: { goals: BudgetLine[]; words: Words; /** Câu chỉ chỗ xem các mục tiêu không vẽ. */ more?: string }) {
   const { t, money, full, label } = w;
   const { on: tip, layer } = useTip();
   const top = [...goals].sort((a, b) => b.budget - a.budget).slice(0, MAX_GOALS);
-  const slots = top.reduce<number[]>((acc, g) => {
-    const want = GOAL_SLOT[g.group];
-    return [...acc, want && !acc.includes(want) ? want : FREE_SLOTS.find((s) => !acc.includes(s)) ?? 3];
-  }, []);
-  const rings = top.map((g, i) => ({ key: g.group, name: label(g.group), got: g.actual, goal: g.budget, look: { slot: slots[i], shade: 100, icon: groupIcon(g.group), letter: "" } as Look }));
+  const looks = goalLooks(top.map((g) => g.group));
+  const rings = top.map((g, i) => ({ key: g.group, name: label(g.group), got: g.actual, goal: g.budget, look: looks[i] }));
   if (goals.length > 1) rings.unshift({ key: "all", name: t("Total income", "Tổng mục tiêu"), got: goals.reduce((a, g) => a + g.actual, 0), goal: goals.reduce((a, g) => a + g.budget, 0), look: { slot: 5, shade: 100, icon: Sigma, letter: "" } });
   const behind = [...rings.filter((r) => r.key !== "all" && r.got < r.goal)].sort((a, b) => a.got / a.goal - b.got / b.goal)[0];
   const step = rings.length > 3 ? 27 : 30, sw = rings.length > 3 ? 20 : 24;
@@ -61,7 +67,7 @@ export function GoalCard({ goals, words: w }: { goals: BudgetLine[]; words: Word
           ))}
         </ul>
       </div>
-      {goals.length > MAX_GOALS && <p className="fs-sub">{t(`${goals.length - MAX_GOALS} more in the Budget tab.`, `Còn ${goals.length - MAX_GOALS} mục tiêu ở tab Ngân sách.`)}</p>}
+      {goals.length > MAX_GOALS && <p className="fs-sub">{more ?? t(`${goals.length - MAX_GOALS} more in the Budget tab.`, `Còn ${goals.length - MAX_GOALS} mục tiêu ở tab Ngân sách.`)}</p>}
       {layer}
     </GlassCard>
   );

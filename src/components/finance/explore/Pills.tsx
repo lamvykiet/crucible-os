@@ -12,12 +12,16 @@ import { useWidth } from "./words";
 export interface Pill {
   key: string;
   value: number;
-  /** Số trong viên. */
+  /** Số trong viên; rỗng thì không vẽ viên. */
   label: string;
   x?: ReactNode;
   on?: boolean;
   /** Kỳ chưa trọn. */
   part?: boolean;
+  /** Chia cột thành lớp màu, từ dưới lên. Tổng các lớp = `value`. */
+  layers?: { value: number; color: string }[];
+  /** Vạch mốc riêng của cột (số phải trả theo lịch). */
+  mark?: number;
   tip: ReactNode;
   aria: string;
 }
@@ -34,7 +38,7 @@ export default function Pills({ data, average, height = 210, onPick, label }: {
 }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const { on: tip, layer } = useTip();
-  const max = Math.max(1, average?.value ?? 0, ...data.map((d) => d.value)) * 1.02;
+  const max = Math.max(1, average?.value ?? 0, ...data.map((d) => Math.max(d.value, d.mark ?? 0))) * 1.02;
   const gap = data.length > 20 ? 3 : data.length > 7 ? 5 : 6;
   const col = W > 0 ? (W - gap * (data.length - 1)) / data.length : 0;
   const roomy = col >= 36;
@@ -49,8 +53,11 @@ export default function Pills({ data, average, height = 210, onPick, label }: {
           const body = (
             <>
               <span className="p" style={{ height }}>
-                <span className="b" style={{ height: h, borderRadius: Math.min(15, col / 2) }} />
-                {(roomy || d.on) && (
+                <span className={`b ${d.layers ? "ly" : ""}`} style={{ height: h, borderRadius: Math.min(15, col / 2) }}>
+                  {d.layers?.filter((l) => l.value > 0).map((l, k) => <i key={k} style={{ flexGrow: l.value, background: l.color }} />)}
+                </span>
+                {d.mark !== undefined && d.mark > 0 && <span className="m" style={{ bottom: (d.mark / max) * height }} />}
+                {d.label && (roomy || d.on) && (
                   <span className="v" style={roomy ? { bottom: h - 14 } : { bottom: h - 14, left: "50%", right: "auto", minWidth: 56, transform: `translateX(calc(-50% + ${Math.min(Math.max(mid, HALF), W - HALF) - mid}px))` }}>{d.label}</span>
                 )}
               </span>

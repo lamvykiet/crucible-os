@@ -1,23 +1,23 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Filter, X } from "lucide-react";
-import { useLanguage } from "@/lib/LanguageContext";
+import { ChevronDown, Filter, Search, X } from "lucide-react";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
 import CustomDatePicker from "@/components/ui/CustomDatePicker";
-import TransactionModal from "./TransactionModal";
-import { thisMonthLocalIso } from "@/lib/localDate";
-import { normalizeSupplier, PAYMENT_METHOD_EN, PAYMENT_METHOD_LABELS } from "@/lib/invoice";
-import { useCategories } from "@/lib/useCategories";
-import { useAccounts } from "@/lib/useAccounts";
-import { groupByDay, ledgerTotals } from "@/lib/ledgerTotals";
-import { dmy, weekdayDate } from "@/lib/dayNav";
-import TxLine, { signedSpend } from "./TxLine";
-import TransactionCalendar from "./TransactionCalendar";
-import GroupCoverage from "./GroupCoverage";
-import { formatVND } from "@/lib/formatMoney";
-import { en } from "@/lib/plural";
 import PageIntro from "@/components/PageIntro";
+import { GlassCard } from "@/components/charts/GlassCard";
+import { thisMonthLocalIso, todayLocalIso } from "@/lib/localDate";
+import { normalizeSupplier, PAYMENT_METHOD_EN, PAYMENT_METHOD_LABELS } from "@/lib/invoice";
+import type { LedgerRow } from "@/lib/explore";
+import { useExplore } from "@/lib/useExplore";
+import { groupByDay } from "@/lib/ledgerTotals";
+import { dmy } from "@/lib/dayNav";
+import TransactionModal from "./TransactionModal";
+import GroupCoverage from "./GroupCoverage";
+import LoadFailed from "./LoadFailed";
+import { DayBook, HistoryHero, MonthCalendar, monthDays, RangePills } from "./explore/historyCards";
+import { useLook } from "./explore/look";
+import { useWords } from "./explore/words";
 
 interface Transaction {
   id: string;
@@ -40,13 +40,28 @@ interface Transaction {
 
 /** Số ngày vẽ ra trong một lượt. Khoảng nhiều tháng có thể tới 2.000 dòng. */
 const DAYS_PER_PAGE = 45;
+const NO_ROWS: LedgerRow[] = [];
+const NO_ACCOUNTS: Record<string, string> = {};
+
+function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return (
+    <label className="fs-pick">
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <ChevronDown aria-hidden />
+    </label>
+  );
+}
 
 export default function HistoryTab() {
-  const { t, language } = useLanguage();
-  const vi = language === "vi";
-  const { label } = useCategories();
-  const accounts = useAccounts();
-  const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+  const [refreshKey, setRefreshKey] = useState(0);
+  // Sổ rút gọn chỉ để lấy màu của từng nhóm và tên tài khoản (gồm cả tài khoản đã
+  // đóng); danh sách thì vẫn từ api/finance/history. Đọc hỏng thì chỉ mất màu.
+  const { book } = useExplore(refreshKey);
+  const names = book?.accounts ?? NO_ACCOUNTS;
+  const words = useWords(names);
+  const { t, vi, label } = words;
+  const look = useLook(book?.rows ?? NO_ROWS, "out", names, vi);
   const [selectedMonth, setSelectedMonth] = useState(() => thisMonthLocalIso());
   const [typeFilter, setTypeFilter] = useState("All");
   // Ngày đang lọc, chọn bằng cách chạm vào ô trên lịch. Rỗng là xem cả tháng.
@@ -152,14 +167,15 @@ export default function HistoryTab() {
   const isIncomplete = (tx: Transaction) =>
     !tx.subGroup || tx.paymentMethod === "unknown" || !(tx.items?.length);
 
-  const shown = transactions
+  /** Đã lọc, trừ ngày đang chọn: lịch cần cả tháng để còn chỗ bấm sang ngày khác. */
+  const filtered = transactions
     .filter((tx) => typeFilter === "All" || tx.type === typeFilter)
-    .filter((tx) => !selectedDay || tx.date === selectedDay)
     .filter((tx) => catFilter === "All" || tx.category === catFilter)
     .filter((tx) => payFilter === "All" || tx.paymentMethod === payFilter)
     .filter((tx) => sourceFilter === "All" || tx.source === sourceFilter)
     .filter((tx) => !onlyIncomplete || isIncomplete(tx))
     .filter(matches);
+  const shown = selectedDay ? filtered.filter((tx) => tx.date === selectedDay) : filtered;
 
   // Nhóm chi tiêu lấy từ chính dữ liệu đang có, không lấy từ bảng Category:
   // lọc theo một nhóm không xuất hiện trong tháng chỉ cho ra danh sách trống.
@@ -208,390 +224,123 @@ export default function HistoryTab() {
     setEditModalOpen(true);
   };
 
-  // Đang thu hẹp danh sách bằng thứ gì đó ngoài tháng — quyết định câu chữ và
+  // Đang thu hẹp danh sách bằng thứ gì đó ngoài tháng: quyết định câu chữ và
   // nút của trạng thái trống.
   const narrowed = Boolean(query.trim() || activeFilters > 0 || selectedDay);
-
-  // Tổng của ĐÚNG những dòng đang hiện, và từng ngày. Cùng công thức với thẻ Ngày.
-  const totals = ledgerTotals(shown);
   const byDay = groupByDay(shown);
   const visibleDays = byDay.slice(0, dayLimit);
-  const incomeOnly = totals.spent === 0 && totals.income > 0;
+  const today = todayLocalIso();
+  const calendar = rangeActive ? null : monthDays(selectedMonth || thisMonthLocalIso(), today, transactions);
+  const rangeText = `${fromDate ? dmy(fromDate) : t("the beginning", "đầu kỳ")} – ${toDate ? dmy(toDate) : t("today", "hôm nay")}`;
   const scope = [
-    selectedDay
-      ? dmy(selectedDay)
-      : rangeActive
-        ? `${fromDate ? dmy(fromDate) : t("the beginning", "đầu kỳ")} → ${toDate ? dmy(toDate) : t("today", "hôm nay")}`
-        : `${selectedMonth.slice(5, 7)}/${selectedMonth.slice(0, 4)}`,
-    catFilter !== "All" ? label(catFilter) : t("all groups", "tất cả nhóm"),
+    selectedDay ? dmy(selectedDay) : rangeActive ? rangeText : `${t("Month", "Tháng")} ${words.monthYear(selectedMonth)}`,
+    catFilter !== "All" && label(catFilter),
     query.trim() && `“${query.trim()}”`,
-  ].filter(Boolean).join(" · ");
-  const extras = [
-    !incomeOnly && totals.income > 0 && `${t("Income", "Thu")} +${formatVND(totals.income)}`,
-    totals.principal > 0 && `${t("Loan principal", "Trả gốc nợ")} ${formatVND(totals.principal)}`,
-    totals.transfer > 0 && `${t("Transfers", "Chuyển khoản")} ${formatVND(totals.transfer)}`,
-  ].filter(Boolean) as string[];
+  ].filter(Boolean).join(", ");
+  const clearRange = () => { setFromDate(""); setToDate(""); };
+  const clearAll = () => { clearFilters(); setQuery(""); };
 
   // `type` lưu tiếng Anh trong DB; chỉ đổi phần CHỮ hiển thị.
   const typeLabel = (type: string) => {
     switch (type.toLowerCase()) {
-      case "income": return t("Income", "Thu nhập");
-      case "expense": return t("Expense", "Chi phí");
       case "transfer": return t("Transfer", "Chuyển khoản");
       case "refund": return t("Refund", "Hoàn tiền");
       case "adjustment": return t("Adjustment", "Điều chỉnh");
       default: return type;
     }
   };
-  // Câu kết luận: đếm theo danh sách đang tải (tháng đang chọn hoặc khoảng ngày).
-  const nExpense = transactions.filter((x) => x.type.toLowerCase() === "expense").length;
-  const nIncome = transactions.filter((x) => x.type.toLowerCase() === "income").length;
-  const lede = isLoading || failed
-    ? ""
-    : transactions.length === 0
-      ? t("No transactions in this period — scan a receipt or add one by hand and they appear here.", "Kỳ này chưa có giao dịch nào — quét hoá đơn hoặc ghi tay một khoản, chúng sẽ hiện ở đây.")
-      : t(
-          `${en(transactions.length, "transaction")} in this period: ${en(nExpense, "expense")}, ${en(nIncome, "income entry", "income entries")}.`,
-          `${transactions.length} giao dịch trong kỳ: ${nExpense} chi, ${nIncome} thu.`
-        );
+  const payLabel = (k: string) => t(PAYMENT_METHOD_EN[k] ?? k, PAYMENT_METHOD_LABELS[k] ?? k);
+  const meta = (tx: Transaction) => {
+    const kind = tx.type.toLowerCase();
+    return [
+      // Chi và thu đã rõ qua dấu; loại khác thì phải gọi tên.
+      kind !== "expense" && kind !== "income" && typeLabel(tx.type),
+      label(tx.category),
+      tx.subGroup && label(tx.subGroup),
+      (tx.accountId && names[tx.accountId]) || (tx.paymentMethod !== "unknown" && payLabel(tx.paymentMethod)),
+    ].filter(Boolean).join(", ");
+  };
+  const all = t("All", "Tất cả");
 
   return (
-    <div className="space-y-8 animate-in fade-in">
-      {/* Đầu trang chỉ còn chọn tháng — nó quyết định DỮ LIỆU NÀO được tải
-          về. Mọi thứ chỉ thu hẹp danh sách đã có đều nằm trong bảng lọc bên
-          dưới, để không lẫn hai loại điều khiển vào nhau. */}
-      <PageIntro
-        title={t("Transaction History", "Lịch sử giao dịch")}
-        kicker={rangeActive ? t("Date range", "Khoảng ngày") : `${selectedMonth.slice(5, 7)}/${selectedMonth.slice(0, 4)}`}
-        lede={lede}
-        aside={<CustomMonthPicker value={selectedMonth} onChange={setSelectedMonth} />}
-      />
+    <div className="space-y-6 animate-in fade-in duration-300">
+      {/* Đầu trang chỉ còn chọn tháng: nó quyết định DỮ LIỆU NÀO được tải về. Mọi
+          thứ chỉ thu hẹp danh sách đã có nằm ở thanh tìm và lọc bên dưới. */}
+      <PageIntro title={t("Transaction History", "Lịch sử giao dịch")} aside={<CustomMonthPicker value={selectedMonth} onChange={setSelectedMonth} />} />
 
-      {/* Soi kỳ thiếu trước, rồi mới xuống chi tiết từng ngày: danh sách phẳng
-          chỉ hiện thứ đã nhập, không bao giờ cho thấy chỗ còn trống. */}
-      <GroupCoverage onPickMonth={(m) => { setSelectedMonth(m); setFromDate(""); setToDate(""); }} />
-
-      {/* Lịch tháng chỉ có nghĩa khi danh sách đúng bằng một tháng. Đang lọc
-          theo khoảng ngày mà vẫn vẽ lịch tháng thì các ô hiện số của một quãng
-          khác với quãng đang xem — sai mà không có gì báo. */}
-      {rangeActive ? (
-        <div className="c-glass px-5 py-2 text-sm text-[var(--color-text-muted)] flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>
-            {t("Filtering by date range", "Đang lọc theo khoảng ngày")}:{" "}
-            <b className="font-semibold tabular-nums text-[var(--color-text)]">
-              {fromDate ? dmy(fromDate) : t("the beginning", "đầu kỳ")} → {toDate ? dmy(toDate) : t("today", "hôm nay")}
-            </b>
-          </span>
-          <button
-            onClick={() => { setFromDate(""); setToDate(""); }}
-            className="min-h-11 px-3 underline underline-offset-2 hover:text-[var(--color-text)]"
-          >
-            {t("Back to monthly view", "Quay lại xem theo tháng")}
-          </button>
-        </div>
-      ) : (
-        <TransactionCalendar
-          month={selectedMonth}
-          transactions={transactions}
-          selectedDay={selectedDay}
-          onSelectDay={setSelectedDay}
-        />
-      )}
-
-      <div className="c-glass overflow-hidden">
-        <div className="p-4 border-b border-[var(--color-border)] flex items-center gap-2">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)]" size={16} />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("Search transactions...", "Tìm kiếm giao dịch...")}
-              className="w-full bg-[var(--color-surface-2)] border-none rounded-full pl-9 pr-10 min-h-11 text-base md:text-sm text-[var(--color-text)] focus:ring-2 focus:ring-[var(--color-accent)] focus:outline-none"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                aria-label={t("Clear search", "Xoá tìm kiếm")}
-                className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full text-[var(--color-text-faint)] hover:text-[var(--color-text)]"
-              >
-                <X size={14} />
-              </button>
-            )}
+      <div className="fs-grid">
+        <GlassCard className="fs-w12 fs-find">
+          <div className="bar">
+            <label className="q">
+              <Search size={18} aria-hidden />
+              <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Search transactions", "Tìm giao dịch")} placeholder={t("Place, group, note or amount", "Nơi chi, nhóm, ghi chú hoặc số tiền")} />
+              {query && <button type="button" onClick={() => setQuery("")} aria-label={t("Clear search", "Xoá tìm kiếm")}><X size={16} /></button>}
+            </label>
+            <button type="button" onClick={() => setFilterOpen((v) => !v)} aria-expanded={filterOpen} className="c-btn c-btn-secondary min-h-11">
+              <Filter size={16} /> {t("Filters", "Bộ lọc")}{activeFilters > 0 && ` (${activeFilters})`}
+            </button>
           </div>
-          <button
-            onClick={() => setFilterOpen((v) => !v)}
-            aria-expanded={filterOpen}
-            aria-label={t("Filters", "Bộ lọc")}
-            className={`relative flex-none w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
-              filterOpen || activeFilters > 0
-                ? "bg-[var(--color-surface-2)] text-[var(--color-text)]"
-                : "text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]"
-            }`}
-          >
-            <Filter size={18} />
-            {activeFilters > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[10px] c-micro font-bold tabular-nums flex items-center justify-center">
-                {activeFilters}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* Bảng lọc mở rộng theo chiều dọc thay vì popover nổi: trên điện thoại
-            popover neo vào một nút 44px rất dễ tràn mép màn hình. */}
-        {filterOpen && (
-          <div className="p-4 border-b border-[var(--color-border)] bg-[var(--color-surface-2)] grid grid-cols-1 md:grid-cols-4 gap-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="block c-overline text-[var(--color-text-muted)]">
-                {t("Type", "Loại")}
-              </span>
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2.5 min-h-11 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
-              >
-                <option value="All">{t("All types", "Tất cả các loại")}</option>
-                <option value="Income">{t("Income", "Thu nhập")}</option>
-                <option value="Expense">{t("Expense", "Chi phí")}</option>
-                <option value="Transfer">{t("Transfer", "Chuyển khoản")}</option>
-                <option value="Refund">{t("Refund", "Hoàn tiền")}</option>
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="block c-overline text-[var(--color-text-muted)]">
-                {t("Category", "Nhóm chi tiêu")}
-              </span>
-              <select
-                value={catFilter}
-                onChange={(e) => setCatFilter(e.target.value)}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2.5 min-h-11 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
-              >
-                <option value="All">{t("All", "Tất cả")}</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>{label(c)}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="block c-overline text-[var(--color-text-muted)]">
-                {t("Payment", "Cách thanh toán")}
-              </span>
-              <select
-                value={payFilter}
-                onChange={(e) => setPayFilter(e.target.value)}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2.5 min-h-11 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
-              >
-                <option value="All">{t("All", "Tất cả")}</option>
-                {Object.entries(PAYMENT_METHOD_LABELS).map(([k, name]) => (
-                  <option key={k} value={k}>{t(PAYMENT_METHOD_EN[k] ?? k, name)}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="block c-overline text-[var(--color-text-muted)]">
-                {t("Source", "Nguồn")}
-              </span>
-              <select
-                value={sourceFilter}
-                onChange={(e) => setSourceFilter(e.target.value)}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2.5 min-h-11 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
-              >
-                <option value="All">{t("All", "Tất cả")}</option>
-                <option value="manual">{t("Entered by hand", "Nhập tay")}</option>
-                <option value="ocr">{t("Scanned receipt", "Quét hoá đơn")}</option>
-                <option value="debt">{t("From loan schedule", "Từ lịch trả nợ")}</option>
-              </select>
-            </label>
-
-            {/* Khoảng ngày cắt ngang tháng đang chọn — đặt cạnh các ô lọc khác
-                nhưng nói rõ nó tải lại dữ liệu, không chỉ thu hẹp danh sách. */}
-            <label className="flex flex-col gap-1.5 md:col-span-2">
-              <span className="block c-overline text-[var(--color-text-muted)]">
-                {t("From date", "Từ ngày")}
-              </span>
-              <CustomDatePicker
-                value={fromDate}
-                onChange={(d) => { setFromDate(d); setSelectedDay(null); }}
-                allowClear
-                placeholder={t("Any start", "Không giới hạn")}
-                aria-label={t("From date", "Từ ngày")}
-                className="w-full flex items-center justify-between gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2.5 min-h-11 text-left text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5 md:col-span-2">
-              <span className="block c-overline text-[var(--color-text-muted)]">
-                {t("To date", "Đến ngày")}
-              </span>
-              <CustomDatePicker
-                value={toDate}
-                onChange={(d) => { setToDate(d); setSelectedDay(null); }}
-                allowClear
-                placeholder={t("Any end", "Không giới hạn")}
-                aria-label={t("To date", "Đến ngày")}
-                className="w-full flex items-center justify-between gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2.5 min-h-11 text-left text-[var(--color-text)] focus:outline-none focus:border-[var(--color-accent)]"
-              />
-            </label>
-
-            {fromDate && toDate && fromDate > toDate && (
-              <p className="md:col-span-4 text-sm text-[var(--color-error)]">
-                {t("Start date is after end date — no rows can match.", "Ngày bắt đầu sau ngày kết thúc — không dòng nào khớp được.")}
-              </p>
-            )}
-
-            <div className="md:col-span-4 flex flex-wrap items-center gap-4">
-              <label className="flex items-center gap-2 min-h-11 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={onlyIncomplete}
-                  onChange={(e) => setOnlyIncomplete(e.target.checked)}
-                  className="w-5 h-5 accent-[var(--color-primary)]"
-                />
-                <span className="text-sm text-[var(--color-text)]">
-                  {t("Only rows missing data", "Chỉ dòng còn thiếu dữ liệu")}
-                </span>
-              </label>
-              {activeFilters > 0 && (
-                <button
-                  onClick={clearFilters}
-                  className="text-sm min-h-11 px-3 text-[var(--color-text-muted)] underline underline-offset-2 hover:text-[var(--color-text)]"
-                >
-                  {t("Clear filters", "Xoá bộ lọc")}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {truncated && !isLoading && (
-          <p role="alert" className="px-4 md:px-5 py-3 border-b border-[var(--color-border)] text-sm text-[var(--color-text)]">
-            {t(
-              "Only the 2,000 most recent transactions are loaded, so the total below is incomplete. Narrow the date range.",
-              "Mới tải 2.000 giao dịch gần nhất nên tổng bên dưới chưa đủ. Hãy thu hẹp khoảng ngày."
-            )}
-          </p>
-        )}
-
-        {/* Khối đặc duy nhất của tab: tổng của đúng những dòng đang hiện bên dưới. */}
-        {!isLoading && !failed && shown.length > 0 && (
-          <div className="p-4">
-            <div className="c-card c-solid px-5 py-4" aria-live="polite">
-              <p className="text-xs text-[var(--color-text-muted)]">{scope}</p>
-              <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-sm">
-                  {t(en(totals.count, "entry", "entries"), `${totals.count} khoản`)}
-                  {!incomeOnly && ` · ${t("spent, refunds deducted", "chi, đã trừ hoàn tiền")}`}
-                </span>
-                <span className="text-[28px] leading-tight font-bold tabular-nums whitespace-nowrap">
-                  {incomeOnly ? `+${formatVND(totals.income)}` : signedSpend(totals.spent)}
-                </span>
+          {/* Mở theo chiều dọc thay vì popover nổi: trên điện thoại popover neo vào
+              một nút nhỏ rất dễ tràn mép màn hình. */}
+          {filterOpen && (
+            <>
+              <div className="fs-picks fs-gap">
+                <Pick label={t("Type", "Loại")} value={typeFilter} onChange={setTypeFilter} options={[["All", all], ["Income", t("Income", "Thu nhập")], ["Expense", t("Expense", "Chi phí")], ["Transfer", t("Transfer", "Chuyển khoản")], ["Refund", t("Refund", "Hoàn tiền")]]} />
+                <Pick label={t("Group", "Nhóm")} value={catFilter} onChange={setCatFilter} options={[["All", all], ...categories.map((c): [string, string] => [c, label(c)])]} />
+                <Pick label={t("Paid by", "Trả bằng")} value={payFilter} onChange={setPayFilter} options={[["All", all], ...Object.keys(PAYMENT_METHOD_LABELS).map((k): [string, string] => [k, payLabel(k)])]} />
+                <Pick label={t("Recorded by", "Ghi từ")} value={sourceFilter} onChange={setSourceFilter} options={[["All", all], ["manual", t("Entered by hand", "Nhập tay")], ["ocr", t("Scanned receipt", "Quét hoá đơn")], ["debt", t("Loan schedule", "Lịch trả nợ")]]} />
               </div>
-              {extras.length > 0 && (
-                <p className="mt-1 text-xs tabular-nums text-[var(--color-text-muted)]">{extras.map((x, i) => (
-                    <span key={x}>{i > 0 && " · "}<span className="whitespace-nowrap">{x}</span></span>
-                  ))}</p>
-              )}
-            </div>
-          </div>
-        )}
+              {/* Khoảng ngày tải lại dữ liệu và thay cho tháng đang chọn. */}
+              <div className="dates">
+                <div><span>{t("From date", "Từ ngày")}</span><CustomDatePicker value={fromDate} onChange={(d) => { setFromDate(d); setSelectedDay(null); }} allowClear placeholder={t("Any start", "Không giới hạn")} aria-label={t("From date", "Từ ngày")} className="fs-date" /></div>
+                <div><span>{t("To date", "Đến ngày")}</span><CustomDatePicker value={toDate} onChange={(d) => { setToDate(d); setSelectedDay(null); }} allowClear placeholder={t("Any end", "Không giới hạn")} aria-label={t("To date", "Đến ngày")} className="fs-date" /></div>
+                <label className="ck"><input type="checkbox" checked={onlyIncomplete} onChange={(e) => setOnlyIncomplete(e.target.checked)} /> {t("Only entries missing details", "Chỉ khoản còn thiếu dữ liệu")}</label>
+                {activeFilters > 0 && <button type="button" onClick={clearFilters} className="fs-order">{t("Clear filters", "Xoá bộ lọc")}</button>}
+              </div>
+              {fromDate && toDate && fromDate > toDate && <p role="alert" className="fs-sub" style={{ color: "var(--bad-t)" }}>{t("The start date is after the end date, so nothing can match.", "Ngày bắt đầu sau ngày kết thúc nên không khoản nào khớp được.")}</p>}
+            </>
+          )}
+          {truncated && !isLoading && (
+            <p role="alert" className="fs-sub fs-gap" style={{ color: "var(--bad-t)" }}>{t("Only the 2,000 most recent transactions are loaded, so the totals are incomplete. Narrow the date range.", "Mới tải 2.000 giao dịch gần nhất nên các tổng chưa đủ. Hãy thu hẹp khoảng ngày.")}</p>
+          )}
+        </GlassCard>
 
         {isLoading ? (
-          <p className="p-5 text-sm text-[var(--color-text-faint)]">{t("Loading...", "Đang tải...")}</p>
+          <GlassCard className="fs-w12"><p className="fs-empty">{t("Loading...", "Đang tải...")}</p></GlassCard>
         ) : failed ? (
-          <div role="alert" className="p-6 md:p-8 flex flex-col items-center gap-3 text-center">
-            <h3 className="c-h5 text-[var(--color-text)]">{t("Could not load transactions", "Không tải được giao dịch")}</h3>
-            <p className="text-sm text-[var(--color-text-muted)]">
-              {t("Your data is still there. Check the connection and try again.", "Dữ liệu vẫn còn nguyên. Kiểm tra mạng rồi thử lại.")}
-            </p>
-            <button onClick={() => loadTransactions()} className="c-btn c-btn-secondary">{t("Try again", "Thử lại")}</button>
-          </div>
-        ) : shown.length === 0 ? (
-          <div className="p-6 md:p-8 flex flex-col items-center gap-2 text-center">
-            <h3 className="c-h5 text-[var(--color-text)]">
-              {narrowed
-                ? t("No transactions match", "Không có giao dịch nào khớp")
-                : t("No transactions in this period", "Chưa có giao dịch nào trong kỳ này")}
-            </h3>
-            <p className="text-sm text-[var(--color-text-muted)] max-w-xl">
-              {narrowed
-                ? t(
-                    "The search, day or filters above leave nothing to show.",
-                    "Ô tìm kiếm, ngày đang chọn hoặc bộ lọc phía trên không để lại dòng nào."
-                  )
-                : t(
-                    "Pick another month, or record a transaction from the Overview tab.",
-                    "Chọn tháng khác, hoặc ghi một giao dịch từ tab Tổng quan."
-                  )}
-            </p>
-            {narrowed && (
-              <button
-                onClick={() => { clearFilters(); setQuery(""); setSelectedDay(null); }}
-                className="mt-3 c-btn c-btn-secondary"
-              >
-                {t("Clear search and filters", "Xoá tìm kiếm và bộ lọc")}
-              </button>
-            )}
-          </div>
+          <div className="fs-w12"><LoadFailed what={t("your transactions", "danh sách giao dịch")} onRetry={() => loadTransactions()} /></div>
         ) : (
-          <div className="pb-3">
-            {visibleDays.map((d) => (
-              <section key={d.date}>
-                <h4 className="flex items-baseline justify-between gap-3 px-[var(--card-pad)] pt-4 pb-1 text-[13px] font-semibold text-[var(--color-text-muted)]">
-                  <span>{weekdayDate(d.date, vi)}{rangeActive ? `/${d.date.slice(0, 4)}` : ""}</span>
-                  <span className="tabular-nums text-[var(--color-text)]">
-                    {d.totals.spent !== 0
-                      ? signedSpend(d.totals.spent)
-                      : d.totals.income > 0
-                        ? `+${formatVND(d.totals.income)}`
-                        : ""}
-                  </span>
-                </h4>
-                <ul>
-                  {d.rows.map((tx) => {
-                    const kind = tx.type.toLowerCase();
-                    return (
-                      <TxLine
-                        key={tx.id}
-                        title={tx.supplier || label(tx.category)}
-                        type={tx.type}
-                        amount={tx.amount}
-                        group={tx.category}
-                        meta={[
-                          // Chi và thu đã rõ qua dấu; loại khác thì phải gọi tên.
-                          kind !== "expense" && kind !== "income" && typeLabel(tx.type),
-                          label(tx.category),
-                          tx.subGroup && label(tx.subGroup),
-                          (tx.accountId && accountName.get(tx.accountId)) ||
-                            (tx.paymentMethod !== "unknown" &&
-                              t(PAYMENT_METHOD_EN[tx.paymentMethod] ?? tx.paymentMethod, PAYMENT_METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod)),
-                        ].filter(Boolean).join(" · ")}
-                        note={tx.note}
-                        onOpen={() => handleEdit(tx)}
-                      />
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-            {byDay.length > visibleDays.length && (
-              <div className="p-4 text-center">
-                <button onClick={() => setDayLimit((n) => n + DAYS_PER_PAGE)} className="c-btn c-btn-secondary">
-                  {t(`Show ${byDay.length - visibleDays.length} earlier days`, `Hiện thêm ${byDay.length - visibleDays.length} ngày cũ hơn`)}
-                </button>
-              </div>
+          <>
+            <HistoryHero rows={shown} scope={scope} calendar={calendar} words={words} />
+            {calendar
+              ? <MonthCalendar calendar={calendar} rows={filtered} today={today} selected={selectedDay} filtered={Boolean(query.trim() || activeFilters)} onPick={setSelectedDay} words={words} look={look} />
+              : <RangePills rows={shown} words={words} onBack={clearRange} scope={rangeText} />}
+            {shown.length === 0 ? (
+              <GlassCard className="fs-w12 fs-item">
+                <h2 className="fs-h">{narrowed ? t("No transactions match", "Không có giao dịch nào khớp") : t("No transactions in this period", "Chưa có giao dịch nào trong kỳ này")}</h2>
+                <p className="fs-sub">{narrowed ? t("The search, day or filters above leave nothing to show.", "Ô tìm kiếm, ngày đang chọn hoặc bộ lọc phía trên không để lại khoản nào.") : t("Pick another month, or record a transaction from the Overview tab.", "Chọn tháng khác, hoặc ghi một giao dịch từ tab Tổng quan.")}</p>
+                {narrowed && <div className="fs-acts"><button type="button" onClick={clearAll} className="c-btn c-btn-secondary">{t("Clear search and filters", "Xoá tìm kiếm và bộ lọc")}</button></div>}
+              </GlassCard>
+            ) : (
+              <DayBook days={visibleDays} words={words} look={look} meta={meta} dated={rangeActive} onOpen={handleEdit}>
+                {byDay.length > visibleDays.length && (
+                  <div className="fs-acts" style={{ justifyContent: "center" }}>
+                    <button type="button" onClick={() => setDayLimit((n) => n + DAYS_PER_PAGE)} className="c-btn c-btn-secondary">{t(`Show ${byDay.length - visibleDays.length} earlier days`, `Hiện thêm ${byDay.length - visibleDays.length} ngày cũ hơn`)}</button>
+                  </div>
+                )}
+              </DayBook>
             )}
-          </div>
+          </>
         )}
       </div>
 
-      <TransactionModal 
-        isOpen={editModalOpen} 
-        onClose={() => setEditModalOpen(false)} 
-        onSuccess={() => loadTransactions(undefined, true)} 
+      {/* Danh sách chỉ hiện thứ đã nhập, không bao giờ cho thấy tháng nào còn thiếu. */}
+      <GroupCoverage words={words} onPickMonth={(m) => { setSelectedMonth(m); clearRange(); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+
+      <TransactionModal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        onSuccess={() => { loadTransactions(undefined, true); setRefreshKey((k) => k + 1); }}
         defaultType={selectedTx?.type || "Expense"}
         initialData={selectedTx}
       />

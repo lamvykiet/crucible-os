@@ -40,7 +40,7 @@ là thứ duy nhất cả năm phiên cùng đọc. Trước khi sửa bất c�
 |---|---|
 | Finance — sổ, dashboard | `src/app/finance/`, `src/components/finance/`, `src/app/api/finance/` |
 | Finance — OCR hoá đơn | `ScanInvoiceModal`, `ReviewQueueModal`, `PendingReviewButton`, `api/ocr/`, `api/finance/transaction/{draft,drafts,process-ocr,resolve-duplicate,check-duplicate}` |
-| Finance — Dự án | `ProjectsTab`, `ProjectCostPanels`, `ProjectSplitEditor`, `src/lib/{projects,projectCost,projectLedger,projectData}.ts`, `api/finance/projects/` |
+| Finance — Dự án | `ProjectsTab`, `explore/projectCards.tsx`, `ProjectCostPanels` (hộp kết chuyển), `ProjectSplitEditor`, `src/lib/{projects,projectCost,projectLedger,projectData}.ts`, `api/finance/projects/` |
 | Finance — Ngân sách, Tài sản ròng | `BudgetTab`, `NetWorthCard`, `src/lib/{budgets,budgetsServer,netWorth,netWorthServer}.ts`, `api/finance/{budgets,networth}/` |
 | Danh mục | `api/finance/categories/route.ts`, `src/lib/useCategories.ts`, `settings/FinanceSettings.tsx` |
 | Knowledge / Document | `src/app/knowledge/`, `src/components/knowledge/`, `src/components/workspace/`, `api/knowledge/` |
@@ -485,6 +485,15 @@ ghi "trong sai số", không tô xanh/đỏ.
   trang (`GlassCard variant="solid"` + `fs-hero`), câu kết luận serif (`fs-h`), cột gạch chéo
   có viên số (`Pills`), hàng có ô icon màu (`fs-row` + `Tile`). Chủ dự án đã bác bản dùng
   thanh ngang đơn thuần (25/12/2026), đừng quay lại.
+- **Cả chín tab đã theo ngôn ngữ này.** File tab (`BudgetTab`, `DebtsTab`, `AssetsTab`,
+  `AccountsTab`, `ProjectsTab`, `HistoryTab`) chỉ lo tải, lưu và hộp thoại; thẻ nằm ở
+  `explore/{budget,debt,asset,account,project,history}Cards.tsx`, mảnh dùng chung (đồng hồ,
+  dải vạch, hàng ba số) ở `explore/parts.tsx`. `Pills` có `layers` (cột chia lớp) và `mark`
+  (vạch mốc riêng từng cột).
+- **Lịch sử: khối tổng, lịch và sổ theo ngày đọc CÙNG danh sách đã lọc.** Riêng "ngày trống"
+  tính trên mọi giao dịch của tháng, và hôm nay chưa ghi gì thì chưa tính là sót.
+- **Thẻ có hộp thả xuống** (chọn ngày…) cần `position: relative; z-index` như `.fs-find`,
+  nếu không thẻ đứng sau che mất hộp.
 - **Thu ngoài lương**: `incomeSource()` xếp "Main Income" là lương, "Side Income",
   "Business" và mọi phần thuộc dự án là kinh doanh, còn lại là khác.
 - **Chế độ Gọn / Đầy đủ** (`src/lib/useDensity.ts`): cả hai cùng nửa trên và

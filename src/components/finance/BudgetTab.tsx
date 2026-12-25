@@ -1,19 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Copy, Target, Trash2 } from "lucide-react";
+import { Copy, Trash2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useCategories } from "@/lib/useCategories";
 import { thisMonthLocalIso } from "@/lib/localDate";
-import { formatVND } from "@/lib/formatMoney";
-import { dec, shortMoney, wordMoney } from "@/lib/vizMoney";
-import { groupIcon } from "@/lib/groupViz";
+import type { LedgerRow } from "@/lib/explore";
+import { useExplore } from "@/lib/useExplore";
 import PageIntro from "@/components/PageIntro";
-import GlassIcon from "@/components/GlassIcon";
 import AmountInput from "@/components/ui/AmountInput";
 import CustomMonthPicker from "@/components/ui/CustomMonthPicker";
-import { CardHead, GlassCard, Segmented } from "@/components/charts/GlassCard";
+import { GlassCard, Segmented } from "@/components/charts/GlassCard";
 import ProgressRing, { type RingTone } from "@/components/charts/ProgressRing";
+import LoadFailed from "./LoadFailed";
+import { BudgetHero, BudgetYear, type BudgetRow, type Level, type MonthData, type YearData } from "./explore/budgetCards";
+import { goalLooks, GoalCard } from "./explore/incomeCards";
+import { lookStyle, OTHER_LOOK, Tile, useLook } from "./explore/look";
+import { BudgetPetals } from "./explore/overviewCards";
+import { useWords } from "./explore/words";
 
 /**
  * Tab Ngân sách: đặt ngân sách chi / mục tiêu thu cho từng nhóm của TỪNG THÁNG,
@@ -26,59 +30,14 @@ import ProgressRing, { type RingTone } from "@/components/charts/ProgressRing";
  */
 
 type Kind = "expense" | "income";
-type Level = "none" | "ok" | "near" | "over" | "hit";
 
-interface Row {
-  id: string | null;
-  group: string;
-  budget: number;
-  actual: number;
-  remaining: number;
-  pct: number | null;
-  level: Level;
-  unbudgeted: boolean;
-  inactive: boolean;
-}
-interface MonthData {
-  kind: Kind;
-  period: string;
-  rows: Row[];
-  totals: { budget: number; actual: number; unbudgetedActual: number; remaining: number; pct: number | null; level: Level };
-  overGroups: string[];
-  previous: { period: string; count: number };
-}
-interface Cell { month: string; budget: number; actual: number; pct: number | null; level: Level; future: boolean }
-interface YearGroup {
-  group: string; cells: Cell[]; totalBudget: number; totalActual: number; pct: number | null; level: Level;
-  monthsOver: number; monthsHit: number;
-}
-interface YearData {
-  kind: Kind;
-  year: string;
-  currentMonth: string;
-  evaluation: {
-    months: Cell[]; groups: YearGroup[]; totalBudget: number; totalActual: number; totalBudgetToDate: number;
-    pct: number | null; pctToDate: number | null; level: Level;
-    monthsOver: number; monthsHit: number; monthsEvaluated: number; monthsWithBudget: number;
-  };
-}
-
-const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const NO_ROWS: LedgerRow[] = [];
+const NO_ACCOUNTS: Record<string, string> = {};
 
 const RING_TONE: Record<Level, RingTone> = { none: "ok", ok: "ok", near: "warn", over: "over", hit: "good" };
 
-/** Nền ô của lưới năm: tint nhạt của màu mức — chữ vẫn là mực. */
-const CELL_BG: Record<Level, string> = {
-  none: "transparent",
-  ok: "color-mix(in srgb, var(--acc) 14%, transparent)",
-  near: "color-mix(in srgb, var(--warn) 24%, transparent)",
-  over: "color-mix(in srgb, var(--bad) 26%, transparent)",
-  hit: "color-mix(in srgb, var(--good) 24%, transparent)",
-};
-
 export default function BudgetTab() {
-  const { t, language } = useLanguage();
-  const vi = language === "vi";
+  const { t } = useLanguage();
   const { label } = useCategories();
   const catLabel = (name: string) => label(name);
 
@@ -137,7 +96,7 @@ export default function BudgetTab() {
 
   const bump = () => setVersion((v) => v + 1);
 
-  async function save(list: Row[]) {
+  async function save(list: BudgetRow[]) {
     if (list.length === 0) return;
     setBusy("save");
     setNotice(null);
@@ -167,7 +126,7 @@ export default function BudgetTab() {
     }
   }
 
-  async function remove(r: Row) {
+  async function remove(r: BudgetRow) {
     if (!r.id) return;
     if (!confirm(t(`Delete the ${month} budget of "${catLabel(r.group)}"? Other months are not touched.`, `Xoá ngân sách tháng ${month} của "${catLabel(r.group)}"? Các tháng khác giữ nguyên.`))) return;
     setBusy(r.id);
@@ -211,29 +170,19 @@ export default function BudgetTab() {
     }
   }
 
-  // ---- Câu kết luận ----------------------------------------------------------
-  const tot = data?.totals;
-  const hasBudget = !!tot && tot.budget > 0;
-  const overN = data?.overGroups.length ?? 0;
-  const lede = !data
-    ? ""
-    : !hasBudget
-      ? income
-        ? t(`No income target for month ${mNo} yet. Set one per group below.`, `Tháng ${mNo} chưa có mục tiêu thu. Đặt cho từng nhóm ở bên dưới.`)
-        : t(`No budget for month ${mNo} yet. Set one per group below, or copy last month's.`, `Tháng ${mNo} chưa có ngân sách. Đặt cho từng nhóm ở bên dưới, hoặc chép từ tháng trước.`)
-      : income
-        ? t(`Income reached ${tot.pct}% of the ${wordMoney(tot.budget, false)} target for month ${mNo}.`, `Thu đạt ${tot.pct}% mục tiêu ${wordMoney(tot.budget, true)} của tháng ${mNo}.`)
-        : t(
-            `Used ${tot.pct}% of the ${wordMoney(tot.budget, false)} budget for month ${mNo}${overN ? `, ${overN} group${overN > 1 ? "s" : ""} over` : ", all groups within limits"}.`,
-            `Đã dùng ${tot.pct}% ngân sách ${wordMoney(tot.budget, true)} của tháng ${mNo}${overN ? `, ${overN} nhóm vượt` : ", mọi nhóm trong hạn mức"}.`
-          );
+  // Màu của nhóm đi cùng mọi tab khác nên cần cả sổ; sổ tải hỏng thì nhóm về màu "Khác".
+  const { book } = useExplore(version);
+  const words = useWords(NO_ACCOUNTS);
+  const lookOut = useLook(book?.rows ?? NO_ROWS, "out", NO_ACCOUNTS, words.vi);
+  const set = rows.filter((r) => r.budget > 0);
+  const goalOrder = [...set, ...rows.filter((r) => r.budget <= 0)].sort((a, b) => b.budget - a.budget).map((r) => r.group);
+  const goals = new Map(goalLooks(goalOrder).map((l, i) => [goalOrder[i], l]));
+  const lookOf = (group: string) => (income ? goals.get(group) ?? OTHER_LOOK : lookOut("group", group));
 
-  const statusOf = (r: Row): { cls: string; text: string } => {
-    if (r.level === "none") return { cls: "", text: r.actual > 0 ? t("No budget set", "Chưa đặt") : t("Not set", "Chưa đặt") };
-    if (income) return r.level === "hit" ? { cls: "g", text: t("Target met", "Đạt mục tiêu") } : { cls: "", text: t("Below target", "Chưa đạt") };
-    if (r.level === "over") return { cls: "x", text: t(`Over ${(r.pct ?? 100) - 100}%`, `Vượt ${(r.pct ?? 100) - 100}%`) };
-    if (r.level === "near") return { cls: "w", text: t("Near the limit", "Sắp chạm hạn mức") };
-    return { cls: "", text: t("Within budget", "Trong hạn mức") };
+  const statusOf = (r: BudgetRow): { cls: string; text: string } => {
+    if (income) return r.level === "hit" ? { cls: "g", text: t("Target met", "Đạt mục tiêu") } : { cls: "", text: t(`${words.money(r.budget - r.actual)} to go`, `Còn thiếu ${words.money(r.budget - r.actual)}`) };
+    if (r.level === "over") return { cls: "b", text: t(`${words.money(r.actual - r.budget)} over`, `Vượt ${words.money(r.actual - r.budget)}`) };
+    return { cls: "", text: r.budget - r.actual < 500 ? t("Used in full", "Vừa hết") : t(`${words.money(r.budget - r.actual)} left`, `Còn ${words.money(r.budget - r.actual)}`) };
   };
 
   const monthPicker = <CustomMonthPicker value={month} onChange={setMonth} />;
@@ -249,338 +198,105 @@ export default function BudgetTab() {
     />
   );
 
+  const today = new Date().getDate();
   return (
-    <div className="space-y-8 animate-in fade-in">
-      <PageIntro
-        title={t("Budget", "Ngân sách")}
-        kicker={t(`Month ${mNo}/${yStr}`, `Tháng ${mNo}/${yStr}`)}
-        lede={lede || undefined}
-        aside={<div className="flex flex-wrap items-center gap-3">{monthPicker}{kindSwitch}</div>}
-      />
+    <div className="space-y-6 animate-in fade-in">
+      <PageIntro title={t("Budget", "Ngân sách")} aside={<div className="flex flex-wrap items-center gap-3">{monthPicker}{kindSwitch}</div>} />
 
-      <div className="c-g12">
-        {/* ---- Ngân sách của tháng ---- */}
-        <GlassCard className="c-s12">
-          <CardHead
-            icon={Target}
-            tone="spend"
-            title={income ? t(`Income targets, month ${mNo}`, `Mục tiêu thu tháng ${mNo}`) : t(`Budget, month ${mNo}`, `Ngân sách tháng ${mNo}`)}
-            subtitle={t(
-              "Each month keeps its own numbers — changing this month never touches the others.",
-              "Mỗi tháng giữ số riêng — sửa tháng này không đụng các tháng khác."
-            )}
-            wrap
-            actions={
-              <>
-                <button
-                  type="button"
-                  className="c-btn c-btn-secondary c-btn-sm"
-                  disabled={!data || data.previous.count === 0 || busy !== null}
-                  onClick={copyFromPrevious}
-                  title={data && data.previous.count === 0 ? t(`${data.previous.period} has no budget to copy`, `${data.previous.period} chưa có ngân sách để chép`) : undefined}
-                >
-                  <Copy size={14} /> {t("Copy from last month", "Chép từ tháng trước")}
-                </button>
-                <button
-                  type="button"
-                  className="c-btn c-btn-primary c-btn-sm"
-                  disabled={dirtyRows.length === 0 || busy !== null}
-                  onClick={() => save(dirtyRows)}
-                >
-                  {dirtyRows.length > 0 ? t(`Save all (${dirtyRows.length})`, `Lưu tất cả (${dirtyRows.length})`) : t("Save all", "Lưu tất cả")}
-                </button>
-              </>
-            }
-          />
+      {monthFailed ? <LoadFailed what={t("the budget", "ngân sách")} onRetry={bump} />
+        : !data ? <p className="text-sm text-[var(--color-text-faint)]">{t("Loading...", "Đang tải...")}</p>
+        : (
+          <div className="fs-grid">
+            <BudgetHero data={data} income={income} month={month} day={isCurrent ? today : null} days={dim} words={words} />
+            {income && set.length > 0
+              ? <GoalCard goals={set} words={words} more={t("The rest are in the list below.", "Các mục tiêu còn lại ở danh sách bên dưới.")} />
+              : <BudgetPetals petalsOnly rows={income ? [] : set} pace={pace} month={month} words={words} look={lookOut} />}
 
-          {notice && (
-            <p className="c-pace-cap" role="status" style={{ color: notice.tone === "err" ? "var(--bad-t)" : undefined, marginBottom: 12 }}>
-              {notice.text}
-            </p>
-          )}
-
-          {!data && !monthFailed && <p className="c-pace-cap" style={{ margin: "24px 0" }}>{t("Loading…", "Đang tải…")}</p>}
-          {monthFailed && (
-            <p className="c-pace-cap" style={{ margin: "24px 0", color: "var(--bad-t)" }}>
-              {t("Could not load the budget. Try again in a moment.", "Chưa đọc được ngân sách. Thử lại sau ít phút.")}
-            </p>
-          )}
-
-          {data && tot && (
-            <>
-              <div className="c-mini" style={{ marginTop: 0, marginBottom: 8 }}>
-                <div>
-                  <div className="l">{income ? t("Target", "Mục tiêu") : t("Budget", "Ngân sách")}</div>
-                  <div className="v num">{tot.budget.toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></div>
-                </div>
-                <div>
-                  <div className="l">{income ? t("Received", "Đã thu") : t("Spent", "Đã chi")}</div>
-                  <div className="v num">{tot.actual.toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></div>
-                </div>
-                <div>
-                  {/* Mục tiêu THU: vượt là tin tốt, nên đổi nhãn chứ không để "Còn thiếu −21tr". */}
-                  <div className="l">
-                    {!income ? t("Left", "Còn lại") : hasBudget && tot.remaining < 0 ? t("Above target", "Vượt mục tiêu") : t("Still to go", "Còn thiếu")}
-                  </div>
-                  <div className="v num">
-                    {hasBudget ? <>{!income && tot.remaining < 0 ? "−" : ""}{Math.abs(tot.remaining).toLocaleString(vi ? "vi-VN" : "en-US")}<small>₫</small></> : <span style={{ color: "var(--muted)", fontSize: 16, fontWeight: 400 }}>{t("Not set", "Chưa đặt")}</span>}
-                  </div>
+            <GlassCard className="fs-w12">
+              <div className="fs-hd">
+                <h2 className="fs-h">{income ? t(`Set the targets for ${words.month(month)}`, `Đặt mục tiêu thu ${words.month(month)}`) : t(`Set the budget for ${words.month(month)}`, `Đặt ngân sách ${words.month(month)}`)}</h2>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="c-btn c-btn-secondary c-btn-sm min-h-11"
+                    disabled={data.previous.count === 0 || busy !== null}
+                    onClick={copyFromPrevious}
+                    title={data.previous.count === 0 ? t(`${data.previous.period} has no budget to copy`, `${data.previous.period} chưa có ngân sách để chép`) : undefined}
+                  >
+                    <Copy size={14} /> {t("Copy from last month", "Chép từ tháng trước")}
+                  </button>
+                  <button type="button" className="c-btn c-btn-primary c-btn-sm min-h-11" disabled={dirtyRows.length === 0 || busy !== null} onClick={() => save(dirtyRows)}>
+                    {dirtyRows.length > 0 ? t(`Save all (${dirtyRows.length})`, `Lưu tất cả (${dirtyRows.length})`) : t("Save all", "Lưu tất cả")}
+                  </button>
                 </div>
               </div>
-              {tot.unbudgetedActual !== 0 && (
-                <p className="c-pace-cap" style={{ marginTop: 0, marginBottom: 8 }}>
-                  {income
-                    ? t(`${formatVND(tot.unbudgetedActual)} came from groups with no target.`, `${formatVND(tot.unbudgetedActual)} thu từ các nhóm chưa đặt mục tiêu.`)
-                    : t(`${formatVND(tot.unbudgetedActual)} was spent in groups with no budget.`, `${formatVND(tot.unbudgetedActual)} chi ở các nhóm chưa đặt ngân sách.`)}
-                </p>
-              )}
+              <p className="fs-sub">{t("Each month keeps its own numbers. Changing this one never touches the others.", "Mỗi tháng giữ số riêng. Sửa tháng này không đụng các tháng khác.")}</p>
+              {notice && <p className="fs-sub" role="status" style={{ color: notice.tone === "err" ? "var(--bad-t)" : "var(--ink)", fontWeight: 600 }}>{notice.text}</p>}
 
               {rows.length === 0 ? (
-                <div className="c-empty-box" style={{ padding: "16px 0" }}>
-                  <div className="eh">{t("No groups to budget yet", "Chưa có nhóm nào để đặt ngân sách")}</div>
-                  <div className="ed">{t("Create groups in Settings › Finance, then set their amounts here.", "Tạo nhóm ở Cài đặt › Tài chính, rồi đặt số tiền ở đây.")}</div>
-                </div>
+                <p className="fs-empty">{t("No groups yet. Create them in Settings › Finance, then set their amounts here.", "Chưa có nhóm nào. Tạo nhóm ở Cài đặt › Tài chính, rồi đặt số tiền ở đây.")}</p>
               ) : (
-                <div className="mt-2">
+                <ul className="fs-rows">
                   {rows.map((r) => {
                     const dk = dkey(r.group);
-                    const draft = drafts[dk];
                     const dirty = dirtyRows.includes(r);
+                    const look = lookOf(r.group);
+                    const name = catLabel(r.group);
                     const st = statusOf(r);
-                    const Icon = groupIcon(r.group);
-                    const frac = r.budget > 0 ? r.actual / r.budget : r.actual > 0 ? 1 : 0;
                     return (
-                      <div
-                        key={r.group}
-                        className="fin-budrow grid items-center gap-x-3 gap-y-2 py-3 border-b border-[var(--line)] first:pt-0 grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,260px)]"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <GlassIcon icon={Icon} tone="spend" />
-                          <div className="min-w-0">
-                            <div className="c-bud-nm truncate">{catLabel(r.group)}{r.inactive ? ` · ${t("hidden", "đã ẩn")}` : ""}</div>
-                            <div className="c-bud-am">
-                              {r.budget > 0
-                                ? `${r.actual.toLocaleString(vi ? "vi-VN" : "en-US")} / ${r.budget.toLocaleString(vi ? "vi-VN" : "en-US")} ₫`
-                                : r.actual > 0
-                                  ? income
-                                    ? t(`Received ${r.actual.toLocaleString("en-US")} ₫ · no target set`, `Đã thu ${r.actual.toLocaleString("vi-VN")} ₫ · chưa đặt mục tiêu`)
-                                    : t(`Spent ${r.actual.toLocaleString("en-US")} ₫ · no budget set`, `Đã chi ${r.actual.toLocaleString("vi-VN")} ₫ · chưa đặt ngân sách`)
-                                  : t("Not set", "Chưa đặt")}
-                            </div>
-                          </div>
-                        </div>
-                        {r.budget > 0 ? (
-                          <div className="c-rg">
-                            <ProgressRing
-                              fraction={frac}
-                              pace={pace}
-                              tone={RING_TONE[r.level]}
-                              ariaLabel={t(`${catLabel(r.group)}: ${r.pct ?? 0}% of ${income ? "target" : "budget"}`, `${catLabel(r.group)}: ${r.pct ?? 0}% ${income ? "mục tiêu" : "ngân sách"}`)}
-                            />
-                            <div>
-                              <span className="pc">{r.pct === null ? "—" : `${r.pct}%`}</span>
-                              <span className={`st ${st.cls}`}><i />{st.text}</span>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="hidden md:block" aria-hidden />
+                      <li key={r.group} className="fs-set" style={lookStyle(look)}>
+                        <Tile look={look} />
+                        <span className="a">
+                          <b>{name}{r.inactive && ` (${t("hidden", "đã ẩn")})`}</b>
+                          <span>
+                            {r.budget > 0 ? `${words.money(r.actual)} / ${words.money(r.budget)}`
+                              : r.actual > 0 ? income ? t(`${words.money(r.actual)} received, no target`, `Đã thu ${words.money(r.actual)}, chưa đặt mục tiêu`) : t(`${words.money(r.actual)} spent, no budget`, `Đã chi ${words.money(r.actual)}, chưa đặt`)
+                              : t("Not set", "Chưa đặt")}
+                          </span>
+                        </span>
+                        {r.budget > 0 && (
+                          <span className="pr">
+                            <ProgressRing fraction={Math.max(0, r.actual) / r.budget} pace={income ? null : pace} tone={RING_TONE[r.level]} ariaLabel={`${name} ${r.pct ?? 0}%`} />
+                            <span><b>{r.pct ?? 0}%</b><span className={st.cls}>{st.text}</span></span>
+                          </span>
                         )}
-                        <div className="col-span-2 md:col-span-1 flex items-center gap-2">
+                        <span className="ed">
                           <AmountInput
                             className="c-input w-full text-right num"
-                            aria-label={t(`${income ? "Target" : "Budget"} for ${catLabel(r.group)}, month ${mNo}`, `${income ? "Mục tiêu" : "Ngân sách"} ${catLabel(r.group)}, tháng ${mNo}`)}
+                            aria-label={t(`${income ? "Target" : "Budget"} for ${name}, month ${mNo}`, `${income ? "Mục tiêu" : "Ngân sách"} ${name}, tháng ${mNo}`)}
                             placeholder={t("Amount", "Số tiền")}
-                            value={draft ?? (r.budget > 0 || !r.unbudgeted ? String(r.budget) : "")}
+                            value={drafts[dk] ?? (r.budget > 0 || !r.unbudgeted ? String(r.budget) : "")}
                             onValueChange={(raw) => setDrafts((p) => ({ ...p, [dk]: raw }))}
                             onKeyDown={(e) => { if (e.key === "Enter" && dirty) save([r]); }}
                           />
-                          <button
-                            type="button"
-                            className="c-btn c-btn-secondary c-btn-sm flex-none"
-                            disabled={!dirty || busy !== null}
-                            onClick={() => save([r])}
-                          >
-                            {t("Save", "Lưu")}
-                          </button>
-                          <button
-                            type="button"
-                            className="c-btn c-btn-tertiary c-btn-icon c-btn-sm flex-none"
-                            disabled={!r.id || busy !== null}
-                            onClick={() => remove(r)}
-                            aria-label={t(`Delete this month's budget of ${catLabel(r.group)}`, `Xoá ngân sách tháng này của ${catLabel(r.group)}`)}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </div>
+                          {dirty ? (
+                            <button type="button" className="c-btn c-btn-primary c-btn-sm min-h-11 flex-none" disabled={busy !== null} onClick={() => save([r])}>{t("Save", "Lưu")}</button>
+                          ) : (
+                            <button
+                              type="button" className={`c-btn c-btn-tertiary c-btn-icon min-h-11 min-w-11 flex-none ${r.id ? "" : "invisible"}`}
+                              disabled={!r.id || busy !== null} onClick={() => remove(r)}
+                              aria-label={t(`Delete this month's budget of ${name}`, `Xoá ngân sách tháng này của ${name}`)}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                        </span>
+                      </li>
                     );
                   })}
-                  <p className="c-pace-cap" style={{ marginTop: 12 }}>
-                    {pace !== null && t(`The black tick on each ring is today's pace (day ${new Date().getDate()}/${dim}). `, `Vạch đen trên vòng là nhịp hôm nay (ngày ${new Date().getDate()}/${dim}). `)}
-                    {income
-                      ? t("Revenue = Income entries only; refunds are not counted as revenue.", "Doanh thu = các khoản Thu nhập; tiền hoàn không tính vào doanh thu.")
-                      : t("Spent = expenses minus refunds, plus loan principal paid for the debt group.", "Đã chi = chi tiêu trừ tiền hoàn, cộng phần trả gốc nợ ở nhóm nợ.")}
-                  </p>
-                </div>
+                </ul>
               )}
-            </>
-          )}
-        </GlassCard>
+              <p className="fs-sub fs-gap">
+                {!income && pace !== null && `${t("The mark on each ring is today.", "Vạch trên vòng là hôm nay.")} `}
+                {income
+                  ? t("Received counts income entries only; refunds are not income.", "Đã thu chỉ tính các khoản thu nhập; tiền hoàn không phải thu.")
+                  : t("Spent is expenses minus refunds, plus loan principal in the debt group.", "Đã chi là chi tiêu trừ tiền hoàn, cộng phần trả gốc ở nhóm nợ.")}
+              </p>
+            </GlassCard>
 
-        {/* ---- Đánh giá năm ---- */}
-        <GlassCard className="c-s12">
-          <CardHead
-            icon={Target}
-            tone="spend"
-            title={yearTitle(yearData, t, income, year)}
-            subtitle={income
-              ? t("Share of each month's target reached, per group", "Phần mục tiêu đạt được của từng tháng, theo nhóm")
-              : t("Share of each month's budget used, per group", "Phần ngân sách đã dùng của từng tháng, theo nhóm")}
-            wrap
-            actions={
-              <div className="flex items-center gap-1">
-                <button type="button" className="c-btn c-btn-secondary c-btn-icon c-btn-sm" onClick={() => setYear((y) => y - 1)} aria-label={t("Previous year", "Năm trước")}>
-                  <ChevronLeft size={16} />
-                </button>
-                <span className="num px-3 font-medium" aria-live="polite">{year}</span>
-                <button type="button" className="c-btn c-btn-secondary c-btn-icon c-btn-sm" onClick={() => setYear((y) => y + 1)} aria-label={t("Next year", "Năm sau")}>
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            }
-          />
-          {!yearData && !yearFailed && <p className="c-pace-cap" style={{ margin: "24px 0" }}>{t("Loading…", "Đang tải…")}</p>}
-          {yearFailed && (
-            <p className="c-pace-cap" style={{ margin: "24px 0", color: "var(--bad-t)" }}>
-              {t("Could not load the year review.", "Chưa đọc được đánh giá năm.")}
-            </p>
-          )}
-          {yearData && <YearGrid data={yearData} income={income} catLabel={catLabel} />}
-        </GlassCard>
-      </div>
-    </div>
-  );
-
-  function yearTitle(d: YearData | null, tr: (en: string, vi: string) => string, inc: boolean, y: number) {
-    if (!d || d.evaluation.monthsWithBudget === 0) {
-      return inc ? tr(`No income targets for ${y}`, `Năm ${y} chưa có mục tiêu thu`) : tr(`No budget for ${y}`, `Năm ${y} chưa có ngân sách`);
-    }
-    const e = d.evaluation;
-    if (e.monthsEvaluated === 0) return tr(`${y} has not started yet`, `Năm ${y} chưa bắt đầu`);
-    return inc
-      ? tr(`${y}: target met in ${e.monthsHit} of ${e.monthsEvaluated} months`, `Năm ${y}: đạt mục tiêu ${e.monthsHit}/${e.monthsEvaluated} tháng`)
-      : tr(`${y}: over budget in ${e.monthsOver} of ${e.monthsEvaluated} months`, `Năm ${y}: vượt ngân sách ${e.monthsOver}/${e.monthsEvaluated} tháng`);
-  }
-}
-
-/** Lưới 12 tháng × nhóm. Cuộn ngang ở khổ hẹp, cột tên nhóm dính bên trái. */
-function YearGrid({ data, income, catLabel }: { data: YearData; income: boolean; catLabel: (n: string) => string }) {
-  const { t, language } = useLanguage();
-  const vi = language === "vi";
-  const e = data.evaluation;
-  if (e.groups.length === 0) {
-    return (
-      <div className="c-empty-box" style={{ padding: "16px 0" }}>
-        <div className="eh">{t("Nothing to review yet", "Chưa có gì để đánh giá")}</div>
-        <div className="ed">{t("Set a budget for some months and the grid fills in as you spend.", "Đặt ngân sách cho vài tháng, lưới sẽ đầy dần theo phần đã chi.")}</div>
-      </div>
-    );
-  }
-
-  const monthName = (i: number) => (vi ? `T${i + 1}` : MONTHS_EN[i]);
-  const cellText = (c: Cell): string => {
-    if (c.future) return "·";
-    if (c.budget === 0) return c.actual !== 0 ? shortMoney(c.actual, vi) : "·";
-    const p = c.pct ?? 0;
-    return !income && c.level === "over" ? `▲${p}` : `${p}`;
-  };
-  const cellTitle = (name: string, c: Cell): string => {
-    if (c.future) return `${name} · ${monthName(Number(c.month.slice(5, 7)) - 1)}: ${t("not yet", "chưa tới")}`;
-    return `${name} · ${monthName(Number(c.month.slice(5, 7)) - 1)}: ${formatVND(c.actual)} / ${c.budget > 0 ? formatVND(c.budget) : t("no budget", "chưa đặt")}`;
-  };
-  const cellCls = "num text-center text-[13px] leading-none py-2.5 px-1 min-w-[48px] border-l border-[var(--line)]";
-
-  return (
-    <>
-      <div className="c-mini" style={{ marginTop: 0, marginBottom: 16 }}>
-        <div>
-          <div className="l">{income ? t("Year target", "Mục tiêu cả năm") : t("Year budget", "Ngân sách cả năm")}</div>
-          <div className="v num">{dec(e.totalBudget / 1e6, vi, 1)}<small>{t("m ₫", "tr ₫")}</small></div>
-        </div>
-        <div>
-          <div className="l">{income ? t("Received so far", "Đã thu tới nay") : t("Spent so far", "Đã chi tới nay")}</div>
-          <div className="v num">{dec(e.totalActual / 1e6, vi, 1)}<small>{t("m ₫", "tr ₫")}</small></div>
-        </div>
-        <div>
-          <div className="l">{income ? t("Months on target", "Tháng đạt mục tiêu") : t("Months over", "Tháng vượt")}</div>
-          <div className="v num">
-            {income ? e.monthsHit : e.monthsOver}<small>/ {e.monthsEvaluated}</small>
+            <BudgetYear data={yearData} failed={yearFailed} year={year} onYear={setYear} month={month} onMonth={setMonth} income={income} words={words} />
           </div>
-        </div>
-        <div>
-          <div className="l">{income ? t("Reached to date", "Đã đạt tới nay") : t("Used to date", "Đã dùng tới nay")}</div>
-          <div className="v num">{e.pctToDate === null ? "—" : `${e.pctToDate}%`}</div>
-        </div>
-      </div>
-
-      <div className="overflow-x-auto" role="region" aria-label={t("Year review grid", "Lưới đánh giá năm")} tabIndex={0}>
-        <table className="border-collapse w-full" style={{ minWidth: 12 * 52 + 150 + 64 }}>
-          <thead>
-            <tr>
-              <th scope="col" className="sticky left-0 z-[1] bg-[var(--glass-solid)] text-left text-[13px] font-medium text-[var(--muted)] py-2 pr-3 min-w-[130px]">
-                {t("Group", "Nhóm")}
-              </th>
-              {Array.from({ length: 12 }, (_, i) => (
-                <th key={i} scope="col" className="text-center text-[13px] font-medium text-[var(--muted)] py-2 px-1 min-w-[48px]">
-                  {monthName(i)}
-                </th>
-              ))}
-              <th scope="col" className="text-center text-[13px] font-medium text-[var(--muted)] py-2 px-2 min-w-[64px]">{t("Year", "Năm")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {e.groups.map((g) => (
-              <tr key={g.group} className="border-t border-[var(--line)]">
-                <th scope="row" className="sticky left-0 z-[1] bg-[var(--glass-solid)] text-left text-[13px] font-medium py-2 pr-3 max-w-[150px] truncate">
-                  {catLabel(g.group)}
-                </th>
-                {g.cells.map((c) => (
-                  <td key={c.month} className={cellCls} style={{ background: CELL_BG[c.level] }} title={cellTitle(catLabel(g.group), c)}>
-                    {cellText(c)}
-                  </td>
-                ))}
-                <td className={`${cellCls} font-medium`} style={{ background: CELL_BG[g.level] }} title={`${formatVND(g.totalActual)} / ${formatVND(g.totalBudget)}`}>
-                  {g.pct === null ? "·" : `${!income && g.level === "over" ? "▲" : ""}${g.pct}`}
-                </td>
-              </tr>
-            ))}
-            <tr className="border-t-2 border-[var(--line)]">
-              <th scope="row" className="sticky left-0 z-[1] bg-[var(--glass-solid)] text-left text-[13px] font-medium py-2 pr-3">{t("Total", "Tổng")}</th>
-              {e.months.map((c) => (
-                <td key={c.month} className={`${cellCls} font-medium`} style={{ background: CELL_BG[c.level] }} title={cellTitle(t("Total", "Tổng"), c)}>
-                  {c.future || c.budget === 0 ? "·" : `${!income && c.level === "over" ? "▲" : ""}${c.pct}`}
-                </td>
-              ))}
-              <td className={`${cellCls} font-medium`} style={{ background: CELL_BG[e.level] }} title={`${formatVND(e.totalActual)} / ${formatVND(e.totalBudget)}`}>
-                {e.pctToDate === null ? "·" : `${!income && e.level === "over" ? "▲" : ""}${e.pctToDate}`}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 text-[13px] text-[var(--muted)]">
-        {(income
-          ? ([["ok", t("Below target", "Chưa đạt")], ["hit", t("Target met", "Đạt mục tiêu")]] as [Level, string][])
-          : ([["ok", t("On track (under 85%)", "Trong nhịp (dưới 85%)")], ["near", t("Near the limit (85–100%)", "Sắp chạm (85–100%)")], ["over", t("▲ Over (above 100%)", "▲ Vượt (trên 100%)")]] as [Level, string][])
-        ).map(([lv, text]) => (
-          <span key={lv} className="inline-flex items-center gap-2">
-            <i className="inline-block w-4 h-4 rounded-[4px] border border-[var(--line)]" style={{ background: CELL_BG[lv] }} aria-hidden />
-            {text}
-          </span>
-        ))}
-        <span>{t("· = no budget or month not reached", "· = chưa đặt ngân sách hoặc chưa tới tháng")}</span>
-      </div>
-    </>
+        )}
+    </div>
   );
 }

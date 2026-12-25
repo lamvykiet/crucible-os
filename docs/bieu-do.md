@@ -174,7 +174,10 @@ chỉ cho "xấu" và vạch trung bình.
 **Mỗi câu hỏi một dạng hình.** Tỷ lệ giữ lại: đồng hồ vạch. Ngân sách: mã vạch (tổng) và cánh
 hoa (từng nhóm). Tiền từ đâu, đi đâu: dòng tiền. Nhịp chi: cộng dồn so tháng trước. Cố định
 hay linh hoạt: trăm chấm. Mục tiêu thu: vòng đồng tâm. Ngày lương: lịch chấm. So vài tháng:
-cột gạch chéo có viên số, đúng một cột đặc.
+cột gạch chéo có viên số, đúng một cột đặc. Nợ còn lại: vùng chồng theo khoản vay, phần
+chưa tới gạch chéo. Trả nợ, tiền ra theo tài khoản: cột chia lớp. Ngân sách cả năm: ô nhiệt.
+Thu chi của dự án: cột soi gương. Vốn và doanh thu: hai đường cộng dồn, chỗ cắt là hoà vốn.
+Lịch sử: lịch bong bóng, bong bóng mang màu của nhóm tốn nhất hôm đó.
 
 **Phân tích nhiều chiều** thuộc về `Stage`: một danh sách mục, năm kiểu nhìn, hạt icon trượt
 sang chỗ mới khi đổi kiểu để mắt không mất dấu. Diện tích tỷ lệ với tiền, không phải bán kính.

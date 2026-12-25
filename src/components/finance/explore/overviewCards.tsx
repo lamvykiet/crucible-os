@@ -69,7 +69,7 @@ const SPENT = 0.995;
 const ahead = (f: number, pace: number | null) => pace !== null && f > pace + SLACK && f <= SPENT;
 
 /** Ngân sách bằng cánh hoa: cánh mờ là hạn mức, phần đậm là đã dùng, cánh đỏ rượu là vượt. */
-export function BudgetPetals({ rows, pace, month, words: w, look, onOpen }: { rows: BudgetLine[]; pace: number | null; month: string; words: Words; look: LookOf; onOpen?: () => void }) {
+export function BudgetPetals({ rows, pace, month, words: w, look, onOpen, petalsOnly }: { rows: BudgetLine[]; pace: number | null; month: string; words: Words; look: LookOf; onOpen?: () => void; /** Tab Ngân sách: danh sách để sửa nằm ngay bên dưới nên chỉ vẽ hoa. */ petalsOnly?: boolean }) {
   const { t, money, label } = w;
   const set = rows.filter((r) => r.budget > 0).sort((a, b) => b.budget - a.budget).map((r) => ({ ...r, name: label(r.group), f: Math.max(0, r.actual) / r.budget, look: look("group", r.group) }));
   const shown = set.slice(0, MAX_PETALS);
@@ -82,17 +82,17 @@ export function BudgetPetals({ rows, pace, month, words: w, look, onOpen }: { ro
     : t("Every group is within budget", "Mọi nhóm đều trong ngân sách");
   const edit = onOpen && <button type="button" className="c-btn c-btn-secondary c-btn-sm min-h-11" onClick={onOpen}>{set.length ? t("Edit budget", "Sửa ngân sách") : t("Set a budget", "Đặt ngân sách")}</button>;
   return (
-    <GlassCard className="fs-w12 fs-budget">
+    <GlassCard className={`${petalsOnly ? "fs-w7" : "fs-w12"} fs-budget`}>
       <div className="fs-hd"><h2 className="fs-h">{title}</h2>{edit}</div>
       {!set.length ? <p className="fs-sub">{t("Set an amount per group and each one becomes a petal here.", "Đặt số tiền cho từng nhóm, mỗi nhóm sẽ thành một cánh hoa ở đây.")}</p> : (
         <>
-          <div className="fs-split even">
+          <div className={petalsOnly ? "fs-petals" : "fs-split even"}>
             <PetalChart
               rows={shown.map((r) => ({ key: r.group, name: r.name, spent: Math.max(0, r.actual), budget: r.budget, color: r.look.slot }))}
               label={(p) => p.name} money={money}
               ariaLabel={shown.map((r) => `${r.name} ${Math.round(r.f * 100)}%`).join(", ")}
             />
-            <ul className="fs-rows">
+            {!petalsOnly && <ul className="fs-rows">
               {shown.map((r) => {
                 const isOver = r.f > 1, isFast = ahead(r.f, pace);
                 const word = isOver ? t(`${money(r.actual - r.budget)} over`, `Vượt ${money(r.actual - r.budget)}`) : isFast ? t("Ahead of pace", "Quá nhịp") : r.f > SPENT ? t("Used in full", "Vừa hết") : t(`${money(r.budget - r.actual)} left`, `Còn ${money(r.budget - r.actual)}`);
@@ -109,12 +109,12 @@ export function BudgetPetals({ rows, pace, month, words: w, look, onOpen }: { ro
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
           </div>
           <p className="fs-sub fs-gap">
             {t("The pale petal is the full budget.", "Cánh mờ là trọn ngân sách.")}
-            {pace !== null && ` ${t("The mark on each small ring is today.", "Vạch trên vòng nhỏ là hôm nay.")}`}
-            {set.length > MAX_PETALS && ` ${t(`${set.length - MAX_PETALS} more groups in the Budget tab.`, `Còn ${set.length - MAX_PETALS} nhóm ở tab Ngân sách.`)}`}
+            {!petalsOnly && pace !== null && ` ${t("The mark on each small ring is today.", "Vạch trên vòng nhỏ là hôm nay.")}`}
+            {set.length > MAX_PETALS && ` ${t(petalsOnly ? `${set.length - MAX_PETALS} more groups in the list below.` : `${set.length - MAX_PETALS} more groups in the Budget tab.`, petalsOnly ? `Còn ${set.length - MAX_PETALS} nhóm trong danh sách bên dưới.` : `Còn ${set.length - MAX_PETALS} nhóm ở tab Ngân sách.`)}`}
           </p>
         </>
       )}
