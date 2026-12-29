@@ -1,7 +1,7 @@
 // Kiểm tra phép tính của "Theo dõi từng nhóm chi" (không đụng DB). Số liệu ở đây là số bịa cho test.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spendCount, tooThin, alike, bigBuys, blocksOf, byTrack, causeOf, FOOD, rankScopes, scopeOf, spending, topPlaces, topTracks, usualBefore } from "../src/lib/tracks.ts";
+import { budgetGroups, suggestBudget, spendCount, tooThin, alike, bigBuys, blocksOf, byTrack, causeOf, FOOD, rankScopes, scopeOf, spending, topPlaces, topTracks, usualBefore } from "../src/lib/tracks.ts";
 
 let n = 0;
 const row = (date, group, amount, over = {}) => ({ id: `t${n++}`, date, kind: "expense", who: "Quán", amount, whole: Math.abs(amount), group, sub: "", account: "", project: "", ...over });
@@ -62,6 +62,12 @@ test("tháng trước ghi quá ít thì không ra phần trăm; đếm tới cù
   const rows = [row("2026-11-02", "A", 15), row("2026-11-30", "A", 15), row("2026-11-03", "A", -5, { kind: "refund" }), row("2026-12-01", "A", 9, { id: "s" }), row("2026-12-01", "A", 9, { id: "s" })];
   assert.deepEqual([spendCount(rows, "2026-11"), spendCount(rows, "2026-11", 29), spendCount(rows, "2026-12")], [2, 1, 1]);
   assert.deepEqual([tooThin(20, 1), tooThin(20, 10), tooThin(20, 9), tooThin(0, 0), tooThin(3, 20)], [true, false, true, false, false]);
+});
+
+test("ngân sách: Ăn uống là hai danh mục, dự án và nợ không đặt ở đây; gợi ý làm tròn lên", () => {
+  assert.deepEqual([budgetGroups(FOOD), budgetGroups("Housing"), budgetGroups("project:X"), budgetGroups("Debt & Installments")], [["Food & Dining", "Groceries"], ["Housing"], [], []]);
+  const m = byTrack(["01", "02", "03"].map((x) => row(`2026-${x}-01`, "X", 120_000)), bySub);
+  assert.deepEqual([suggestBudget(m, "2026-04"), suggestBudget(m, "2026-03")], [150_000, null]);
 });
 
 test("nơi chi: cộng theo nơi, đếm theo giao dịch", () => {

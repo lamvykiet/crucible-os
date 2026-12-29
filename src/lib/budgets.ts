@@ -159,6 +159,24 @@ export function levelOf(kind: BudgetKind, budget: number, actual: number): Budge
   return "ok";
 }
 
+/** Nhanh hơn nhịp ngày bấy nhiêu mới gọi là quá nhịp, để không báo động vì một bữa ăn. */
+const SLACK = 0.05;
+/** Dùng vừa hết thì không còn nhịp để vượt: tiền trả góp trả một lần là xong tháng. */
+export const SPENT = 0.995;
+/** `pace` = phần tháng đã qua (0..1); `null` = tháng cũ hoặc ngày cuối tháng. */
+export const aheadOfPace = (f: number, pace: number | null) => pace !== null && f > pace + SLACK && f <= SPENT;
+
+/** Nhóm trả theo phiếu, một hai lần là xong tháng: dùng 90% từ ngày 5 là bình thường. */
+const BILL_GROUPS = ["Housing", "Debt & Installments"];
+
+export type BudgetMood = "ok" | "near" | "over";
+/** Một nhóm chi đang yên, SẮP vượt (từ 85% và nhanh hơn nhịp ngày), hay đã vượt. */
+export function budgetMood(group: string, budget: number, actual: number, pace: number | null): BudgetMood {
+  const f = budget > 0 ? actual / budget : 0;
+  if (f > 1) return "over";
+  return f >= NEAR_THRESHOLD && aheadOfPace(f, pace) && !BILL_GROUPS.includes(group) ? "near" : "ok";
+}
+
 /** Phần trăm làm tròn; `null` khi chưa có ngân sách (chia cho 0 là vô nghĩa). */
 export const pctOf = (actual: number, budget: number): number | null =>
   budget > 0 ? Math.round((actual / budget) * 100) : null;

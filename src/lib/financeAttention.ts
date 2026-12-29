@@ -27,6 +27,10 @@ export interface AttentionInput {
   due: { id: string; card: boolean; name: string; date: string; days: number; amount: number }[];
   /** Nhóm có ngân sách đang vượt. */
   over: { name: string; spent: number; budget: number }[];
+  /** Nhóm chưa vượt nhưng sắp hết ngân sách (`budgetMood` = near). */
+  near?: { name: string; spent: number; budget: number }[];
+  /** Số ngày còn lại của tháng, không tính hôm nay. */
+  daysLeft?: number;
   /** Trả nợ / thu nhập của tháng, %. */
   debtRatio: number | null;
   drafts: number;
@@ -78,6 +82,21 @@ export function buildAttention(d: AttentionInput, t: T, money: (n: number) => st
       detail:
         t(`Spent ${money(top.spent)} of ${money(top.budget)}`, `Đã chi ${money(top.spent)} trên ${money(top.budget)}`) +
         (rest > 0 ? t(` · ${rest} more group${rest > 1 ? "s" : ""} over`, ` · ${rest} nhóm khác cũng vượt`) : ""),
+      action: t("Budget", "Ngân sách"),
+      go: { tab: "budget" },
+    });
+  }
+
+  const near = d.isCurrentMonth ? [...(d.near ?? [])].sort((a, b) => a.budget - a.spent - (b.budget - b.spent)) : [];
+  if (near.length > 0) {
+    const top = near[0], rest = near.length - 1, days = d.daysLeft ?? 0;
+    out.push({
+      key: "near",
+      tone: "warn",
+      title: t(`${top.name} is close to its budget, ${money(top.budget - top.spent)} left`, `${top.name} sắp hết ngân sách, còn ${money(top.budget - top.spent)}`),
+      detail:
+        t(`Spent ${money(top.spent)} of ${money(top.budget)}, ${days} day${days === 1 ? "" : "s"} to go.`, `Đã chi ${money(top.spent)} trên ${money(top.budget)}, tháng còn ${days} ngày.`) +
+        (rest > 0 ? t(` ${rest} more group${rest > 1 ? "s" : ""} close too.`, ` ${rest} nhóm khác cũng sắp hết.`) : ""),
       action: t("Budget", "Ngân sách"),
       go: { tab: "budget" },
     });

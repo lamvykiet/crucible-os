@@ -5,10 +5,11 @@ import { ChevronDown, ChevronLeft, ChevronRight, Coffee, LayoutGrid } from "luci
 import { GlassCard } from "@/components/charts/GlassCard";
 import { shiftMonth } from "@/lib/budgets";
 import { comparable, defaultMonth, HOUSING_KINDS, lastStep, mainCause, missingIn, type BillSource, type HousingKind } from "@/lib/housing";
-import { monthOf, sumOf, type LedgerRow } from "@/lib/explore";
-import { alike, bigBuys, byTrack, causeOf, FOOD, FOOD_GROUPS, HOUSING, OTHER, rankScopes, scopeOf, spending, topPlaces, topTracks, usualBefore, type TrackPeriod } from "@/lib/tracks";
+import { dayOf, daysIn, dimKey, monthOf, sumOf, type LedgerRow } from "@/lib/explore";
+import { alike, bigBuys, budgetGroups, suggestBudget, byTrack, causeOf, FOOD, FOOD_GROUPS, HOUSING, OTHER, rankScopes, scopeOf, spending, topPlaces, topTracks, usualBefore, type TrackPeriod } from "@/lib/tracks";
 import { subIcon } from "@/lib/groupViz";
 import LoadFailed from "./LoadFailed";
+import { PlanBar, sumPlans, useYearBudgets, worstMood } from "./explore/GroupBudget";
 import { lookStyle, OTHER_LOOK, Tile, type Look, type LookOf } from "./explore/look";
 import NumberTable from "./explore/NumberTable";
 import OpenColumns, { type Column } from "./explore/OpenColumns";
@@ -54,6 +55,16 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
     return { named, folded: [...keep.slice(5), ...rest], months: byTrack(used, key), years: byTrack(used, key, 4), key };
   }, [inScope, used, isAll]);
 
+  // --- Kỳ đang xem ---
+  const home = isHome && housing && housing !== "err" ? housing : null;
+  const months = home ? home.months : book.months, years = home ? home.years : book.years;
+  const now = monthOf(today), end = month > now ? now : month;
+  const start = [...months.keys()].sort()[0] ?? now;
+  const latest = (upTo: string) => (home ? defaultMonth(upTo, home.raw, home.first) : [...months.keys()].filter((m) => m <= upTo && months.get(m)!.count > 0).sort().pop()) ?? upTo;
+  const key = picked?.month === month && (picked.scope === scope || months.get(picked.key)?.count) ? picked.key : latest(end);
+  // Năm đang xem, cộng tháng này và tháng trước để đặt và gợi ý ngân sách.
+  const plan = useYearBudgets([yearOf(key), yearOf(now), yearOf(shiftMonth(now, -1))], refreshKey);
+
   if (!spend.length) return null;
 
   // --- Tên và màu ---
@@ -93,17 +104,10 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
       )}
     </div>
   );
-  const home = isHome && housing && housing !== "err" ? housing : null;
   if (isHome && !home) return (
     <GlassCard>{picker}{housing === "err" ? <LoadFailed what={t("housing costs", "chi phí nhà ở")} onRetry={onRetry} /> : <p className="fs-empty">{t("Loading...", "Đang tải...")}</p>}</GlassCard>
   );
 
-  // --- Kỳ đang xem ---
-  const months = home ? home.months : book.months, years = home ? home.years : book.years;
-  const now = monthOf(today), end = month > now ? now : month;
-  const start = [...months.keys()].sort()[0] ?? now;
-  const latest = (upTo: string) => (home ? defaultMonth(upTo, home.raw, home.first) : [...months.keys()].filter((m) => m <= upTo && months.get(m)!.count > 0).sort().pop()) ?? upTo;
-  const key = picked?.month === month && (picked.scope === scope || months.get(picked.key)?.count) ? picked.key : latest(end);
   const go = (k: string) => setPicked({ month, scope, key: k });
   const year = yearOf(key), last = String(Number(year) - 1), firstYear = yearOf(start), thisYear = yearOf(now);
   const goYear = (y: string) => go(latest(y === thisYear ? now : `${y}-12`).startsWith(y) ? latest(y === thisYear ? now : `${y}-12`) : `${y}-${y === thisYear ? now.slice(5) : "12"}`);
@@ -119,6 +123,17 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
   const only = focus && order.includes(focus as never) ? focus : null;
   const tracks: string[] = only ? [only] : order;
   const value = (p: TrackPeriod | undefined) => tracks.reduce((s, k) => s + Math.max(0, p?.amount[k] ?? 0), 0);
+
+  // --- Ngân sách ---
+  const pace = dayOf(today) < daysIn(now) ? dayOf(today) / daysIn(now) : null, paceAt = key === now ? pace : null;
+  const plansOf = (s: string, m: string) => (plan ? budgetGroups(s).map((g) => plan(m, g)) : []);
+  const planned = isAll || only ? [] : budgetGroups(scope);
+  const groupName = (g: string) => shortName(w.keyName("out", "group", g));
+  const usualOf = (g: string) => (home
+    // Tháng thiếu phiếu làm mức thường thấp giả.
+    ? suggestBudget(new Map([...months].filter(([, x]) => x.count >= 2)), now)
+    : suggestBudget(byTrack(inScope.filter((r) => !big.has(r.id) && dimKey("group", r) === g), () => ""), now));
+  const limitOf = (m: string) => { const x = sumPlans(plansOf(scope, m)); return x.whole ? x.budget : undefined; };
 
   // --- Phiếu nhà ở còn thiếu ---
   const billName: Record<BillSource, string> = { building: t("building bill", "phiếu chung cư"), electricity: t("electricity bill", "hoá đơn điện") };
@@ -155,8 +170,8 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
         key: s, value: home.lastCost(s, c, only), label: t(`Add ${billName[s]}`, `Ghi ${billName[s]}`), short: t("Add", "Ghi"), note: monthYear(c),
         aria: t(`Add the ${billName[s]} of ${monthYear(c)}`, `Ghi ${billName[s]} tháng ${monthYear(c)}`), onAdd: () => add(s, c),
       })).filter((o) => o.value > 0),
-      mark: only && paired && !yearly ? b?.amount[only] : undefined,
-      tip: tipOf(head, v > 0 ? full(v) : t("Nothing recorded", "Chưa ghi khoản nào"), ...(p && !only ? tracks.filter((k) => (p.amount[k] ?? 0) > 0).map((k) => `${nameOf(k)}: ${money(p.amount[k])}`) : [])),
+      mark: yearly ? undefined : only ? (paired ? b?.amount[only] : undefined) : planned.length ? limitOf(c) : undefined,
+      tip: tipOf(head, v > 0 ? full(v) : t("Nothing recorded", "Chưa ghi khoản nào"), ...(!yearly && planned.length && limitOf(c) ? [t(`Budget: ${money(limitOf(c)!)}`, `Ngân sách: ${money(limitOf(c)!)}`)] : []), ...(p && !only ? tracks.filter((k) => (p.amount[k] ?? 0) > 0).map((k) => `${nameOf(k)}: ${money(p.amount[k])}`) : [])),
       aria: `${head}: ${v > 0 ? full(v) : t("nothing recorded", "chưa ghi")}`,
     };
   });
@@ -217,6 +232,7 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
     const sum = ms.reduce((s, m) => s + (months.get(m)?.amount[k] ?? 0), 0);
     const top = Math.max(1, ...ms.flatMap((m) => [months.get(m)?.amount[k] ?? 0, paired ? months.get(shiftMonth(m, -12))?.amount[k] ?? 0 : 0]));
     const was = home && k !== "other" ? yrWas?.amount[k] : undefined, d = was ? yr!.amount[k] - was : 0;
+    const cap = isAll && !yearly && k !== OTHER ? sumPlans(plansOf(k, key)) : null, mood = cap?.budget ? worstMood(plansOf(k, key), paceAt) : null;
     const fresh = home && k !== "other" && yrWas && since(k) > `${last}-01`;
     return (
       <button key={k} type="button" className="cost" style={lookStyle(lookOf(k))} aria-pressed={isAll && k !== OTHER ? undefined : only === k} onClick={() => (isAll && k !== OTHER ? enter(k) : setFocus(only === k ? null : k))}>
@@ -224,7 +240,7 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
         <span className="tx">
           <b>{nameOf(k)}</b>
           <small>{home && k !== "other" ? t(`${money(yr!.amount[k])} a month`, `${money(yr!.amount[k])}/tháng`) : t(`${money(sum)} in ${year}`, `${money(sum)} cả năm`)}</small>
-          {fresh ? <small>{t(`Since ${monthYear(since(k))}`, `Có từ ${monthYear(since(k))}`)}</small> : was ? <small className={Math.abs(d) < 1000 ? "" : d > 0 ? "up" : "down"}>{moveText(yr!.amount[k], was)}</small> : !home ? <small>{times(yr!.counts[k] ?? 0)}</small> : null}
+          {fresh ? <small>{t(`Since ${monthYear(since(k))}`, `Có từ ${monthYear(since(k))}`)}</small> : was ? <small className={Math.abs(d) < 1000 ? "" : d > 0 ? "up" : "down"}>{moveText(yr!.amount[k], was)}</small> : cap?.budget ? <small className={mood === "ok" ? "" : mood ?? ""}>{t(`${w.monthShort(key)}: ${Math.round((cap.actual / cap.budget) * 100)}% of budget`, `${w.monthShort(key)}: ${Math.round((cap.actual / cap.budget) * 100)}% ngân sách`)}</small> : !home ? <small>{times(yr!.counts[k] ?? 0)}</small> : null}
         </span>
         <span className="mini" aria-hidden>
           {ms.map((m) => {
@@ -263,6 +279,12 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
           </button>
         )}
       </div>
+      {!yearly && planned.length > 0 && (plan ? (
+        <PlanBar
+          key={`${scope}|${now}`} month={key} now={now} plans={plansOf(scope, key)} pace={paceAt} daysLeft={daysIn(now) - dayOf(today)} withBig={bigRows.some((r) => r.date.startsWith(key))} words={w} onSaved={onRetry}
+          edit={planned.map((g) => ({ group: g, name: planned.length > 1 ? groupName(g) : scopeName(scope), budget: plan(now, g).budget, last: plan(shiftMonth(now, -1), g).budget, usual: usualOf(g) }))}
+        />
+      ) : plan === null ? <p className="fs-sub">{t("Could not read the budget. Reload the page to try again.", "Chưa đọc được ngân sách. Tải lại trang để thử lại.")}</p> : null)}
       <OpenColumns key={`${scope}|${yearly}`} data={data} active={cur} words={w} label={title} onPick={yearly ? goYear : go} />
       <div className="fs-costs">{cards}</div>
       {places.length > 0 && (
@@ -276,6 +298,7 @@ export default function SpendTracks({ rows, month, today, words: w, look, refres
           isAll ? t("Press a group to see what is inside it.", "Bấm một nhóm để xem các khoản bên trong.") : t("Press a cost to see it on its own.", "Bấm một khoản để xem riêng."),
           !withBig && bigCount > 0 && t("Big one-off purchases are left out of the columns.", "Các cột chưa tính khoản mua lớn một lần."),
           !yearly && paired && [...months.keys()].some((m) => m.startsWith(last)) && (only ? t(`The line across a column is the same month of ${last}.`, `Vạch ngang là cùng tháng năm ${last}.`) : t(`In the small charts, solid is ${year} and pale is ${last}.`, `Ở biểu đồ nhỏ, cột đậm là ${year}, cột nhạt là ${last}.`)),
+          !yearly && planned.length > 0 && cols.some((c) => limitOf(c)) && t("The line across a column is that month's budget.", "Vạch ngang là ngân sách của tháng đó."),
           !paired && (years.get(last)?.count ?? 0) > 0 && t(`${last} has far fewer or more entries, so it is not compared.`, `Năm ${last} ghi thưa dày khác hẳn nên chưa đem so.`),
           home && !yearly && t("Months follow the date on the bill.", "Tháng tính theo ngày trên phiếu."),
           !yearly && holes > 0 && t(`${holes} bills are missing: press a dashed box to add one. Its height is the latest bill.`, `Còn thiếu ${holes} phiếu: bấm khung nét đứt để ghi, khung cao bằng phiếu gần nhất.`),

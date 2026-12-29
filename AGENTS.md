@@ -379,7 +379,13 @@ nhóm. Ba luật, bỏ là số nói sai: khoản mua lớn một lần để ng
 (`bigBuys`); chỉ so hai kỳ khi số khoản đã ghi tương đương (`alike`); "thiếu phiếu"
 chỉ dành cho Nhà ở. Ăn uống = `Groceries` + `Food & Dining` gộp ở phần xem, sổ giữ
 hai nhóm. Hai nhóm đó, `Housing` và `Transportation` khớp bằng chuỗi tên: đổi tên
-danh mục thì sửa hằng số trong `tracks.ts`.
+danh mục thì sửa hằng số trong `tracks.ts`. Ngân sách trong khung này
+(`explore/GroupBudget.tsx`) đọc và ghi qua `api/finance/budgets`, không tính riêng;
+nợ và dự án không có vạch (ngân sách nợ gồm cả trả gốc, cột thì không).
+
+**"Sắp vượt ngân sách"** → chỉ hỏi `budgetMood()` (`src/lib/budgets.ts`): từ 85% VÀ
+nhanh hơn nhịp ngày, trừ nhóm trả theo phiếu (`BILL_GROUPS`: Nhà ở, nợ). Khung theo
+dõi và "Việc cần xem" cùng đọc hàm này; `levelOf` (85% trơn) là màu của tab Ngân sách.
 
 **Dự án không có sổ thu chi riêng.** Chi/thu phân bổ cho dự án vẫn nằm trong
 Chi tiêu/Thu nhập chung; tab Dự án chỉ gom lại. `Refund` phân bổ cho dự án trừ

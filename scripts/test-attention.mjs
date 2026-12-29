@@ -35,6 +35,14 @@ test("vượt ngân sách: gộp một dòng, nêu nhóm vượt nhiều tiền 
   assert.equal(r[0].title, "Mua sắm vượt ngân sách 9tr");
   assert.match(r[0].detail, /1 nhóm khác cũng vượt/);
 });
+test("sắp hết ngân sách: báo trước khi vượt, nhóm còn ít tiền nhất đứng đầu, tháng cũ thì thôi", () => {
+  const near = [{ name: "Đi lại", spent: 1.8e6, budget: 2e6 }, { name: "Ăn uống", spent: 3.9e6, budget: 4e6 }];
+  const r = run({ near, daysLeft: 9 });
+  assert.deepEqual(r.map((x) => [x.key, x.tone]), [["near", "warn"]]);
+  assert.match(r[0].title, /^Ăn uống sắp hết ngân sách/);
+  assert.match(r[0].detail, /tháng còn 9 ngày\. 1 nhóm khác cũng sắp hết/);
+  assert.deepEqual(run({ near, daysLeft: 9, isCurrentMonth: false }), []);
+});
 test("xem tháng cũ: chỉ còn việc của chính tháng đó", () => {
   const r = run({
     isCurrentMonth: false, drafts: 3, blankDays: [1, 2], missingSubGroup: 5,

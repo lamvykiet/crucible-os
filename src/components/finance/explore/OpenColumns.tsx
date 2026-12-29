@@ -72,6 +72,8 @@ export default function OpenColumns({ data, active, onPick, words: w, label }: {
         const markY = c.mark ? base - (c.mark / top) * room : null;
         const holeH = holes.map((o) => Math.max(30, (o.value / top) * room));
         const roof = base - h - holeH.reduce((s, v) => s + v, 0);
+        // Số tiền nằm sát cột nó nói tới; chỉ nhảy lên trên vạch khi vạch cắt ngang chữ.
+        const sumTop = markY !== null && markY < roof + 3 && markY > roof - (on ? 36 : 26) ? markY - 3 : roof;
         return (
           <div key={i} className="contents">
             <button type="button" className="hit" style={{ left: x, width: cw }} disabled={c.off} aria-pressed={on} aria-label={c.aria} onClick={() => onPick(c.key)} {...tip(c.tip)}>
@@ -97,7 +99,7 @@ export default function OpenColumns({ data, active, onPick, words: w, label }: {
             })}
             {markY !== null && <span className="mark" style={{ left: x + cw * 0.08, width: cw * 0.84, top: markY - 1.5 }} aria-hidden />}
             {total > 0 && (on || (!phone && !holes.length)) && (
-              <span className={`sum ${on ? "on" : ""}`} style={{ left: on ? x : x - 12, width: on ? cw : cw + 24, top: Math.min(roof, markY === null ? base : markY - 3) - (on ? 31 : 21) }} aria-hidden>{on ? full(total) : money(total)}</span>
+              <span className={`sum ${on ? "on" : ""}`} style={{ left: on ? x : x - 12, width: on ? cw : cw + 24, top: sumTop - (on ? 31 : 21) }} aria-hidden>{on ? full(total) : money(total)}</span>
             )}
           </div>
         );

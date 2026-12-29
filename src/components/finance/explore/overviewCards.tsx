@@ -10,6 +10,7 @@ import { groupIcon } from "@/lib/groupViz";
 import { dm } from "@/lib/vizMoney";
 import { en } from "@/lib/plural";
 import { incomeSource, transactionsOf, type LedgerRow } from "@/lib/explore";
+import { aheadOfPace, SPENT } from "@/lib/budgets";
 import type { BudgetLine } from "@/lib/useExplore";
 import { lookStyle, OTHER_LOOK, Tile, type LookOf } from "./look";
 import { shortName, type Words } from "./words";
@@ -62,11 +63,6 @@ export function DraftsCard({ drafts, words: w, look, onReview }: { drafts: Draft
 }
 
 const MAX_PETALS = 8;
-/** Nhanh hơn nhịp ngày bấy nhiêu mới gọi là quá nhịp, để không báo động vì một bữa ăn. */
-const SLACK = 0.05;
-/** Dùng vừa hết thì không còn nhịp để vượt: tiền trả góp trả một lần là xong tháng. */
-const SPENT = 0.995;
-const ahead = (f: number, pace: number | null) => pace !== null && f > pace + SLACK && f <= SPENT;
 
 /** Ngân sách bằng cánh hoa: cánh mờ là hạn mức, phần đậm là đã dùng, cánh đỏ rượu là vượt. */
 export function BudgetPetals({ rows, pace, month, words: w, look, onOpen, petalsOnly }: { rows: BudgetLine[]; pace: number | null; month: string; words: Words; look: LookOf; onOpen?: () => void; /** Tab Ngân sách: danh sách để sửa nằm ngay bên dưới nên chỉ vẽ hoa. */ petalsOnly?: boolean }) {
@@ -74,7 +70,7 @@ export function BudgetPetals({ rows, pace, month, words: w, look, onOpen, petals
   const set = rows.filter((r) => r.budget > 0).sort((a, b) => b.budget - a.budget).map((r) => ({ ...r, name: label(r.group), f: Math.max(0, r.actual) / r.budget, look: look("group", r.group) }));
   const shown = set.slice(0, MAX_PETALS);
   const over = set.filter((r) => r.f > 1).sort((a, b) => b.f - a.f);
-  const fast = pace === null ? [] : set.filter((r) => ahead(r.f, pace));
+  const fast = pace === null ? [] : set.filter((r) => aheadOfPace(r.f, pace));
   const title = !set.length ? t(`No budget set for ${w.month(month)}`, `Tháng ${Number(month.slice(5))} chưa có ngân sách`)
     : over.length === 1 ? t(`${shortName(over[0].name)} is ${money(over[0].actual - over[0].budget)} over budget`, `${shortName(over[0].name)} vượt ngân sách ${money(over[0].actual - over[0].budget)}`)
     : over.length ? t(`${over.length} of ${set.length} groups are over budget, ${shortName(over[0].name)} the most`, `${over.length}/${set.length} nhóm vượt ngân sách, nhiều nhất là ${shortName(over[0].name)}`)
@@ -94,7 +90,7 @@ export function BudgetPetals({ rows, pace, month, words: w, look, onOpen, petals
             />
             {!petalsOnly && <ul className="fs-rows">
               {shown.map((r) => {
-                const isOver = r.f > 1, isFast = ahead(r.f, pace);
+                const isOver = r.f > 1, isFast = aheadOfPace(r.f, pace);
                 const word = isOver ? t(`${money(r.actual - r.budget)} over`, `Vượt ${money(r.actual - r.budget)}`) : isFast ? t("Ahead of pace", "Quá nhịp") : r.f > SPENT ? t("Used in full", "Vừa hết") : t(`${money(r.budget - r.actual)} left`, `Còn ${money(r.budget - r.actual)}`);
                 return (
                   <li key={r.group}>

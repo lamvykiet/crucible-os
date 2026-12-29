@@ -185,6 +185,8 @@ export default function DashboardTab({ onNavigate }: { onNavigate?: (tab: string
             month={month}
             isCurrentMonth={isCurrent}
             budgets={dash.budgetVsActual}
+            pace={pace}
+            daysLeft={dash.daysInMonth - dash.elapsedDays}
             debtRatio={dash.debtServiceRatio}
             drafts={gaps.pendingDrafts}
             gapsFailed={gapsFailed}

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  actualsByGroup, actualsByMonth, evaluateMonth, evaluateYear, levelOf, planCopy,
+  aheadOfPace, budgetMood, actualsByGroup, actualsByMonth, evaluateMonth, evaluateYear, levelOf, planCopy,
   shiftMonth, isMonthKey, budgetKindOfCategory,
 } from "../src/lib/budgets.ts";
 
@@ -151,4 +151,17 @@ test("tháng: shiftMonth, isMonthKey, kind danh mục", () => {
   assert.equal(budgetKindOfCategory("expense_group"), "expense");
   assert.equal(budgetKindOfCategory("income_group"), "income");
   assert.equal(budgetKindOfCategory("transaction_type"), null);
+});
+
+test("sắp vượt: từ 85%, nhanh hơn nhịp ngày, và không phải nhóm trả theo phiếu", () => {
+  assert.equal(budgetMood("Food", 100, 101, 0.5), "over");
+  assert.equal(budgetMood("Food", 100, 90, 0.5), "near");
+  assert.equal(budgetMood("Food", 100, 84, 0.5), "ok");
+  assert.equal(budgetMood("Food", 100, 90, 0.9), "ok"); // cuối tháng, đúng nhịp
+  assert.equal(budgetMood("Food", 100, 90, null), "ok"); // tháng cũ
+  assert.equal(budgetMood("Food", 100, 100, 0.5), "ok"); // vừa hết
+  assert.equal(budgetMood("Housing", 100, 95, 0.2), "ok");
+  assert.equal(budgetMood("Housing", 100, 105, 0.2), "over");
+  assert.equal(budgetMood("Food", 0, 50, 0.5), "ok");
+  assert.equal(aheadOfPace(0.6, 0.5), true);
 });

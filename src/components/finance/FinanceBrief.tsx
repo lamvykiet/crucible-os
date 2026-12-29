@@ -7,6 +7,7 @@ import { useCategories } from "@/lib/useCategories";
 import { useDashboardDue } from "@/lib/useDashboardDue";
 import { compactMoney, formatVND } from "@/lib/formatMoney";
 import { dm } from "@/lib/dayNav";
+import { budgetMood } from "@/lib/budgets";
 import { buildAttention, type AttentionGo, type AttentionItem } from "@/lib/financeAttention";
 import { CardHead, GlassCard } from "@/components/charts/GlassCard";
 
@@ -20,6 +21,9 @@ export interface BriefProps {
   month: string;
   isCurrentMonth: boolean;
   budgets: BudgetRow[];
+  /** Phần tháng đã qua; `null` = tháng cũ hoặc ngày cuối. */
+  pace: number | null;
+  daysLeft: number;
   debtRatio: number | null;
   drafts: number;
   /** Không đọc được số bản nháp / khoản thiếu dữ liệu. */
@@ -59,6 +63,8 @@ export default function FinanceBrief(p: BriefProps) {
       month: p.month,
       due: dueRows,
       over: p.budgets.map((b) => ({ name: label(b.group) || b.group, spent: b.actual, budget: b.budget })),
+      near: p.budgets.filter((b) => budgetMood(b.group, b.budget, b.actual, p.pace) === "near").map((b) => ({ name: label(b.group) || b.group, spent: b.actual, budget: b.budget })),
+      daysLeft: p.daysLeft,
       debtRatio: p.debtRatio,
       drafts: p.drafts,
       blankDays: p.blankDays,

@@ -10,7 +10,7 @@
 //
 // File này không import prisma hay React để kiểm được bằng node.
 
-import { countOf, dayOf, dimKey, monthOf, type LedgerRow } from "./explore";
+import { countOf, dayOf, dimKey, monthOf, PROJECT_PREFIX, type LedgerRow } from "./explore";
 
 export const HOUSING = "Housing";
 /** Đi chợ và ăn ngoài xem chung; danh mục trong sổ giữ nguyên hai nhóm. */
@@ -37,6 +37,8 @@ export const scopeOf = (r: LedgerRow) => {
   const g = dimKey("group", r);
   return FOOD_GROUPS.includes(g) ? FOOD : g;
 };
+/** Danh mục trong sổ thuộc một nhóm đang xem. Dự án và lãi vay không đặt ngân sách ở đây: ngân sách nợ gồm cả trả gốc. */
+export const budgetGroups = (scope: string) => (scope === FOOD ? FOOD_GROUPS : scope === LAST || scope.startsWith(PROJECT_PREFIX) ? [] : [scope]);
 export const spending = (rows: LedgerRow[]) => rows.filter((r) => r.kind === "expense" || r.kind === "refund");
 
 /** Gộp theo kỳ (tháng, hoặc năm khi `size` = 4) và theo khoản. */
@@ -112,6 +114,12 @@ export function usualBefore(months: Periods, month: string): Usual | null {
   const amount: Record<string, number> = {};
   for (const p of list) for (const [k, v] of Object.entries(p.amount)) amount[k] = (amount[k] ?? 0) + v / list.length;
   return { months: list.length, total: list.reduce((s, p) => s + p.total, 0) / list.length, count: list.reduce((s, p) => s + p.count, 0) / list.length, amount };
+}
+
+/** Gợi ý ngân sách: mức thường, làm tròn lên 50 nghìn. */
+export function suggestBudget(months: Periods, month: string): number | null {
+  const u = usualBefore(months, month);
+  return u && u.total > 0 ? Math.ceil(u.total / 50_000) * 50_000 : null;
 }
 
 /** Khoản góp nhiều nhất vào chênh lệch, cùng chiều với chênh lệch chung. */
