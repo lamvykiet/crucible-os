@@ -366,6 +366,21 @@ Sửa lịch thì qua `statusAfterSchedule`, nếu không khoản đã đóng t�
 có lịch chỉ sửa được tên và loại ở form; số tiền suy từ lịch. Xoá khoản nợ KHÔNG
 xoá giao dịch đã ghi.
 
+**Mục Nhà ở (tab Chi tiêu)** → phiếu chung cư gộp phí quản lý, nước, gửi xe trong
+MỘT giao dịch nên phải tách theo `TransactionLine.productName` bằng `kindOf()`
+(`src/lib/housing.ts`), không theo nhóm phụ. Hoá đơn quét có dòng CHƯA thuế: tiền
+từng khoản luôn quy về cho cộng lại bằng `totalAmount`. Route `api/finance/housing`
+khớp chuỗi "Housing" và ba nhóm phụ: đổi tên chúng thì sửa cả ở đó. Tháng vắng
+phiếu là sổ thiếu, đừng vẽ hay so sánh như tháng rẻ (`missingIn`, `comparable`).
+
+**Theo dõi từng nhóm chi (`SpendTracks`, tab Chi tiêu)** → MỘT khung cho mọi nhóm
+(chốt 29/12/2026), phép tính ở `src/lib/tracks.ts`; đừng viết mục riêng cho từng
+nhóm. Ba luật, bỏ là số nói sai: khoản mua lớn một lần để ngoài cột và có nút bật
+(`bigBuys`); chỉ so hai kỳ khi số khoản đã ghi tương đương (`alike`); "thiếu phiếu"
+chỉ dành cho Nhà ở. Ăn uống = `Groceries` + `Food & Dining` gộp ở phần xem, sổ giữ
+hai nhóm. Hai nhóm đó, `Housing` và `Transportation` khớp bằng chuỗi tên: đổi tên
+danh mục thì sửa hằng số trong `tracks.ts`.
+
 **Dự án không có sổ thu chi riêng.** Chi/thu phân bổ cho dự án vẫn nằm trong
 Chi tiêu/Thu nhập chung; tab Dự án chỉ gom lại. `Refund` phân bổ cho dự án trừ
 vào vốn, không cộng vào doanh thu. Đừng tách khoản chi dự án ra khỏi sổ cá nhân

@@ -6,6 +6,7 @@ import { Delta } from "@/components/charts/ChartCard";
 import { pctChange } from "@/lib/viz";
 import { shiftMonth } from "@/lib/budgets";
 import { countOf, cutOf, daysIn, firstMonth, monthFigures, monthsBack, type LedgerRow } from "@/lib/explore";
+import { spendCount, tooThin } from "@/lib/tracks";
 import type { BudgetLine } from "@/lib/useExplore";
 import { Barcode, Gauge, Trio } from "./parts";
 import { capital, type Words } from "./words";
@@ -31,6 +32,7 @@ export function KeptHero({ rows, month, today, words: w }: Props) {
   const versus = cut !== null ? t(`the same days of ${w.month(before)}`, `cùng kỳ ${w.month(before)}`) : w.month(before);
   const d = c.left - p.left;
   const hasPast = p.income > 0 || p.out > 0;
+  const thin = useMemo(() => tooThin(spendCount(rows, month), spendCount(rows, before, cut)), [rows, month, before, cut]);
   const change = (now: number, was: number, upIsGood: boolean) => (was > 0 ? <Delta pct={pctChange(now, was)} upIsGood={upIsGood} plain /> : null);
   return (
     <GlassCard variant="solid" className="fs-hero fs-w5">
@@ -50,7 +52,7 @@ export function KeptHero({ rows, month, today, words: w }: Props) {
       </div>
       <Trio items={[
         [t("Money in", "Tiền vào"), <>{money(c.income)}{change(c.income, p.income, true)}</>],
-        [t("Spending", "Chi tiêu"), <>{money(c.spend)}{change(c.spend, p.spend, false)}</>],
+        [t("Spending", "Chi tiêu"), <>{money(c.spend)}{!thin && change(c.spend, p.spend, false)}</>],
         [t("Loan principal", "Trả gốc nợ"), money(c.principal)],
       ]} />
     </GlassCard>
@@ -62,11 +64,12 @@ function Plan({ budgets, empty, children }: { budgets: BudgetLine[] | null | und
   return children(budgets.reduce((a, b) => a + b.budget, 0), budgets.reduce((a, b) => a + b.actual, 0));
 }
 
-function Amount({ now, was, upIsGood, versus, words: w }: { now: number; was: number; upIsGood: boolean; versus: string; words: Words }) {
+/** `few`: kỳ trước chỉ ghi ngần này khoản, quá ít để ra phần trăm. */
+function Amount({ now, was, upIsGood, versus, few, words: w }: { now: number; was: number; upIsGood: boolean; versus: string; few?: number; words: Words }) {
   return (
     <>
       <div className="fs-big">{w.full(now).replace(/\s*₫$/, "")}<small> ₫</small></div>
-      {(now !== 0 || was !== 0) && <p className="fs-sub fs-vs">{was ? <><Delta pct={pctChange(now, was)} upIsGood={upIsGood} /> {w.t(`against ${versus} (${w.money(was)})`, `so với ${versus} (${w.money(was)})`)}</> : w.t(`Nothing recorded in ${versus}`, `${capital(versus)} không có khoản nào`)}</p>}
+      {(now !== 0 || was !== 0) && <p className="fs-sub fs-vs">{was && few ? w.t(`Only ${few} ${few === 1 ? "entry" : "entries"} in ${versus} (${w.money(was)}), too few to compare`, `${capital(versus)} mới ghi ${few} khoản (${w.money(was)}), chưa đủ để so`) : was ? <><Delta pct={pctChange(now, was)} upIsGood={upIsGood} /> {w.t(`against ${versus} (${w.money(was)})`, `so với ${versus} (${w.money(was)})`)}</> : w.t(`Nothing recorded in ${versus}`, `${capital(versus)} không có khoản nào`)}</p>}
     </>
   );
 }
@@ -84,6 +87,8 @@ export function SpendHero({ rows, month, today, words: w, budgets }: Props & { b
   const { t, money } = w;
   const { cut, c, p, versus, days } = useMonth(rows, month, today, w);
   const M = w.month(month);
+  const before = useMemo(() => spendCount(rows, shiftMonth(month, -1), cut), [rows, month, cut]);
+  const few = tooThin(spendCount(rows, month), before) ? before : undefined;
   const plan = budgets?.reduce((a, b) => a + b.budget, 0) ?? 0;
   const used = budgets?.reduce((a, b) => a + b.actual, 0) ?? 0;
   const part = plan > 0 ? used / plan : 0;
@@ -100,7 +105,7 @@ export function SpendHero({ rows, month, today, words: w, budgets }: Props & { b
   return (
     <GlassCard variant="solid" className="fs-hero fs-w5">
       <h2 className="fs-h">{title}</h2>
-      <Amount now={c.spend} was={p.spend} upIsGood={false} versus={versus} words={w} />
+      <Amount now={c.spend} was={p.spend} upIsGood={false} versus={versus} few={few} words={w} />
       <Plan budgets={budgets} empty={
         budgets === null ? t("Could not read the budget for this month.", "Chưa đọc được ngân sách tháng này.")
         : budgets === undefined ? t("Reading the budget…", "Đang đọc ngân sách…")

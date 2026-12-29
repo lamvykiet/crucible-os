@@ -1,7 +1,7 @@
 import {
-  Award, Baby, Banknote, BookOpen, Briefcase, Car, Coffee, CreditCard, Ellipsis, Film, Gift,
-  Heart, HeartHandshake, HeartPulse, Home, LayoutGrid, Package, Plane, CirclePlus, ShoppingBag,
-  ShoppingCart, SprayCan, TrendingUp, User, Users, Wallet, Zap, type LucideIcon,
+  Award, Baby, Banknote, BookOpen, Briefcase, Car, CirclePlus, CircleParking, Coffee, Cookie, CreditCard, Croissant,
+  Ellipsis, Film, Fuel, Gift, Heart, HeartHandshake, HeartPulse, Home, LayoutGrid, Milk, Package, Plane, ShoppingBag,
+  ShoppingBasket, ShoppingCart, Smartphone, Soup, SprayCan, TrendingUp, User, Users, Utensils, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
 
 /**
@@ -49,6 +49,13 @@ const ICONS = new Map(ICON_LIST.map(([k, v]) => [norm(k), v]));
 export function groupIcon(name: string): LucideIcon {
   return ICONS.get(norm(name)) ?? LayoutGrid;
 }
+
+/** Ký hiệu của vài nhóm phụ hay dùng; tên người dùng tự đặt thì `null`, chỗ gọi dùng chữ cái đầu. */
+const SUB_ICONS = new Map<string, LucideIcon>([
+  ["household food", ShoppingBasket], ["breakfast", Croissant], ["coffee", Coffee], ["lunch", Soup], ["dinner", Utensils], ["snacks", Cookie],
+  ["fuel", Fuel], ["parking", CircleParking], ["milk", Milk], ["personal devices", Smartphone],
+]);
+export const subIcon = (name: string): LucideIcon | null => SUB_ICONS.get(norm(name)) ?? null;
 
 export const OTHER_KEY = "__other";
 

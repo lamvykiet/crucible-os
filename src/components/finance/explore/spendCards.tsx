@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { GlassCard } from "@/components/charts/GlassCard";
 import { shiftMonth } from "@/lib/budgets";
 import { countOf, cumulative, cutOf, dayOf, daysIn, dimKey, firstMonth, fixedCosts, monthOf, sumOf, weekdayAverages, type LedgerRow } from "@/lib/explore";
+import { spendCount, tooThin } from "@/lib/tracks";
 import { lookStyle, Tile, type LookOf } from "./look";
 import Pills from "./Pills";
 import { tipOf, useTip } from "./tip";
@@ -28,7 +29,8 @@ export function PaceCard({ rows, month, today, words: w }: Props) {
   const at = now.length - 1;
   const v = now[at], d = v - was[Math.min(at, was.length - 1)];
   const B = w.month(before);
-  const title = !known ? t(`${money(v)} spent by day ${at}`, `Đã chi ${money(v)} tới ngày ${at}`)
+  const thin = tooThin(spendCount(rows, month), spendCount(rows, before, cut));
+  const title = !known || thin ? t(`${money(v)} spent by day ${at}`, `Đã chi ${money(v)} tới ngày ${at}`)
     : Math.abs(d) < 10_000 ? t(`Level with ${B}`, `Ngang với ${B}`)
     : cut !== null
       ? d > 0 ? t(`Spending ${money(d)} ahead of ${B}`, `Đang chi nhanh hơn ${B} ${money(d)}`) : t(`Spending ${money(-d)} behind ${B}`, `Đang chi ít hơn ${B} ${money(-d)}`)

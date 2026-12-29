@@ -11,12 +11,14 @@ import { useExplore, useMonthBudget } from "@/lib/useExplore";
 import TransactionModal from "./TransactionModal";
 import PendingReviewButton from "./PendingReviewButton";
 import LoadFailed from "./LoadFailed";
+import SpendTracks from "./SpendTracks";
 import TodayAndWeek from "./TodayAndWeek";
 import IncompleteDataModal from "./IncompleteDataModal";
 import { SpendHero } from "./explore/heroes";
 import { FixedCard, PaceCard, WeekdayCard } from "./explore/spendCards";
 import Stage from "./explore/Stage";
 import { useLook } from "./explore/look";
+import type { BillDraft } from "./explore/useHousing";
 import AcrossYears from "./explore/AcrossYears";
 import More from "./explore/More";
 import { useWords } from "./explore/words";
@@ -27,14 +29,14 @@ const NO_ACCOUNTS: Record<string, string> = {};
 /**
  * Chi tiêu (duyệt 25/12/2026, demo `thiet-ke/finance-2027/`): tổng tháng và ngân sách ·
  * cộng dồn so tháng trước · khung Phân tích năm kiểu nhìn · thứ trong tuần · cố định và
- * linh hoạt · Ngày và Tuần · nhiều năm (thu gọn). Mọi con số tính từ `src/lib/explore.ts`.
+ * linh hoạt · theo dõi từng nhóm chi · Ngày và Tuần · nhiều năm (thu gọn). Mọi con số tính từ `src/lib/explore.ts`.
  */
 export default function ExpenseTab() {
   const { t } = useLanguage();
   const today = todayLocalIso();
   const [month, setMonth] = useState(() => thisMonthLocalIso());
   const [refreshKey, setRefreshKey] = useState(0);
-  const [adding, setAdding] = useState<{ date: string } | null>(null);
+  const [adding, setAdding] = useState<{ date: string } | BillDraft | null>(null);
   const [incomplete, setIncomplete] = useState(false);
   const bump = () => setRefreshKey((k) => k + 1);
 
@@ -84,6 +86,7 @@ export default function ExpenseTab() {
             <WeekdayCard rows={rows} month={month} today={today} words={words} />
             <FixedCard rows={rows} month={month} words={words} look={look} />
           </div>
+          <SpendTracks rows={rows} month={month} today={today} words={words} look={look} refreshKey={refreshKey} onRetry={bump} onAdd={setAdding} />
           <TodayAndWeek brief date={focusDate} isCurrent={isCurrent} refreshKey={refreshKey} onAdd={(date) => setAdding({ date })} />
           <More title={t("Across the years", "Nhìn qua nhiều năm")} note={t("Total per year, which months and which days cost most", "Tổng từng năm, tháng nào và ngày nào hay tốn")}>
             <AcrossYears side="out" rows={rows} month={month} today={today} words={words} />
