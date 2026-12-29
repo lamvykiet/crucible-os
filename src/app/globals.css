@@ -1236,6 +1236,8 @@ html { background: var(--bg); }
 .c-fly svg { width: 18px; height: 18px; margin-right: 10px; flex: none; stroke-width: 1.7; }
 .c-fly .c-mdiv { display: block; height: .5px; margin: 6px 8px; background: var(--sep); }
 .c-fly button.out { color: var(--bad-t); }
+/* Cảm ứng: hàng 44px cho ngón tay; `openFly` trong Sidebar tính chiều cao menu theo số này. */
+@media (pointer: coarse) { .c-fly a, .c-fly button { height: 44px; border-radius: 22px; } }
 @media (hover: hover) and (pointer: fine) { .c-fly a:not(.on):hover, .c-fly button:hover { background: var(--sb-hov); } }
 
 /* Máy tính thấp (≤ 860px, demo): hàng 40px, bỏ dòng mô tả của thẻ ngữ cảnh để sidebar vừa

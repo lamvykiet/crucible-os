@@ -30,7 +30,8 @@ import Logo from "@/components/Logo";
  * (mỗi lúc một cây). Bung/thu bằng lò xo riêng từng nhóm (`--tx`).
  *
  * Khi thu: icon đứng yên, rê → tooltip viên tối; rê function có tab con → menu nổi
- * liệt kê tab con. Tooltip và menu nổi cố định theo màn hình (không nằm trong tấm).
+ * liệt kê tab con. Màn cảm ứng (iPad) không có rê: CHẠM icon để mở menu, chạm ra
+ * ngoài để đóng, không chuyển trang. Tooltip và menu nổi cố định theo màn hình (không nằm trong tấm).
  *
  * Không còn dòng "Chờ duyệt" riêng: số hoá đơn chờ nằm ở thẻ ngữ cảnh (một con số
  * một chỗ). Kính ở `::before`, không `backdrop-filter` trên chính tấm.
@@ -64,6 +65,8 @@ export default function Sidebar() {
   const flyRef = useRef<HTMLDivElement>(null);
   const umRef = useRef<HTMLDivElement>(null);
   const flyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Lần nhấn gần nhất là ngón tay hay bút. Nhấc tay cũng bắn `pointerout`, nên không được coi là rời chuột. */
+  const touch = useRef(false);
   const [ov, setOv] = useState(false);
   const [tip, setTip] = useState<Float & { label: string }>({ x: 0, y: 0, on: false, label: "" });
   const [fly, setFly] = useState<Float & { key: string }>({ x: 0, y: 0, on: false, key: "finance" });
@@ -107,19 +110,22 @@ export default function Sidebar() {
   // Esc đóng menu nổi / menu avatar; bấm ra ngoài đóng menu avatar.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      touch.current = false; // iPad gắn bàn phím: Tab tới icon vẫn mở menu
       if (e.key === "Escape") {
         setUm((v) => (v.on ? { ...v, on: false } : v));
         setFly((v) => (v.on ? { ...v, on: false } : v));
       }
     };
     const onDown = (e: PointerEvent) => {
+      touch.current = e.pointerType !== "mouse";
+      if (!(e.target as HTMLElement).closest(".c-fly, [data-fly]")) setFly((v) => (v.on ? { ...v, on: false } : v));
       if (!(e.target as HTMLElement).closest("[data-um]")) setUm((v) => (v.on ? { ...v, on: false } : v));
     };
     document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerdown", onDown, true);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerdown", onDown, true);
     };
   }, []);
 
@@ -131,7 +137,31 @@ export default function Sidebar() {
 
   const collapsed = () => progress() < 0.5;
 
+  /** Menu tab con của icon `el`, cạnh mép ngoài của tấm. */
+  const openFly = (el: HTMLElement, key: string) => {
+    const r = el.getBoundingClientRect();
+    const edge = (asideRef.current?.getBoundingClientRect().right ?? r.right) + 10;
+    const row = window.matchMedia("(pointer: coarse)").matches ? 44 : 34; // khớp chiều cao hàng ở globals.css
+    const h = (MODULES.find((x) => x.key === key)?.tabs.length ?? 0) * row + 42;
+    clearTimeout(flyTimer.current);
+    setTip((v) => ({ ...v, on: false }));
+    setFly({ key, x: edge, y: Math.max(12, Math.min(r.top - 8, window.innerHeight - h - 12)), on: true });
+  };
+  const byTouch = (e: React.PointerEvent | React.FocusEvent) => ("pointerType" in e ? e.pointerType !== "mouse" : touch.current);
+
+  // Cảm ứng: chạm icon có tab con thì mở menu thay vì chuyển trang; chạm lại thì đóng.
+  // `detail` = 0 là Enter từ bàn phím: vẫn chuyển trang như cũ.
+  const onTap = (e: React.MouseEvent) => {
+    if (!touch.current || e.detail === 0 || !collapsed()) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-fly]");
+    if (!el?.dataset.fly) return;
+    e.preventDefault();
+    if (fly.on && fly.key === el.dataset.fly) hideFloats();
+    else openFly(el, el.dataset.fly);
+  };
+
   const onOver = (e: React.PointerEvent | React.FocusEvent) => {
+    if (byTouch(e)) return;
     if (collapsed()) {
       const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
       if (el) {
@@ -141,12 +171,8 @@ export default function Sidebar() {
         const edge = (asideRef.current?.getBoundingClientRect().right ?? r.right) + 10;
         clearTimeout(flyTimer.current);
         const key = el.dataset.fly;
-        if (key) {
-          const m = MODULES.find((x) => x.key === key);
-          const h = (m?.tabs.length ?? 0) * 34 + 42;
-          setTip((v) => ({ ...v, on: false }));
-          setFly({ key, x: edge, y: Math.max(12, Math.min(r.top - 8, window.innerHeight - h - 12)), on: true });
-        } else {
+        if (key) openFly(el, key);
+        else {
           setFly((v) => ({ ...v, on: false }));
           setTip({ label: el.dataset.tip ?? "", x: edge, y: r.top + (r.height - 34) / 2, on: true });
         }
@@ -155,6 +181,7 @@ export default function Sidebar() {
     }
   };
   const onOut = (e: React.PointerEvent | React.FocusEvent) => {
+    if (byTouch(e)) return;
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
     if (!el) return;
     setTip((v) => ({ ...v, on: false }));
@@ -187,6 +214,7 @@ export default function Sidebar() {
         className="c-sb"
         data-open={open ? "" : undefined}
         aria-label={t("Navigation", "Điều hướng")}
+        onClickCapture={onTap}
         onPointerOver={onOver}
         onPointerOut={onOut}
         onFocusCapture={onOver}
@@ -213,7 +241,7 @@ export default function Sidebar() {
             <kbd>⌘K</kbd>
           </button>
 
-          <nav ref={navRef} className={`c-sbnav ${ov ? "c-sbfade" : ""}`} aria-label={t("Spaces", "Không gian")}>
+          <nav ref={navRef} onScroll={hideFloats} className={`c-sbnav ${ov ? "c-sbfade" : ""}`} aria-label={t("Spaces", "Không gian")}>
             <div ref={navInRef}>
               <div className="c-gh">{t("Spaces", "Không gian")}</div>
               {MODULES.map((m) => (
@@ -264,7 +292,7 @@ export default function Sidebar() {
         aria-label={flyModule ? t(flyModule.en, flyModule.vi) : undefined}
         style={{ "--tx": `${fly.x}px`, "--ty": `${fly.y}px` } as React.CSSProperties}
         onPointerEnter={() => clearTimeout(flyTimer.current)}
-        onPointerLeave={flySoon}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") flySoon(); }}
       >
         {flyModule && (
           <>

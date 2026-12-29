@@ -211,7 +211,9 @@ lần cuối. Đừng bỏ hai thứ đó.
   `tab.href`, `isTabActive`; function đang mở tự bung, ⌄ ở mép phải hàng thu/bung — mỗi
   lúc một cây; lò xo riêng từng nhóm ghi `--tx`, chiều cao `--n·32px·--tx·--tf`). Khi thu:
   icon đứng yên, tooltip viên tối `--tip-bg`, rê function có tab con → menu nổi liệt kê tab
-  con (tooltip/menu nổi là `position: fixed`, toạ độ từ `getBoundingClientRect`). `Sidebar`
+  con (tooltip/menu nổi là `position: fixed`, toạ độ từ `getBoundingClientRect`). **iPad không có
+  rê**: chạm icon mở menu (`onTap`), và mọi `pointerover/out/leave` phải bỏ qua cảm ứng, vì nhấc
+  tay cũng bắn `pointerout` (30/12: menu chớp một cái rồi tắt). `Sidebar`
   đọc `useSearchParams()` nên bọc `<Suspense>`. Hàng thấp (≤ 860px): hàng 40px, ẩn dòng
   mô tả của thẻ ngữ cảnh; Tổng quan vừa 1280×800, Tài chính (9 tab) tràn nhẹ → cuộn có mờ mép.
 - **Thẻ ngữ cảnh** (`ContextCard.tsx`, đáy sidebar; banner `ContextBanner` đầu Tổng quan trên
